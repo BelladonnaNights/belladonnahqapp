@@ -15,7 +15,7 @@
   --rose:#b0505a;--teal:#5a8a78;--live:#3a9a5a;--live-dim:rgba(58,154,90,0.12);
   --text:#f0ece0;--text2:#b8ad98;--text3:#8a8272;--text4:#4a4638;
   --purple-btn:#c9a96e;
-  --violet:#a98bd4;--violet-dim:rgba(169,139,212,0.1);--violet-border:rgba(169,139,212,0.3);
+  --violet:#AC797B;--violet-dim:rgba(172,121,123,0.1);--violet-border:rgba(172,121,123,0.35);
 }
 html{background:var(--bg);}
 /* public page: Josefin Sans body (staff admin pop-up uses DM Sans) */
@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-seri
 .nav-tab:hover{color:var(--gold);border-bottom-color:var(--gold);}
 
 /* ── PAGE ── */
-.page{max-width:1180px;margin:0 auto;padding:2.5rem 1.5rem 6rem;}
+.page{max-width:1680px;margin:0 auto;padding:2.5rem clamp(1rem,3vw,2.5rem) 6rem;}
 .intro{text-align:center;margin-bottom:2.2rem;}
 .eyebrow{font-size:0.6rem;letter-spacing:0.42em;text-transform:uppercase;color:var(--text3);margin-bottom:0.7rem;}
 .title{font-family:'Bebas Neue',sans-serif;font-size:3.4rem;font-weight:400;letter-spacing:0.06em;text-transform:uppercase;color:var(--text);line-height:1;margin-bottom:0.7rem;}
@@ -42,8 +42,50 @@ body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-seri
 .divider-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border-gold),transparent);}
 .divider-orn{color:var(--gold);font-size:0.8rem;}
 
-.layout{display:grid;grid-template-columns:1fr 380px;gap:2rem;align-items:start;}
-@media (max-width:900px){.layout{grid-template-columns:1fr;}.site-header{padding:0.9rem 1rem 1.1rem;}.title{font-size:2.5rem;}}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr) 380px;gap:2rem;align-items:start;}
+.layout > *{min-width:0;}
+.plan{position:sticky;top:108px;background:var(--surface);border:1px solid var(--border2);border-top:3px solid var(--gold);padding:1.4rem;}
+.plan-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;text-align:center;}
+.plan-orn{display:flex;align-items:center;gap:0.7rem;margin:0.9rem 0 1rem;}
+.plan-orn span:not(.o){flex:1;height:1px;background:var(--border-gold);}
+.plan-orn .o{color:var(--gold);font-size:0.7rem;}
+.plan-text{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--text2);line-height:1.5;letter-spacing:0.01em;margin-bottom:1.2rem;}
+.plan-steps{display:flex;flex-direction:column;gap:1.1rem;border-top:1px solid var(--border);padding-top:1.2rem;}
+.pstep{display:flex;gap:0.9rem;align-items:flex-start;}
+.pnum{flex:none;width:30px;height:30px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:var(--gold);}
+.pstep b{display:block;font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text);font-weight:600;margin-bottom:0.2rem;}
+.pstep span.d{display:block;font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);line-height:1.35;letter-spacing:0.01em;}
+@media (max-width:1200px){
+  .layout{grid-template-columns:minmax(0,1fr) 340px;}
+  .plan{position:static;grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:0 2rem;align-items:center;}
+  .plan-title,.plan-orn{grid-column:1;}
+  .plan-title{text-align:left;}
+  .plan-text{grid-column:1;margin-bottom:0;}
+  .plan-steps{grid-column:2;grid-row:1 / span 3;flex-direction:row;border-top:0;padding-top:0;gap:1.2rem;}
+  .pstep{flex:1;min-width:0;}
+}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;}.site-header{padding:0.9rem 1rem 1.1rem;}.title{font-size:2.5rem;}
+  .plan{display:block;}
+  .plan-title{text-align:center;}
+  .plan-text{margin-bottom:1.2rem;}
+  .plan-steps{flex-direction:column;border-top:1px solid var(--border);padding-top:1.2rem;}
+}
+@media (max-width:560px){
+  .title{font-size:2.1rem;}
+  .wordmark-one{font-size:1.5rem;}
+  .logo-img{width:38px;height:38px;}
+  .opt-main{flex-wrap:wrap;padding:0.85rem;}
+  .opt-text{flex:1 1 calc(100% - 3rem);}
+  .opt-price{width:100%;text-align:left;border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:0.5rem;}
+  .opt-price small{max-width:none;margin-left:0;display:inline;margin-left:0.5rem;}
+  .opt-qty{padding:0 0.85rem 0.85rem;}
+  .edate-wrap .edate-field,.edate-wrap .gfield{width:100%;flex:1 1 140px;}
+  .summary,.plan{padding:1.1rem;}
+  .sum-total .r{font-size:2.3rem;}
+  .modal{padding:1rem;}
+  .asec-head{flex-wrap:wrap;}
+}
 
 .sec-head{display:flex;align-items:center;gap:1rem;margin:0 0 0.9rem;}
 .sec-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;}
@@ -219,7 +261,7 @@ input[type=date]{color-scheme:dark;}
 .asec-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:0.7rem;border-bottom:1px solid var(--border2);}
 .asec-title{font-family:'Cinzel',serif;font-size:0.95rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);font-weight:600;}
 .ahint{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);margin:0.7rem 0 1rem;letter-spacing:0.01em;}
-.acols,.arow{display:grid;grid-template-columns:minmax(0,1fr) 124px 124px 52px 84px;gap:0.7rem;align-items:center;}
+.acols,.arow{display:grid;grid-template-columns:minmax(0,1fr) 124px 124px 52px 96px;gap:0.7rem;align-items:center;}
 .acols{padding:0 0.8rem;margin-bottom:0.5rem;}
 .acols .flabel{margin:0;}
 .agroup{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--text3);margin:1.3rem 0 0.55rem;}
@@ -228,6 +270,8 @@ input[type=date]{color-scheme:dark;}
 .arow-wrap.off{opacity:0.6;}
 .arow-wrap.retrow{background:var(--surface2);border-color:var(--border-gold);}
 .arow{padding:0.7rem 0.8rem;}
+.arow > .btn{width:100%;padding:0.5rem 0;font-size:0.6rem;letter-spacing:0.14em;text-align:center;white-space:nowrap;box-sizing:border-box;}
+.aset-body .grid2,.adet .grid2{align-items:end;}
 .acell .ameta{display:block;margin-top:0.3rem;font-size:0.72rem;color:var(--text3);letter-spacing:0.04em;}
 .rname{font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text);font-weight:600;}
 .pf{position:relative;display:block;}
@@ -276,6 +320,19 @@ input[type=date]{color-scheme:dark;}
   </div>
   <div id="loadNote" class="load-note" hidden></div>
 
+
+  <div class="layout">
+    <aside class="plan" aria-label="How it works">
+      <div class="plan-title">Plan your event</div>
+      <div class="plan-orn"><span></span><span class="o">◆</span><span></span></div>
+      <p class="plan-text">Build a custom quote for your wedding or private event. Enter your date, select the services you need, and we'll calculate your estimate, retainer, and travel right away.</p>
+      <div class="plan-steps">
+        <div class="pstep"><span class="pnum">1</span><div><b>Choose services</b><span class="d">Select entertainment and event services.</span></div></div>
+        <div class="pstep"><span class="pnum">2</span><div><b>Review estimate</b><span class="d">See your total, retainer, and balance.</span></div></div>
+        <div class="pstep"><span class="pnum">3</span><div><b>Check travel</b><span class="d">Add your event address to confirm travel needs.</span></div></div>
+      </div>
+    </aside>
+    <div>
   <section aria-labelledby="etypeLbl">
     <div class="sec-head"><span class="sec-title" id="etypeLbl">What are you planning?</span><span class="sec-line"></span></div>
     <div class="etype" id="etype" role="radiogroup" aria-labelledby="etypeLbl"></div>
@@ -286,9 +343,6 @@ input[type=date]{color-scheme:dark;}
     </div>
     <div class="etype-hint" id="etypeHint" hidden></div>
   </section>
-
-  <div class="layout">
-    <div>
       <section class="section">
         <div class="sec-head"><span class="sec-title">Choose your entertainment</span><span class="sec-line"></span></div>
         <div id="mainOpts"></div>
@@ -387,7 +441,8 @@ const DEFAULT_SETTINGS = {
   retainerPctPrivate: 50,
   peakPctWedding: 20,
   peakPctPrivate: 20,
-  minBooking: 300,
+  minBookingWedding: 300,
+  minBookingPrivate: 300,
   includedMiles: 25,
   perMileRate: 1.5,
   customQuoteMiles: 60,
@@ -512,6 +567,7 @@ function subText(it, s) {
 }
 
 /* ───────── CALCULATION ───────── */
+const minBook = () => num(eventType === 'private' ? (settings.minBookingPrivate ?? settings.minBooking ?? 300) : (settings.minBookingWedding ?? settings.minBooking ?? 300));
 function calc() {
   const lines = [];
   let services = 0, hasStarting = false;
@@ -538,7 +594,7 @@ function calc() {
     }
   }
   const subtotal = round2(services + travelFee);
-  const min = num(settings.minBooking);
+  const min = minBook();
   const minAdj = (services > 0 && subtotal < min) ? round2(min - subtotal) : 0;
   const total = round2(subtotal + minAdj);
   const rawPct = eventType === 'wedding' ? settings.retainerPctWedding : eventType === 'private' ? settings.retainerPctPrivate : null;
@@ -648,7 +704,7 @@ function onOptEvent(e) {
 function renderPolicies() {
   const s = settings;
   const li = [];
-  li.push(`<li><b>Minimum booking:</b> ${money(num(s.minBooking))}</li>`);
+  li.push(`<li><b>Minimum booking:</b> ${money(minBook())}</li>`);
   li.push(`<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total for weddings and ${num(s.retainerPctPrivate)}% for private events reserves your date.</li>`);
   if (s.setupNote) li.push(`<li><b>Setup &amp; teardown:</b> ${esc(s.setupNote)}</li>`);
   li.push(`<li><b>Travel:</b> Within ${num(s.includedMiles)} driving miles of ${esc(s.originLabel)} there is no travel fee. Beyond that, ${money(num(s.perMileRate))} per mile, round trip, for the miles past ${num(s.includedMiles)}. Over ${num(s.customQuoteMiles)} miles one way is a custom quote.</li>`);
@@ -675,7 +731,7 @@ function renderSummary() {
     h += `<div class="sum-line muted"><span class="l">Travel<small>Inside our service area</small></span><span class="r">Included</span></div>`;
   }
   if (c.minAdj > 0) {
-    h += `<div class="sum-line muted"><span class="l">Minimum booking adjustment<small>Minimum booking is ${money(num(settings.minBooking))}</small></span><span class="r">${money(c.minAdj)}</span></div>`;
+    h += `<div class="sum-line muted"><span class="l">Minimum booking adjustment<small>Minimum booking is ${money(minBook())}</small></span><span class="r">${money(c.minAdj)}</span></div>`;
   }
   if (c.lines.some(l => l.peak)) h += '<div class="sum-note">Peak weekend rates are applied because your date is a Friday or Saturday.</div>';
   h += '<div class="sum-rule"></div>';
@@ -851,6 +907,7 @@ function areaS(label, key, val, kind) {
   return `<div class="wide"><label class="flabel">${label}</label><textarea data-s="${key}" data-kind="${kind}">${esc(val)}</textarea></div>`;
 }
 const pf = (i, f, val, label) => `<span class="pf"><i>$</i><input type="number" step="any" data-i="${i}" data-f="${f}" data-kind="num" value="${esc(val ?? '')}" aria-label="${esc(label)}"></span>`;
+const spd = (key, val, label) => `<span class="pf"><i>$</i><input type="number" step="any" data-s="${key}" data-kind="num" value="${esc(val)}" aria-label="${esc(label)}"></span>`;
 const spf = (key, val, label) => `<span class="pf suf"><i>%</i><input type="number" step="any" data-s="${key}" data-kind="num" value="${esc(val)}" aria-label="${esc(label)}"></span>`;
 function metaText(it) {
   const parts = [];
@@ -916,6 +973,12 @@ function renderAdmin() {
       <div></div><div></div>
     </div></div>
     <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Minimum booking</strong><span class="ameta">Smallest services total we will book</span></div>
+      <div class="acell" data-label="Wedding">${spd('minBookingWedding', s.minBookingWedding ?? s.minBooking ?? 300, 'Wedding minimum booking')}</div>
+      <div class="acell" data-label="Private event">${spd('minBookingPrivate', s.minBookingPrivate ?? s.minBooking ?? 300, 'Private event minimum booking')}</div>
+      <div></div><div></div>
+    </div></div>
+    <div class="arow-wrap retrow"><div class="arow">
       <div class="acell name"><strong class="rname">Friday &amp; Saturday increase</strong><span class="ameta">Added to items marked for peak pricing when the event date is a Friday or Saturday</span></div>
       <div class="acell" data-label="Wedding">${spf('peakPctWedding', s.peakPctWedding, 'Wedding Friday and Saturday increase percent')}</div>
       <div class="acell" data-label="Private event">${spf('peakPctPrivate', s.peakPctPrivate, 'Private event Friday and Saturday increase percent')}</div>
@@ -928,8 +991,7 @@ function renderAdmin() {
   });
   h += '</section>';
 
-  h += `<details class="asetd" data-key="sec-travel"${adminOpen.has('sec-travel') ? ' open' : ''}><summary>Minimum, travel &amp; home base</summary><div class="aset-body"><div class="grid2">
-    ${fld('Minimum booking ($)', 'minBooking', s.minBooking, 'num')}
+  h += `<details class="asetd" data-key="sec-travel"${adminOpen.has('sec-travel') ? ' open' : ''}><summary>Travel &amp; home base</summary><div class="aset-body"><div class="grid2">
     ${fld('Included service area (driving miles)', 'includedMiles', s.includedMiles, 'num')}
     ${fld('Extra travel rate ($ per mile, round trip)', 'perMileRate', s.perMileRate, 'num')}
     ${fld('Custom quote beyond (miles one way)', 'customQuoteMiles', s.customQuoteMiles, 'num')}
@@ -1034,7 +1096,7 @@ function buildQuote() {
   const tv = (travel && travel.status === 'ok')
     ? { address: travel.matched, miles: round2(travel.miles), fee: c.travelFee, custom: c.travelCustom, toll: !!travel.toll, ferry: !!travel.ferry }
     : null;
-  return clone({ eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: num(settings.minBooking), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
+  return clone({ eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: minBook(), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
 }
 async function sendRequest() {
   if ($('rqHp').value) return;
