@@ -4683,12 +4683,12 @@ function evRenderAll(){
 function evLine(l,v){return v?'<div><b>'+esc(l)+':</b> '+esc(v)+'</div>':'';}
 function evActs(o){const t=evTel(o.phone);return (t?'<a class="btn-sm btn-gold" style="text-decoration:none" href="tel:'+escAttr(t)+'">Call</a><a class="btn-sm btn-gold" style="text-decoration:none" href="sms:'+escAttr(t)+'">Text</a>':'')+(o.email?'<a class="btn-sm" style="text-decoration:none" href="mailto:'+escAttr(o.email)+'">Email</a>':'');}
 function evInboxHtml(){
-  let h='<div style="font-size:.7rem;color:var(--text3);margin-bottom:.7rem">Everyone who fills out the Book Us For Your Event form lands here, newest first. Add to Leads moves the request over with everything on it.</div>'+evErrBox('eventRequests');
+  let h='<div style="font-size:.7rem;color:var(--text3);margin-bottom:.7rem">Everyone who fills out the Book Us For Your Event form or sends a quote from the Event Calculator lands here, newest first. Add to Leads moves the request over with everything on it.</div>'+evErrBox('eventRequests');
   if(!evReq.length)return h+'<div class="empty-state">No event requests yet.</div>';
   evReq.forEach(r=>{
     const isNew=(r.status||'new')==='new',sv=Array.isArray(r.services)?r.services.join(', '):(r.services||'');
     h+='<details class="pl-d pl-sub" data-ev="'+escAttr(r.id)+'" '+(_evOpen[r.id]||isNew&&evReq.length<4?'open':'')+'><summary><b>'+esc(r.name||'(no name)')+'</b>'+(r.org?' · '+esc(r.org):'')+' <span style="color:var(--text3);font-size:.72rem">'+esc(r.eventType||'')+(r.eventDate?' · '+esc(evDay(r.eventDate)):'')+' · sent '+esc(evWhen(r))+'</span> '+(isNew?'<span class="sg-tag gold">new</span>':'<span class="sg-tag">seen</span>')+'</summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+
-      evLine('Phone',r.phone)+evLine('Email',r.email)+evLine('Event',r.eventType)+evLine('Date',evDay(r.eventDate)+(r.dateFlexible?' (flexible)':''))+evLine('Start time',r.startTime)+evLine('Guests',r.guests)+evLine('Where',r.location)+evLine('Wants',sv)+evLine('Budget',r.budget)+(r.notes?'<div style="white-space:pre-wrap"><b>Their note:</b> '+esc(r.notes)+'</div>':'')+
+      evLine('Phone',r.phone)+evLine('Email',r.email)+evLine('Event',r.eventType)+evLine('Date',evDay(r.eventDate)+(r.dateFlexible?' (flexible)':''))+evLine('Start time',r.startTime)+evLine('Guests',r.guests)+evLine('Where',r.location)+evLine('Wants',sv)+evLine('Budget',r.budget)+(r.notes?'<div style="white-space:pre-wrap"><b>Their note:</b> '+esc(r.notes)+'</div>':'')+evQuoteHtml('eventRequests',r)+
       '<div style="color:var(--text3)">Came from: '+esc(r.source||'the event form')+(r.sourceDetail?' ('+esc(r.sourceDetail)+')':'')+'</div>'+
       '<div class="pl-acts" style="margin-top:.5rem">'+evActs(r)+'<button class="btn-sm btn-gold" onclick="evMoveReq(\''+r.id+'\',this)">'+esc(_evSent[r.id]||'Add to Leads')+'</button>'+(isNew?'<button class="btn-sm" onclick="evReqSeen(\''+r.id+'\')">Mark seen</button>':'')+'<button class="btn-sm" onclick="evReqDel(\''+r.id+'\')">Delete</button></div></div></details>';
   });
@@ -4705,7 +4705,7 @@ function evPipeHtml(k){
     const sv=Array.isArray(p.services)?p.services.join(', '):(p.services||''),st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1];
     const due=p.nextFollowUp&&p.nextFollowUp<=new Date().toISOString().slice(0,10);
     h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.eventDate?' · '+esc(evDay(p.eventDate)):'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(due?' <span class="sg-tag gold">follow up</span>':'')+'</summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+
-      evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Start time',p.startTime)+evLine('Guests',p.guests)+evLine('Where',p.location)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+
+      evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Start time',p.startTime)+evLine('Guests',p.guests)+evLine('Where',p.location)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p)+
       '<div class="pl-acts" style="margin-top:.5rem">'+evActs(p)+'<select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select><button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button><button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button></div></div></details>';
   });
   return h;
@@ -4733,7 +4733,7 @@ async function evMoveReq(id,btn){
   const r=evReq.find(x=>x.id===id);if(!r)return;
   const nid=db.collection('eventPipeline').doc().id;
   try{
-    await db.collection('eventPipeline').doc(nid).set({name:(r.org||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',startTime:r.startTime||'',guests:r.guests||'',location:r.location||'',services:Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),webRequest:r,createdAt:evSv(),updatedAt:evSv()});
+    await db.collection('eventPipeline').doc(nid).set({name:(r.org||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',startTime:r.startTime||'',guests:r.guests||'',location:r.location||'',services:Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),quote:r.quote||null,webRequest:r,createdAt:evSv(),updatedAt:evSv()});
     await db.collection('eventRequests').doc(id).delete();
     _evSent[id]='Sent to Event Leads: '+(r.name||'new lead');hqToast('Added to Event Leads.');
   }catch(e){hqToast('Failed: '+e.message,true);}
@@ -4761,6 +4761,51 @@ function evGo(sub){
   const tb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('events'/.test(x.getAttribute('onclick')||''));if(tb)tb.click();
   const sb=document.getElementById('evSub_'+sub);if(sb)sb.click();
   setTimeout(()=>{const p=document.getElementById('sub-events-'+sub);if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},250);
+}
+/* ── Event Calculator quote: the customer's options as a contract checklist you can tick (saved on the request / event card) ── */
+const evMoney=n=>{n=Math.round((+n||0)*100)/100;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});};
+function evQuoteRec(coll,id){const rec=(coll==='eventRequests'?evReq:evPipe).find(x=>x.id===id);return rec&&rec.quote&&Array.isArray(rec.quote.items)?rec:null;}
+function evQuoteTotals(q){
+  const on=(q.items||[]).filter(i=>i.on),trav=q.travel&&!q.travel.custom?(+q.travel.fee||0):0;
+  const sub=on.reduce((a,i)=>a+(+i.amount||0),0)+trav,min=+q.minBooking||0,pct=q.retainerPct==null?null:+q.retainerPct;
+  const total=sub>0&&sub<min?min:sub;
+  return {sub,total,pct,trav,retainer:pct==null?null:Math.round(total*pct)/100,minApplied:sub>0&&sub<min,custom:!!(q.travel&&q.travel.custom)};
+}
+function evQuoteHead(q){return (q.eventType==='private'?'Private event':q.eventType==='wedding'?'Wedding':'Event')+(q.eventDate?' · '+evDay(q.eventDate):' · date not given')+(q.peak?' · peak weekend rates':'');}
+function evQuoteHtml(coll,r){
+  const q=r.quote;if(!q||!Array.isArray(q.items))return '';
+  const t=evQuoteTotals(q),id=escAttr(r.id);
+  const row=(it,i)=>'<label style="display:flex;gap:.55rem;align-items:flex-start;padding:.35rem 0;border-top:1px solid var(--border);cursor:pointer"><input type="checkbox" '+(it.on?'checked ':'')+'onchange="evQuoteTick(\''+coll+'\',\''+id+'\','+i+',this.checked)" style="margin-top:.3rem;accent-color:var(--gold)"><span style="flex:1"><b>'+esc(it.name)+'</b> <span style="color:var(--text3)">'+esc(it.price)+(it.on&&it.qty?' · '+esc(it.qty):'')+'</span>'+(it.desc?'<span style="display:block;color:var(--text3);font-size:.72rem;white-space:pre-line;line-height:1.45">'+esc(it.desc)+'</span>':'')+'</span><span style="color:'+(it.on?'var(--gold)':'var(--text4)')+';white-space:nowrap">'+(it.on?evMoney(it.amount):'')+'</span></label>';
+  const grp=(sec,title)=>{const rows=q.items.map((it,i)=>[it,i]).filter(x=>x[0].section===sec);return rows.length?'<div class="section-title" style="margin:.7rem 0 .2rem">'+title+'</div>'+rows.map(x=>row(x[0],x[1])).join(''):'';};
+  const ln=(l,v,b)=>'<div style="display:flex;justify-content:space-between;gap:1rem'+(b?';color:var(--gold)':'')+'"><span>'+l+'</span><span>'+v+'</span></div>';
+  let tr='';
+  if(q.travel){
+    tr=q.travel.custom?ln('Travel','custom quote needed ('+q.travel.miles+' mi one way)'):(t.trav>0?ln('Travel ('+q.travel.miles+' mi one way)',evMoney(t.trav)):ln('Travel','inside service area'));
+    if(q.travel.toll||q.travel.ferry)tr+='<div style="color:var(--text3);font-size:.72rem">'+(q.travel.toll?'Tolls likely. ':'')+(q.travel.ferry?'Ferry likely. ':'')+'Billed at cost.</div>';
+  }
+  return '<div style="margin-top:.7rem;border:1px solid var(--border-gold);padding:.8rem 1rem;background:var(--surface)"><div class="section-title" style="color:var(--gold);margin-bottom:.1rem">Contract options from the Event Calculator</div><div style="color:var(--text3);font-size:.72rem;margin-bottom:.3rem">'+esc(evQuoteHead(q))+'. Tick or untick to match the contract.</div>'+
+    grp('main','Main choices')+grp('addon','Add-ons &amp; additional services')+
+    '<div style="margin-top:.6rem;border-top:1px solid var(--border2);padding-top:.5rem">'+tr+(t.minApplied?ln('Minimum booking applied',evMoney(q.minBooking)):'')+ln('Contract total'+(t.custom?' (before travel)':''),evMoney(t.total),true)+(t.pct!=null?ln('Booking retainer ('+t.pct+'%)',evMoney(t.retainer)):'')+(Math.abs(t.total-(+q.total||0))>0.005?'<div style="color:var(--text3);font-size:.72rem">The customer\'s calculator estimate was '+evMoney(q.total)+'.</div>':'')+'</div>'+
+    '<div class="pl-acts" style="margin-top:.5rem"><button class="btn-sm btn-gold" onclick="evQuoteCopy(\''+coll+'\',\''+id+'\',this)">Copy contract checklist</button></div></div>';
+}
+function evQuoteTick(coll,id,idx,on){
+  const rec=evQuoteRec(coll,id);if(!rec)return;
+  const q=JSON.parse(JSON.stringify(rec.quote));if(!q.items[idx])return;q.items[idx].on=!!on;
+  db.collection(coll).doc(id).update({quote:q,updatedAt:evSv()}).catch(e=>hqToast('Failed: '+e.message,true));
+}
+function evQuoteCopy(coll,id,btn){
+  const rec=evQuoteRec(coll,id);if(!rec)return;const q=rec.quote,t=evQuoteTotals(q);
+  const L=['BELLADONNA ENTERTAINMENT: EVENT SERVICES','Client: '+(rec.contactName||rec.name||'')+(rec.org?' ('+rec.org+')':''),'Event: '+evQuoteHead(q),rec.location?'Location: '+rec.location:null,''];
+  const one=it=>(it.on?'☒':'☐')+' '+it.name+' — '+it.price+(it.on&&it.qty?' ('+it.qty+')':'')+(it.on?' = '+evMoney(it.amount):'')+(it.desc?' — '+String(it.desc).replace(/\s*\n\s*/g,' '):'');
+  [['main','MAIN SERVICES'],['addon','ADD-ONS & ADDITIONAL SERVICES']].forEach(x=>{const r=q.items.filter(i=>i.section===x[0]);if(r.length){L.push(x[1]);r.forEach(i=>L.push(one(i)));L.push('');}});
+  if(q.travel)L.push(q.travel.custom?'Travel: custom quote needed ('+q.travel.miles+' mi one way)':(t.trav>0?'Travel ('+q.travel.miles+' mi one way): '+evMoney(t.trav):'Travel: inside service area'));
+  if(t.minApplied)L.push('Minimum booking applied: '+evMoney(q.minBooking));
+  L.push('Contract total'+(t.custom?' (before travel)':'')+': '+evMoney(t.total));
+  if(t.pct!=null)L.push('Booking retainer ('+t.pct+'%): '+evMoney(t.retainer),'Balance after retainer: '+evMoney(t.total-t.retainer));
+  if(q.setupNote){L.push('');L.push(q.setupNote);}
+  (q.atCost||[]).forEach(x=>L.push(x));
+  const txt=L.filter(x=>x!==null).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=o;},1800);}hqToast('Contract checklist copied.');}).catch(()=>hqToast('Could not copy.',true));
 }
 function evReqLines(r){const sv=Array.isArray(r.services)?r.services.join(', '):(r.services||'');
   return ['Who: '+(r.name||'(no name given)')+(r.org?' ('+r.org+')':'')+(r.phone?', phone '+r.phone:', no phone given')+(r.email?', email '+r.email:', no email given'),
