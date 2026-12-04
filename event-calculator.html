@@ -15,6 +15,7 @@
   --rose:#b0505a;--teal:#5a8a78;--live:#3a9a5a;--live-dim:rgba(58,154,90,0.12);
   --text:#f0ece0;--text2:#b8ad98;--text3:#8a8272;--text4:#4a4638;
   --purple-btn:#c9a96e;
+  --violet:#a98bd4;--violet-dim:rgba(169,139,212,0.1);--violet-border:rgba(169,139,212,0.3);
 }
 html{background:var(--bg);}
 /* public page: Josefin Sans body (staff admin pop-up uses DM Sans) */
@@ -102,7 +103,7 @@ details.panel > summary:focus-visible{outline:2px solid var(--gold2);outline-off
 .panel-body .opt.on{background:var(--surface2);}
 
 /* ── INPUTS / BUTTONS ── */
-input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.85rem;font-size:0.92rem;font-family:'Josefin Sans',sans-serif;letter-spacing:0.04em;outline:none;transition:border-color 0.2s;border-radius:0;}
+input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.85rem;font-size:0.92rem;font-family:'Josefin Sans',sans-serif;letter-spacing:0.04em;outline:none;transition:border-color 0.2s;border-radius:0;}
 textarea{resize:vertical;min-height:70px;white-space:pre-wrap;}
 input:focus,select:focus,textarea:focus{border-color:var(--gold);}
 select{-webkit-appearance:none;appearance:none;cursor:pointer;}
@@ -113,7 +114,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;}
 .btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
 .btn.ghost{background:transparent;}
 .btn.ghost:hover{background:var(--gold-dim);}
-.btn.danger{background:transparent;color:var(--rose);border-color:var(--rose);}
+.btn.danger{background:transparent;color:var(--violet);border-color:var(--violet);}
 .btn.danger:hover{background:var(--purple-dim);}
 .btn.small{padding:0.4rem 0.9rem;font-size:0.6rem;border-radius:999px;}
 
@@ -123,7 +124,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;}
 .travel-note{font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);margin-top:0.5rem;letter-spacing:0.01em;}
 .travel-out{margin-top:0.9rem;}
 .tbox{border:1px solid var(--border2);padding:0.9rem 1rem;background:var(--surface);font-size:0.95rem;line-height:1.55;}
-.tbox.warn{border-color:rgba(160,56,88,0.3);border-left:3px solid var(--rose);}
+.tbox.warn{border-color:var(--violet-border);border-left:3px solid var(--violet);}
 .tbox.ok{border-color:var(--border-gold);border-left:3px solid var(--gold);}
 .tbox .tmain{color:var(--text);}
 .tbox ul{margin:0.6rem 0 0 1.1rem;color:var(--text2);font-size:0.9rem;}
@@ -150,14 +151,18 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;}
 .retainer .sum-line{padding:0.2rem 0;}
 .retainer .r.big{color:var(--gold2);font-size:1.3rem;}
 .sum-note{font-family:'EB Garamond',serif;font-size:0.95rem;color:var(--text2);font-style:italic;margin-top:0.8rem;line-height:1.4;white-space:pre-line;letter-spacing:0.01em;}
-.sum-note.warn{color:var(--rose);font-style:normal;font-family:'Josefin Sans',sans-serif;font-size:0.85rem;}
+.sum-note.warn{color:var(--violet);font-style:normal;font-family:'Josefin Sans',sans-serif;font-size:0.85rem;}
 .atcost{margin-top:0.9rem;padding-top:0.8rem;border-top:1px solid var(--border);}
 .atcost .flabel{margin-bottom:0.4rem;}
 .atcost ul{list-style:none;font-size:0.88rem;color:var(--text2);}
 .atcost li{padding:0.15rem 0;}
 .atcost li::before{content:'◆ ';color:var(--gold);font-size:0.6rem;vertical-align:middle;}
-.sum-actions{margin-top:1.1rem;display:flex;gap:0.6rem;}
-.sum-actions .btn{flex:1;}
+.sum-actions{margin-top:1.1rem;display:flex;flex-wrap:wrap;gap:0.6rem;}
+.sum-actions .btn{flex:1 1 100%;}
+.rq-msg{margin-top:0.8rem;font-size:0.92rem;color:var(--text2);min-height:1.3em;}
+.rq-msg.err{color:var(--violet);}
+.rq-msg.good{color:var(--gold2);}
+.rq-note{font-family:'EB Garamond',serif;font-style:italic;font-size:0.98rem;color:var(--text3);margin-bottom:1rem;letter-spacing:0.01em;}
 .disclaimer{font-family:'EB Garamond',serif;font-size:0.9rem;color:var(--text3);margin-top:0.9rem;font-style:italic;white-space:pre-line;letter-spacing:0.01em;}
 
 .mbar{display:none;}
@@ -191,10 +196,60 @@ details.aitem > summary .off{color:var(--text3);font-style:italic;}
 .chk input{width:auto;accent-color:var(--gold);}
 .admin-foot{position:sticky;bottom:0;background:var(--surface);padding-top:1rem;margin-top:1rem;border-top:1px solid var(--border2);display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;}
 .status{font-size:0.9rem;color:var(--text2);}
-.status.err{color:var(--rose);}
+.status.err{color:var(--violet);}
 .status.good{color:var(--gold2);}
-.pw-msg{color:var(--rose);font-size:0.88rem;min-height:1.3em;margin-top:0.5rem;}
-.load-note{background:rgba(160,56,88,0.1);border:1px solid rgba(160,56,88,0.3);border-left:3px solid var(--rose);padding:0.75rem 1rem;font-size:0.82rem;color:var(--rose);margin:0 auto 1.5rem;max-width:620px;line-height:1.6;text-align:center;}
+.pw-msg{color:var(--violet);font-size:0.88rem;min-height:1.3em;margin-top:0.5rem;}
+.load-note{background:var(--violet-dim);border:1px solid var(--violet-border);border-left:3px solid var(--violet);padding:0.75rem 1rem;font-size:0.82rem;color:var(--violet);margin:0 auto 1.5rem;max-width:620px;line-height:1.6;text-align:center;}
+
+.etype-hint{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--violet);text-align:center;margin:-1.4rem 0 1.8rem;letter-spacing:0.01em;}
+.etype-hint[hidden]{display:none;}
+input[type=date]{color-scheme:dark;}
+.edate-wrap{display:flex;align-items:flex-end;gap:1.2rem;flex-wrap:wrap;margin:-0.8rem 0 2.25rem;}
+.edate-wrap .edate-field{width:230px;}
+.edate-wrap .edate-note{flex:1;min-width:220px;font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);letter-spacing:0.01em;padding-bottom:0.45rem;}
+.locked{opacity:0.35;pointer-events:none;}
+
+/* ── ADMIN LAYOUT ── */
+.overlay input[type=number]{-moz-appearance:textfield;}
+.overlay input[type=number]::-webkit-outer-spin-button,.overlay input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.modal.wide{max-width:940px;}
+.asec{margin-bottom:1.8rem;}
+.asec-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:0.7rem;border-bottom:1px solid var(--border2);}
+.asec-title{font-family:'Cinzel',serif;font-size:0.95rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.ahint{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);margin:0.7rem 0 1rem;letter-spacing:0.01em;}
+.acols,.arow{display:grid;grid-template-columns:minmax(0,1fr) 124px 124px 52px 84px;gap:0.7rem;align-items:center;}
+.acols{padding:0 0.8rem;margin-bottom:0.5rem;}
+.acols .flabel{margin:0;}
+.agroup{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--text3);margin:1.3rem 0 0.55rem;}
+.arow-wrap{border:1px solid var(--border2);border-radius:8px;margin-bottom:0.5rem;background:var(--bg);}
+.arow-wrap.open{border-color:var(--border-gold);}
+.arow-wrap.off{opacity:0.6;}
+.arow-wrap.retrow{background:var(--surface2);border-color:var(--border-gold);}
+.arow{padding:0.7rem 0.8rem;}
+.acell .ameta{display:block;margin-top:0.3rem;font-size:0.72rem;color:var(--text3);letter-spacing:0.04em;}
+.rname{font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text);font-weight:600;}
+.pf{position:relative;display:block;}
+.pf i{position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--text3);font-style:normal;pointer-events:none;font-size:0.88rem;}
+.pf input{padding-left:1.55rem;}
+.pf.suf i{left:auto;right:0.75rem;}
+.pf.suf input{padding-left:0.85rem;padding-right:1.7rem;}
+.ccell{display:flex;justify-content:center;}
+.ccell input{width:18px;height:18px;accent-color:var(--gold);cursor:pointer;}
+.adet{padding:0.9rem 0.8rem 1rem;border-top:1px solid var(--border);}
+.asetd{border:1px solid var(--border2);border-radius:8px;margin-bottom:0.6rem;background:var(--bg);}
+.asetd[open]{border-color:var(--border-gold);}
+.asetd > summary{cursor:pointer;list-style:none;padding:0.9rem 1rem;display:flex;justify-content:space-between;align-items:center;font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.asetd > summary::-webkit-details-marker{display:none;}
+.asetd > summary::after{content:'▾';color:var(--purple2);transition:transform 0.2s;}
+.asetd[open] > summary::after{transform:rotate(180deg);}
+.aset-body{padding:0.3rem 1rem 1rem;}
+@media (max-width:700px){
+  .acols{display:none;}
+  .arow{grid-template-columns:1fr 1fr;}
+  .acell.name{grid-column:1 / -1;}
+  .acell[data-label]::before{content:attr(data-label);display:block;font-size:0.55rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;}
+  .ccell{justify-content:flex-start;}
+}
 </style>
 </head>
 <body>
@@ -222,6 +277,11 @@ details.aitem > summary .off{color:var(--text3);font-style:italic;}
   <section aria-labelledby="etypeLbl">
     <div class="sec-head"><span class="sec-title" id="etypeLbl">What are you planning?</span><span class="sec-line"></span></div>
     <div class="etype" id="etype" role="radiogroup" aria-labelledby="etypeLbl"></div>
+    <div class="etype-hint" id="etypeHint" hidden>Choose Wedding or Private Event to see your pricing.</div>
+    <div class="edate-wrap">
+      <div class="edate-field"><label class="flabel" for="eventDate">Event date</label><input type="date" id="eventDate"></div>
+      <div class="edate-note" id="edateNote"></div>
+    </div>
   </section>
 
   <div class="layout">
@@ -253,6 +313,24 @@ details.aitem > summary .off{color:var(--text3);font-style:italic;}
         <summary>Fees &amp; policies</summary>
         <div class="panel-body"><ul class="policy-list" id="policyList"></ul></div>
       </details>
+
+      <details class="panel" id="requestPanel">
+        <summary>Request this quote</summary>
+        <div class="panel-body">
+          <div class="rq-note">Send your selections to Belladonna and we will follow up with your contract.</div>
+          <div class="grid2">
+            <div><label class="flabel" for="rqName">Your name</label><input type="text" id="rqName" autocomplete="name"></div>
+            <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
+            <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
+            <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
+            <div><label class="flabel" for="rqGuests">Approximate guests</label><input type="text" id="rqGuests" inputmode="numeric"></div>
+            <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
+          </div>
+          <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+          <button class="btn" id="rqSend" type="button">Send my quote request</button>
+          <div class="rq-msg" id="rqMsg" aria-live="polite"></div>
+        </div>
+      </details>
     </div>
 
     <aside class="summary" id="summary" aria-live="polite"></aside>
@@ -274,21 +352,20 @@ details.aitem > summary .off{color:var(--text3);font-style:italic;}
 
 <!-- ADMIN: editor -->
 <div class="overlay" id="adminOverlay">
-  <div class="modal">
+  <div class="modal wide">
     <div class="modal-head"><span class="modal-title">Calculator admin</span><button class="btn ghost small" type="button" data-close="adminOverlay">Close</button></div>
     <div id="adminBody"></div>
     <div class="admin-foot">
-      <button class="btn" id="saveBtn" type="button">Save to Firebase</button>
-      <button class="btn ghost" id="addItemBtn" type="button">Add an item</button>
-      <button class="btn danger small" id="resetBtn" type="button">Reset to defaults</button>
+      <button class="btn" id="saveBtn" type="button">Save</button>
       <span class="status" id="saveStatus"></span>
+      <button class="btn danger small" id="resetBtn" type="button" style="margin-left:auto">Reset to defaults</button>
     </div>
   </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",
@@ -306,6 +383,8 @@ const ADMIN_PASSWORD = '2584';
 const DEFAULT_SETTINGS = {
   retainerPctWedding: 30,
   retainerPctPrivate: 50,
+  peakPctWedding: 20,
+  peakPctPrivate: 20,
   minBooking: 300,
   includedMiles: 25,
   perMileRate: 1.5,
@@ -319,15 +398,15 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_ITEMS = [
-  { id:'dj', section:'main', type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, defaultQty:3,
+  { id:'dj', section:'main', peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, defaultQty:3,
     desc:'Curated playlist playback with smooth crossfading, a professional PA system, and 2 wireless microphones. 3-hour minimum.' },
-  { id:'karaoke_solo', section:'main', type:'flat', active:true, name:'Karaoke (standalone, no DJ)', price:750,
+  { id:'karaoke_solo', section:'main', peak:true, type:'flat', active:true, name:'Karaoke (standalone, no DJ)', price:750,
     desc:'2 to 3 hour hosted karaoke block. Audio engineering, professional singer queuing, high-quality karaoke tracks.' },
-  { id:'trivia', section:'main', type:'qty', unit:'round', active:true, name:'Standard Trivia', price:75, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:200,
+  { id:'trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Standard Trivia', price:75, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:200,
     desc:'20 questions per round, general topics (food, movies, etc.).' },
-  { id:'custom_trivia', section:'main', type:'qty', unit:'round', active:true, name:'Custom Trivia', price:150, minQty:1, defaultQty:1,
+  { id:'custom_trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:150, minQty:1, defaultQty:1,
     desc:'A customized trivia game built around your event, 20 custom questions per round. 3-week notice required.' },
-  { id:'bingo', section:'main', type:'qty', unit:'round', active:true, name:'Music Bingo', price:85, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:225,
+  { id:'bingo', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:85, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:225,
     desc:'Paper cards and digital cards, dobbers.' },
 
   { id:'karaoke_addon', section:'addon', type:'flat', active:true, name:'Karaoke add-on (with Music & Audio Services)', price:400,
@@ -358,6 +437,7 @@ let items = clone(DEFAULT_ITEMS);
 const sel = {};            // id -> { on, qty }
 let travel = null;         // result of the last address check
 let eventType = null;      // 'wedding' | 'private'
+let eventDate = '';        // yyyy-mm-dd
 let adminUnlocked = false;
 const adminOpen = new Set();
 
@@ -376,11 +456,40 @@ const unitWord = (it, q) => { const u = (it.unit || 'unit').trim(); return q ===
 
 function clampQty(it, q) { q = parseInt(q); if (isNaN(q)) q = minQty(it); return Math.max(minQty(it), q); }
 
+const hasVal = v => v !== '' && v != null && !isNaN(parseFloat(v));
+const pick = (base, alt) => (eventType === 'private' && hasVal(alt)) ? num(alt) : num(base);
+function isPeakDate() {
+  if (!eventDate) return false;
+  const [y, m, d] = eventDate.split('-').map(Number);
+  if (!y || !m || !d) return false;
+  const dow = new Date(y, m - 1, d).getDay();
+  return dow === 5 || dow === 6;
+}
+const peakPct = () => num(eventType === 'private' ? settings.peakPctPrivate : settings.peakPctWedding);
+const peakMult = it => (it.peak && isPeakDate()) ? 1 + peakPct() / 100 : 1;
+const withPeak = (v, it) => { const m = peakMult(it); return m === 1 ? v : Math.round(v * m); };
+const priceOf = it => withPeak(pick(it.price, it.priceP), it);
+const bundlePriceOf = it => withPeak(pick(it.bundlePrice, it.bundlePriceP), it);
+const dateLabel = () => { const [y, m, d] = eventDate.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
+function renderDateNote() {
+  const n = $('edateNote');
+  if (!items.some(i => i.active && i.peak)) { n.textContent = ''; return; }
+  if (!eventDate) n.textContent = 'Enter your date to see your exact rates. Friday and Saturday events are priced at our peak weekend rate.';
+  else if (isPeakDate()) n.textContent = 'Your date is a Friday or Saturday, so peak weekend rates are shown.';
+  else n.textContent = 'Standard rates apply to your date.';
+}
+const pricesDiffer = it => (hasVal(it.priceP) && num(it.priceP) !== num(it.price)) || (hasVal(it.bundlePriceP) && num(it.bundlePriceP) !== num(it.bundlePrice));
+const typeMatters = () => items.some(i => i.active && pricesDiffer(i));
+function applyLock() {
+  const lock = !eventType && typeMatters();
+  ['mainOpts', 'addonPanel'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
+  $('etypeHint').hidden = !lock;
+}
 function lineTotal(it, q, q2) {
-  const p = num(it.price);
+  const p = priceOf(it);
   if (it.type !== 'qty') return p;
   const m = it.multUnit ? Math.max(1, parseInt(q2) || 1) : 1;
-  const bq = parseInt(it.bundleQty) || 0, bp = num(it.bundlePrice);
+  const bq = parseInt(it.bundleQty) || 0, bp = bundlePriceOf(it);
   if (bq > 1 && bp > 0) return (Math.floor(q / bq) * bp + (q % bq) * p) * m;
   return p * q * m;
 }
@@ -408,7 +517,7 @@ function calc() {
     if (it.type === 'qty') parts.push(`${q} ${unitWord(it, q)}`);
     if (it.multUnit) parts.push(`${q2} ${multWord(it, q2)}`);
     if (it.startingAt) { parts.push('starting price'); hasStarting = true; }
-    lines.push({ name: it.name || 'Untitled item', detail: parts.join(' · '), amt });
+    lines.push({ name: it.name || 'Untitled item', detail: parts.join(' · '), amt, peak: !!(it.peak && isPeakDate()) });
     services += amt;
   }
   let travelFee = 0, travelCustom = false, extraMiles = 0;
@@ -432,11 +541,11 @@ function calc() {
 /* ───────── RENDER: OPTIONS ───────── */
 function priceLabel(it) {
   const pre = it.startingAt ? '<small>Starting at</small>' : '';
-  if (it.type !== 'qty') return pre + money(num(it.price));
-  let h = pre + `${money(num(it.price))}/${esc((it.unit || 'unit').trim())}`;
+  if (it.type !== 'qty') return pre + money(priceOf(it));
+  let h = pre + `${money(priceOf(it))}/${esc((it.unit || 'unit').trim())}`;
   if (it.multUnit) h += `<small>per ${esc(it.multUnit.trim())}</small>`;
   const bq = parseInt(it.bundleQty) || 0;
-  if (bq > 1 && num(it.bundlePrice) > 0) h += `<small>${bq} ${esc(unitWord(it, bq))} for ${money(num(it.bundlePrice))}</small>`;
+  if (bq > 1 && bundlePriceOf(it) > 0) h += `<small>${bq} ${esc(unitWord(it, bq))} for ${money(bundlePriceOf(it))}</small>`;
   return h;
 }
 
@@ -542,6 +651,7 @@ function renderPolicies() {
 function renderSummary() {
   const c = calc();
   let h = '<div class="sum-title">Your estimate</div>';
+  if (eventDate) h += `<div class="sum-line muted"><span class="l">Event date<small>${esc(dateLabel())}</small></span><span class="r"></span></div>`;
   if (!c.lines.length) {
     h += '<div class="sum-empty">Nothing selected yet. Check a service to see your estimate.</div>';
   } else {
@@ -557,6 +667,7 @@ function renderSummary() {
   if (c.minAdj > 0) {
     h += `<div class="sum-line muted"><span class="l">Minimum booking adjustment<small>Minimum booking is ${money(num(settings.minBooking))}</small></span><span class="r">${money(c.minAdj)}</span></div>`;
   }
+  if (c.lines.some(l => l.peak)) h += '<div class="sum-note">Peak weekend rates are applied because your date is a Friday or Saturday.</div>';
   h += '<div class="sum-rule"></div>';
   h += `<div class="sum-total"><span class="l">${c.travelCustom ? 'Estimated total (before travel)' : 'Estimated total'}</span><span class="r">${money(c.total)}</span></div>`;
   if (c.pct === null) {
@@ -578,11 +689,12 @@ function renderSummary() {
   }
   if (flags.length) h += `<div class="atcost"><div class="flabel">Not included in the total</div><ul>${flags.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
 
-  h += `<div class="sum-actions"><button class="btn ghost" id="copyBtn" type="button">Copy quote summary</button></div>`;
+  h += `<div class="sum-actions"><button class="btn" id="reqBtn" type="button">Request this quote</button><button class="btn ghost" id="copyBtn" type="button">Copy quote summary</button></div>`;
   if (settings.disclaimer) h += `<div class="disclaimer">${esc(settings.disclaimer)}</div>`;
   $('summary').innerHTML = h;
   $('mTotal').textContent = money(c.total);
   const cb = $('copyBtn'); if (cb) cb.onclick = copySummary;
+  const rb = $('reqBtn'); if (rb) rb.onclick = () => { const pnl = $('requestPanel'); pnl.open = true; pnl.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('rqName').focus(), 350); };
 }
 
 function copySummary() {
@@ -594,6 +706,7 @@ function copySummary() {
   if (c.minAdj > 0) out.push(`Minimum booking adjustment: ${money(c.minAdj)}`);
   out.push('', `Estimated total: ${money(c.total)}${c.travelCustom ? ' (before travel)' : ''}`);
   if (eventType) out.push(`Event type: ${eventType === 'wedding' ? 'Wedding' : 'Private event'}`);
+  if (eventDate) out.push(`Event date: ${dateLabel()}${c.lines.some(l => l.peak) ? ' (peak weekend rates applied)' : ''}`);
   if (c.pct !== null) out.push(`Booking retainer (${c.pct}%): ${money(c.retainer)}`, `Balance after retainer: ${money(c.balance)}`);
   if (travel && travel.status === 'ok') out.push('', `Event address: ${travel.matched}`);
   const text = out.join('\n');
@@ -610,9 +723,14 @@ $('etype').addEventListener('change', e => {
   if (e.target.name !== 'etype') return;
   eventType = e.target.value;
   document.querySelectorAll('.etype-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  renderOptions(); applyLock();
   renderSummary();
 });
-function renderAll() { renderEtype(); renderOptions(); renderPolicies(); renderSummary(); }
+$('eventDate').addEventListener('input', e => {
+  eventDate = e.target.value;
+  renderOptions(); renderDateNote(); renderSummary();
+});
+function renderAll() { renderEtype(); renderOptions(); applyLock(); renderDateNote(); renderPolicies(); renderSummary(); }
 
 /* ───────── TRAVEL CHECK ───────── */
 // Known tolled crossings (approximate points). A route passing near one is flagged as "tolls likely".
@@ -718,50 +836,95 @@ function fld(label, key, val, kind, wide) {
 function areaS(label, key, val, kind) {
   return `<div class="wide"><label class="flabel">${label}</label><textarea data-s="${key}" data-kind="${kind}">${esc(val)}</textarea></div>`;
 }
+const pf = (i, f, val, label) => `<span class="pf"><i>$</i><input type="number" step="any" data-i="${i}" data-f="${f}" data-kind="num" value="${esc(val ?? '')}" aria-label="${esc(label)}"></span>`;
+const spf = (key, val, label) => `<span class="pf suf"><i>%</i><input type="number" step="any" data-s="${key}" data-kind="num" value="${esc(val)}" aria-label="${esc(label)}"></span>`;
+function metaText(it) {
+  const parts = [];
+  if (it.startingAt) parts.push('starting at');
+  parts.push(it.type === 'qty' ? 'per ' + (it.unit || 'unit').trim() : 'flat price');
+  if (it.multUnit) parts.push('per ' + it.multUnit.trim());
+  if (it.type === 'qty' && minQty(it) > 1) parts.push(minQty(it) + ' ' + unitWord(it, minQty(it)) + ' minimum');
+  if (it.peak) parts.push('Fri/Sat increase');
+  return parts.join(' · ');
+}
+
+function itemRow(it, i) {
+  const open = adminOpen.has(it.id);
+  const nm = it.name || 'Untitled item';
+  const q = it.type === 'qty';
+  let h = `<div class="arow-wrap${open ? ' open' : ''}${it.active ? '' : ' off'}" data-id="${esc(it.id)}">
+    <div class="arow">
+      <div class="acell name" data-label="Item"><input type="text" data-i="${i}" data-f="name" value="${esc(it.name)}" aria-label="Item name"><span class="ameta" data-meta="${i}">${esc(metaText(it))}</span></div>
+      <div class="acell" data-label="Wedding">${pf(i, 'price', it.price, nm + ' wedding price')}</div>
+      <div class="acell" data-label="Private event">${pf(i, 'priceP', it.priceP, nm + ' private event price')}</div>
+      <div class="acell ccell" data-label="Show"><input type="checkbox" data-i="${i}" data-f="active"${it.active ? ' checked' : ''} aria-label="Show ${esc(nm)} on the calculator"></div>
+      <button class="btn ghost small" type="button" data-act="toggle" data-i="${i}">${open ? 'Close' : 'Details'}</button>
+    </div>`;
+  if (open) {
+    h += `<div class="adet"><div class="grid2">
+      <div class="wide"><label class="flabel">Description</label><textarea data-i="${i}" data-f="desc">${esc(it.desc)}</textarea></div>
+      <div><label class="flabel">Shows in</label><select data-i="${i}" data-f="section"><option value="main"${it.section === 'main' ? ' selected' : ''}>Main choices</option><option value="addon"${it.section !== 'main' ? ' selected' : ''}>Add-ons dropdown</option></select></div>
+      <div><label class="flabel">Priced</label><select data-i="${i}" data-f="type"><option value="flat"${!q ? ' selected' : ''}>Flat price</option><option value="qty"${q ? ' selected' : ''}>Per unit (with quantity)</option></select></div>`;
+    if (q) {
+      h += `<div><label class="flabel">Unit name (hour, round…)</label><input type="text" data-i="${i}" data-f="unit" value="${esc(it.unit || '')}"></div>
+      <div><label class="flabel">Minimum quantity</label><input type="number" data-i="${i}" data-f="minQty" data-kind="num" value="${esc(it.minQty ?? '')}"></div>
+      <div><label class="flabel">Starting quantity</label><input type="number" data-i="${i}" data-f="defaultQty" data-kind="num" value="${esc(it.defaultQty ?? '')}"></div>
+      <div><label class="flabel">Second multiplier (e.g. staff member)</label><input type="text" data-i="${i}" data-f="multUnit" value="${esc(it.multUnit || '')}"></div>
+      <div><label class="flabel">Bundle size (units)</label><input type="number" data-i="${i}" data-f="bundleQty" data-kind="num" value="${esc(it.bundleQty ?? '')}"></div>
+      <div><label class="flabel">Bundle price: Wedding</label>${pf(i, 'bundlePrice', it.bundlePrice, nm + ' wedding bundle price')}</div>
+      <div><label class="flabel">Bundle price: Private event</label>${pf(i, 'bundlePriceP', it.bundlePriceP, nm + ' private event bundle price')}</div>`;
+    }
+    h += `<div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="peak"${it.peak ? ' checked' : ''}> Add the Friday &amp; Saturday increase to this item</label></div>
+    <div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="startingAt"${it.startingAt ? ' checked' : ''}> Show as a "Starting at" price</label></div>
+    </div>
+    <div class="aitem-actions">
+      <button class="btn ghost small" type="button" data-act="up" data-i="${i}">Move up</button>
+      <button class="btn ghost small" type="button" data-act="down" data-i="${i}">Move down</button>
+      <button class="btn danger small" type="button" data-act="del" data-i="${i}">Delete</button>
+    </div></div>`;
+  }
+  return h + '</div>';
+}
 
 function renderAdmin() {
   const s = settings;
-  let h = '<div class="admin-h" style="margin-top:0">Settings</div><div class="grid2">';
-  h += fld('Wedding booking retainer (%)', 'retainerPctWedding', s.retainerPctWedding, 'num');
-  h += fld('Private event booking retainer (%)', 'retainerPctPrivate', s.retainerPctPrivate, 'num');
-  h += fld('Minimum booking ($)', 'minBooking', s.minBooking, 'num');
-  h += fld('Included service area (driving miles)', 'includedMiles', s.includedMiles, 'num');
-  h += fld('Extra travel rate ($ per mile, round trip)', 'perMileRate', s.perMileRate, 'num');
-  h += fld('Custom quote beyond (miles one way)', 'customQuoteMiles', s.customQuoteMiles, 'num');
-  h += fld('Home base name', 'originLabel', s.originLabel, 'text');
-  h += fld('Home base latitude', 'originLat', s.originLat, 'num');
-  h += fld('Home base longitude', 'originLng', s.originLng, 'num');
-  h += areaS('Setup and teardown text', 'setupNote', s.setupNote, 'text');
-  h += areaS('At-cost fee lines (one per line)', 'atCost', (s.atCost || []).join('\n'), 'lines');
-  h += areaS('Disclaimer under the estimate', 'disclaimer', s.disclaimer, 'text');
-  h += '</div><div class="admin-h">Prices &amp; items</div>';
-  items.forEach((it, i) => {
-    const sum = it.type === 'qty' ? `${money(num(it.price))}/${esc(it.unit || 'unit')}` : money(num(it.price));
-    h += `<details class="aitem" data-id="${esc(it.id)}"${adminOpen.has(it.id) ? ' open' : ''}>
-      <summary><span>${esc(it.name || 'Untitled item')} ${it.active ? '' : '<span class="off">(hidden)</span>'}</span><span class="s">${sum}</span></summary>
-      <div class="aitem-body">
-        <div class="grid2">
-          <div class="wide"><label class="flabel">Name</label><input type="text" data-i="${i}" data-f="name" value="${esc(it.name)}"></div>
-          <div class="wide"><label class="flabel">Description</label><textarea data-i="${i}" data-f="desc">${esc(it.desc)}</textarea></div>
-          <div><label class="flabel">Shows in</label><select data-i="${i}" data-f="section"><option value="main"${it.section === 'main' ? ' selected' : ''}>Main choices</option><option value="addon"${it.section !== 'main' ? ' selected' : ''}>Add-ons dropdown</option></select></div>
-          <div><label class="flabel">Priced</label><select data-i="${i}" data-f="type"><option value="flat"${it.type !== 'qty' ? ' selected' : ''}>Flat price</option><option value="qty"${it.type === 'qty' ? ' selected' : ''}>Per unit (with quantity)</option></select></div>
-          <div><label class="flabel">Price ($)</label><input type="number" step="any" data-i="${i}" data-f="price" data-kind="num" value="${esc(it.price)}"></div>
-          <div><label class="flabel">Unit name (hour, round…)</label><input type="text" data-i="${i}" data-f="unit" value="${esc(it.unit || '')}"></div>
-          <div><label class="flabel">Minimum quantity</label><input type="number" data-i="${i}" data-f="minQty" data-kind="num" value="${esc(it.minQty ?? '')}"></div>
-          <div><label class="flabel">Starting quantity</label><input type="number" data-i="${i}" data-f="defaultQty" data-kind="num" value="${esc(it.defaultQty ?? '')}"></div>
-          <div><label class="flabel">Bundle size (units)</label><input type="number" data-i="${i}" data-f="bundleQty" data-kind="num" value="${esc(it.bundleQty ?? '')}"></div>
-          <div><label class="flabel">Bundle price ($)</label><input type="number" step="any" data-i="${i}" data-f="bundlePrice" data-kind="num" value="${esc(it.bundlePrice ?? '')}"></div>
-          <div><label class="flabel">Second multiplier (e.g. staff member)</label><input type="text" data-i="${i}" data-f="multUnit" value="${esc(it.multUnit || '')}"></div>
-          <div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="startingAt"${it.startingAt ? ' checked' : ''}> Show as a "Starting at" price</label></div>
-          <div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="active"${it.active ? ' checked' : ''}> Show this item on the calculator</label></div>
-        </div>
-        <div class="aitem-actions">
-          <button class="btn ghost small" type="button" data-act="up" data-i="${i}">Move up</button>
-          <button class="btn ghost small" type="button" data-act="down" data-i="${i}">Move down</button>
-          <button class="btn danger small" type="button" data-act="del" data-i="${i}">Delete</button>
-        </div>
-      </div></details>`;
+  let h = `<section class="asec">
+    <div class="asec-head"><span class="asec-title">Pricing &amp; items</span><button class="btn ghost small" type="button" data-act="add">Add an item</button></div>
+    <div class="ahint">Leave a Private event price blank to use the Wedding price.</div>
+    <div class="acols"><span class="flabel">Item</span><span class="flabel">Wedding</span><span class="flabel">Private event</span><span class="flabel" style="text-align:center">Show</span><span></span></div>
+    <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Booking retainer</strong><span class="ameta">Share of the total due to reserve the date</span></div>
+      <div class="acell" data-label="Wedding">${spf('retainerPctWedding', s.retainerPctWedding, 'Wedding booking retainer percent')}</div>
+      <div class="acell" data-label="Private event">${spf('retainerPctPrivate', s.retainerPctPrivate, 'Private event booking retainer percent')}</div>
+      <div></div><div></div>
+    </div></div>
+    <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Friday &amp; Saturday increase</strong><span class="ameta">Added to items marked for peak pricing when the event date is a Friday or Saturday</span></div>
+      <div class="acell" data-label="Wedding">${spf('peakPctWedding', s.peakPctWedding, 'Wedding Friday and Saturday increase percent')}</div>
+      <div class="acell" data-label="Private event">${spf('peakPctPrivate', s.peakPctPrivate, 'Private event Friday and Saturday increase percent')}</div>
+      <div></div><div></div>
+    </div></div>`;
+  const groups = [['main', 'Main choices'], ['addon', 'Add-ons & additional services']];
+  groups.forEach(([sec, title]) => {
+    const rows = items.map((it, i) => ({ it, i })).filter(r => (r.it.section === 'main' ? 'main' : 'addon') === sec);
+    h += `<div class="agroup">${title}</div>` + (rows.length ? rows.map(r => itemRow(r.it, r.i)).join('') : '<div class="ahint">Nothing here yet.</div>');
   });
+  h += '</section>';
+
+  h += `<details class="asetd" data-key="sec-travel"${adminOpen.has('sec-travel') ? ' open' : ''}><summary>Minimum, travel &amp; home base</summary><div class="aset-body"><div class="grid2">
+    ${fld('Minimum booking ($)', 'minBooking', s.minBooking, 'num')}
+    ${fld('Included service area (driving miles)', 'includedMiles', s.includedMiles, 'num')}
+    ${fld('Extra travel rate ($ per mile, round trip)', 'perMileRate', s.perMileRate, 'num')}
+    ${fld('Custom quote beyond (miles one way)', 'customQuoteMiles', s.customQuoteMiles, 'num')}
+    ${fld('Home base name', 'originLabel', s.originLabel, 'text')}
+    ${fld('Home base latitude', 'originLat', s.originLat, 'num')}
+    ${fld('Home base longitude', 'originLng', s.originLng, 'num')}
+  </div></div></details>`;
+  h += `<details class="asetd" data-key="sec-text"${adminOpen.has('sec-text') ? ' open' : ''}><summary>Page text</summary><div class="aset-body"><div class="grid2">
+    ${areaS('Setup and teardown text', 'setupNote', s.setupNote, 'text')}
+    ${areaS('At-cost fee lines (one per line)', 'atCost', (s.atCost || []).join('\n'), 'lines')}
+    ${areaS('Disclaimer under the estimate', 'disclaimer', s.disclaimer, 'text')}
+  </div></div></details>`;
   $('adminBody').innerHTML = h;
 }
 
@@ -774,41 +937,42 @@ function adminInput(e) {
     else if (kind === 'lines') settings[k] = t.value.split('\n').map(x => x.trim()).filter(Boolean);
     else settings[k] = t.value;
   } else if (t.dataset.f !== undefined) {
-    const it = items[+t.dataset.i]; if (!it) return;
+    const i = +t.dataset.i, it = items[i]; if (!it) return;
     const f = t.dataset.f;
     if (t.type === 'checkbox') it[f] = t.checked;
     else if (t.dataset.kind === 'num') it[f] = t.value === '' ? '' : num(t.value);
     else it[f] = t.value;
-    if (e.type === 'change' && (f === 'type' || f === 'name' || f === 'price' || f === 'unit' || f === 'active')) {
-      const d = t.closest('details'); if (d) adminOpen.add(d.dataset.id);
-      renderAdmin();
-    }
+    if (e.type === 'change' && ['type', 'section', 'active', 'startingAt', 'peak'].includes(f)) renderAdmin();
+    else { const m = adminBody.querySelector(`[data-meta="${i}"]`); if (m) m.textContent = metaText(it); }
   }
   $('saveStatus').textContent = ''; $('saveStatus').className = 'status';
 }
 adminBody.addEventListener('input', adminInput);
 adminBody.addEventListener('change', adminInput);
-adminBody.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('aitem')) { d.open ? adminOpen.add(d.dataset.id) : adminOpen.delete(d.dataset.id); } }, true);
+adminBody.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.key) { d.open ? adminOpen.add(d.dataset.key) : adminOpen.delete(d.dataset.key); } }, true);
 adminBody.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const i = +b.dataset.i, act = b.dataset.act;
+  const act = b.dataset.act, i = +b.dataset.i;
+  if (act === 'add') {
+    const id = 'x' + Date.now();
+    items.push({ id, section: 'addon', type: 'flat', active: true, name: '', desc: '', price: 0 });
+    adminOpen.add(id); renderAdmin();
+    const el = adminBody.querySelector(`.arow-wrap[data-id="${id}"]`); if (el) el.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (act === 'toggle') { const id = items[i].id; adminOpen.has(id) ? adminOpen.delete(id) : adminOpen.add(id); renderAdmin(); return; }
   if (act === 'del') {
     if (b.dataset.armed) { adminOpen.delete(items[i].id); items.splice(i, 1); renderAdmin(); }
     else { b.dataset.armed = '1'; b.textContent = 'Click again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 3000); }
     return;
   }
-  const j = act === 'up' ? i - 1 : i + 1;
+  const grp = it => (it.section === 'main' ? 'main' : 'addon');
+  const step = act === 'up' ? -1 : 1;
+  let j = i + step;
+  while (j >= 0 && j < items.length && grp(items[j]) !== grp(items[i])) j += step;
   if (j < 0 || j >= items.length) return;
   [items[i], items[j]] = [items[j], items[i]];
-  adminOpen.add(items[j].id);
   renderAdmin();
-});
-
-$('addItemBtn').addEventListener('click', () => {
-  const id = 'x' + Date.now();
-  items.push({ id, section: 'addon', type: 'flat', active: true, name: '', desc: '', price: 0 });
-  adminOpen.add(id); renderAdmin();
-  const d = adminBody.querySelector(`details[data-id="${id}"]`); if (d) d.scrollIntoView({ block: 'center' });
 });
 
 let resetArmed = false;
@@ -832,6 +996,59 @@ $('saveBtn').addEventListener('click', async () => {
     st.className = 'status err';
   } finally { btn.disabled = false; }
 });
+
+/* ───────── SEND TO HQ ───────── */
+function plainPrice(it) {
+  const base = it.type === 'qty' ? `${money(priceOf(it))}/${(it.unit || 'unit').trim()}` : money(priceOf(it));
+  return (it.startingAt ? 'Starting at ' : '') + base + (it.multUnit ? ' per ' + it.multUnit.trim() : '');
+}
+function buildQuote() {
+  const c = calc();
+  const out = items.filter(i => i.active).map(it => {
+    const s = sel[it.id];
+    const on = !!(s && s.on);
+    const q = it.type === 'qty' ? clampQty(it, s ? s.qty : defQty(it)) : 1;
+    const q2 = q2of(it, s);
+    const parts = [];
+    if (it.type === 'qty') parts.push(`${q} ${unitWord(it, q)}`);
+    if (it.multUnit) parts.push(`${q2} ${multWord(it, q2)}`);
+    return { id: it.id, name: it.name || 'Untitled item', desc: it.desc || '', section: it.section === 'main' ? 'main' : 'addon', price: plainPrice(it), qty: parts.join(' · '), amount: round2(lineTotal(it, q, q2)), starting: !!it.startingAt, on };
+  });
+  const tv = (travel && travel.status === 'ok')
+    ? { address: travel.matched, miles: round2(travel.miles), fee: c.travelFee, custom: c.travelCustom, toll: !!travel.toll, ferry: !!travel.ferry }
+    : null;
+  return clone({ eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: num(settings.minBooking), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
+}
+async function sendRequest() {
+  if ($('rqHp').value) return;
+  const msg = $('rqMsg'), btn = $('rqSend');
+  const g = id => $(id).value.trim();
+  const fail = t => { msg.textContent = t; msg.className = 'rq-msg err'; };
+  const c = calc();
+  if (!eventType) return fail('Choose Wedding or Private Event at the top first.');
+  if (!c.lines.length) return fail('Check at least one service first.');
+  if (!g('rqName')) return fail('Please add your name.');
+  if (!g('rqEmail') && !g('rqPhone')) return fail('Add an email or phone number so we can reach you.');
+  btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = ''; msg.className = 'rq-msg';
+  try {
+    await addDoc(collection(db, 'eventRequests'), {
+      name: g('rqName'), org: g('rqOrg'), phone: g('rqPhone'), email: g('rqEmail'),
+      eventType: eventType === 'wedding' ? 'Wedding' : 'Private event',
+      eventDate: eventDate || '', dateFlexible: false, startTime: '', guests: g('rqGuests'),
+      location: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
+      services: c.lines.map(l => l.name),
+      budget: 'Calculator estimate ' + money(c.total) + (c.travelCustom ? ' (before custom travel quote)' : ''),
+      notes: g('rqNotes'), quote: buildQuote(),
+      source: 'event-form', sourceDetail: 'calculator', status: 'new', createdAt: serverTimestamp()
+    });
+    btn.textContent = 'Sent to Belladonna';
+    msg.textContent = 'Thank you! We received your quote request and will be in touch soon.'; msg.className = 'rq-msg good';
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Send my quote request';
+    fail('We could not send this right now. Please try again in a moment, or email contact@belladonnanights.com.');
+  }
+}
+$('rqSend').addEventListener('click', sendRequest);
 
 /* ───────── LOAD ───────── */
 renderAll();
