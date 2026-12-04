@@ -201,7 +201,9 @@ details.aitem > summary .off{color:var(--text3);font-style:italic;}
 .pw-msg{color:var(--violet);font-size:0.88rem;min-height:1.3em;margin-top:0.5rem;}
 .load-note{background:var(--violet-dim);border:1px solid var(--violet-border);border-left:3px solid var(--violet);padding:0.75rem 1rem;font-size:0.82rem;color:var(--violet);margin:0 auto 1.5rem;max-width:620px;line-height:1.6;text-align:center;}
 
-.etype-hint{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--violet);text-align:center;margin:-1.4rem 0 1.8rem;letter-spacing:0.01em;}
+.etype-hint{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--violet);border:1px solid var(--violet-border);border-left:3px solid var(--violet);padding:0.7rem 1rem;margin:-1.3rem 0 2rem;letter-spacing:0.01em;}
+#eventDate.need{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet-border);}
+.edate-wrap .gfield{width:170px;}
 .etype-hint[hidden]{display:none;}
 input[type=date]{color-scheme:dark;}
 .edate-wrap{display:flex;align-items:flex-end;gap:1.2rem;flex-wrap:wrap;margin:-0.8rem 0 2.25rem;}
@@ -277,11 +279,12 @@ input[type=date]{color-scheme:dark;}
   <section aria-labelledby="etypeLbl">
     <div class="sec-head"><span class="sec-title" id="etypeLbl">What are you planning?</span><span class="sec-line"></span></div>
     <div class="etype" id="etype" role="radiogroup" aria-labelledby="etypeLbl"></div>
-    <div class="etype-hint" id="etypeHint" hidden>Choose Wedding or Private Event to see your pricing.</div>
     <div class="edate-wrap">
-      <div class="edate-field"><label class="flabel" for="eventDate">Event date</label><input type="date" id="eventDate"></div>
+      <div class="edate-field"><label class="flabel" for="eventDate">Event date (required)</label><input type="date" id="eventDate"></div>
+      <div class="edate-field gfield"><label class="flabel" for="guestCount">Approximate guests</label><input type="number" min="0" id="guestCount" inputmode="numeric"></div>
       <div class="edate-note" id="edateNote"></div>
     </div>
+    <div class="etype-hint" id="etypeHint" hidden></div>
   </section>
 
   <div class="layout">
@@ -323,7 +326,6 @@ input[type=date]{color-scheme:dark;}
             <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
             <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
             <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
-            <div><label class="flabel" for="rqGuests">Approximate guests</label><input type="text" id="rqGuests" inputmode="numeric"></div>
             <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
           </div>
           <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -392,43 +394,41 @@ const DEFAULT_SETTINGS = {
   originLabel: 'Puyallup, WA',
   originLat: 47.1854,
   originLng: -122.2929,
-  setupNote: 'Standard setup and teardown is included and takes place outside your contracted entertainment hours.',
+  setupNote: 'Standard setup, soundcheck and teardown are included and take place outside your contracted entertainment hours.',
   atCost: ['Parking, tolls & ferry fees: billed at cost', 'Overnight accommodations: billed at cost, if required'],
-  disclaimer: 'This calculator gives an estimate. Your final quote and booking agreement will confirm everything.'
+  disclaimer: 'Discounts may be applied for concurrent services. This calculator gives an estimate. Your final quote and booking agreement will confirm everything.'
 };
 
 const DEFAULT_ITEMS = [
-  { id:'dj', section:'main', peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, defaultQty:3,
-    desc:'Curated playlist playback with smooth crossfading, a professional PA system, and 2 wireless microphones. 3-hour minimum.' },
-  { id:'karaoke_solo', section:'main', peak:true, type:'flat', active:true, name:'Karaoke (standalone, no DJ)', price:750,
+  { id:'dj', section:'main', peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, defaultQty:4,
+    desc:'Includes up to 4 hours. Professional PA audio system, two (2) wireless microphones, curated playlist playback with smooth crossfading throughout the event, and standard setup/teardown. Includes basic event announcements (cake cutting, welcoming guests, etc.).' },
+  { id:'karaoke_solo', section:'main', peak:true, type:'flat', active:false, name:'Karaoke (standalone, no DJ)', price:750,
     desc:'2 to 3 hour hosted karaoke block. Audio engineering, professional singer queuing, high-quality karaoke tracks.' },
-  { id:'trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Standard Trivia', price:75, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:200,
-    desc:'20 questions per round, general topics (food, movies, etc.).' },
-  { id:'custom_trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:150, minQty:1, defaultQty:1,
-    desc:'A customized trivia game built around your event, 20 custom questions per round. 3-week notice required.' },
-  { id:'bingo', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:85, minQty:1, defaultQty:3, bundleQty:3, bundlePrice:225,
-    desc:'Paper cards and digital cards, dobbers.' },
+  { id:'trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Trivia', price:50, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. 20 questions per round, general topics (food, movies, pop culture, etc.).' },
+  { id:'custom_trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:100, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Customized 20-question trivia game tailored to the couple/event (3-week advance notice required).' },
+  { id:'bingo', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:65, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Includes printed paper cards, digital cards, and daubers.' },
 
-  { id:'karaoke_addon', section:'addon', type:'flat', active:true, name:'Karaoke add-on (with Music & Audio Services)', price:400,
-    desc:'Up to 2 hours of hosted karaoke: lyrics display monitor on stand, digital song library, QR/digital singer queue, live vocal mixing.' },
-  { id:'karaoke_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Additional karaoke hours', price:100, minQty:1, defaultQty:1,
-    desc:'Each hour beyond the first 2 hours of karaoke.' },
-  { id:'ext_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Extended DJ hours', price:150, minQty:1, defaultQty:1,
-    desc:'Each hour after the first 4 hours.' },
-  { id:'mics', section:'addon', type:'flat', active:true, name:'Additional wireless microphones (2)', price:50,
-    desc:'Add two more wireless microphones to the two included with Music & Audio Services.' },
-  { id:'audio_setup', section:'addon', type:'qty', unit:'location', startingAt:true, active:true, name:'Additional Audio Setup', price:100, minQty:1, defaultQty:1,
-    desc:'Separate or supplementary audio equipment for additional ceremony, reception, cocktail hour or entertainment locations. Pricing is dependent upon equipment and technical requirements.' },
-  { id:'rehearsal', section:'addon', type:'qty', unit:'hour', active:true, name:'Rehearsal hosting', price:125, minQty:2, defaultQty:2,
-    desc:'Sound check, walk-through of your event timeline, music coordination. 2-hour minimum.' },
-  { id:'mc_basic', section:'addon', type:'flat', active:true, name:'Basic MC duties', price:75,
-    desc:'Simple announcements throughout the event.' },
-  { id:'mc_full', section:'addon', type:'flat', active:true, name:'Full Event Hosting & Timeline Management', price:300,
-    desc:'Announcements throughout the event, coordination with vendors, tracking and maintenance of your event timeline.' },
+  { id:'ext_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Pre-Booked Extended Hours', price:125, minQty:1, defaultQty:1,
+    desc:'Additional performance hours scheduled and agreed upon in writing prior to the event date, beyond the initial 4-hour package. Unscheduled day-of extended hours are billed at $150/hour.' },
+  { id:'rehearsal', section:'addon', type:'qty', unit:'hour', active:true, name:'Rehearsal Hosting', price:125, minQty:2, defaultQty:2,
+    desc:'$250 flat (up to 2 hours; $125/hr thereafter). On-site sound check, walk-through of ceremony/reception timeline, and music cue coordination.' },
+  { id:'mc_full', section:'addon', type:'flat', active:true, name:'MC & Timeline Management', price:300,
+    desc:'Active management of the event timeline, vendor communication, coordination of scheduled activities, speeches, formalities and event transitions.' },
+  { id:'audio_setup', section:'addon', type:'qty', unit:'setup', startingAt:true, active:true, name:'Additional Audio Setup', price:100, minQty:1, defaultQty:1,
+    desc:'Separate or supplementary PA audio system and microphone setup for additional ceremony, cocktail hour, or secondary locations (pricing dependent upon equipment and technical requirements). Per location.' },
   { id:'personnel', section:'addon', type:'qty', unit:'hour', multUnit:'staff member', active:true, name:'Additional Event Personnel', price:75, minQty:3, defaultQty:3,
-    desc:'Additional entertainment hosts, audio operators or event support personnel required to accommodate simultaneous services, multiple entertainment locations or additional operational requirements. 3-hour minimum.' },
-  { id:'lighting', section:'addon', type:'flat', active:true, name:'Lighting package', price:250,
-    desc:'Professional lighting bar.' }
+    desc:'Additional hosts, audio operators, or event support staff required for simultaneous services, multiple locations, or complex logistics. 3-hour minimum.' },
+  { id:'lighting', section:'addon', type:'flat', active:true, name:'Lighting Package', price:250,
+    desc:'Multi-fixture DMX dance-floor lighting system on elevated T-bar stand, including full-room color wash lights, sound-activated dance-floor effects, and pre-event programming.' },
+  { id:'karaoke_addon', section:'addon', type:'flat', active:true, name:'Karaoke Add-On (Up to 2 Hours)', price:400,
+    desc:'Hosted karaoke segment during contracted event hours, including performer lyrics monitor on stand, digital song library, QR/digital singer queue management, and live vocal mixing.' },
+  { id:'karaoke_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Additional Karaoke Time', price:100, minQty:1, defaultQty:1,
+    desc:'Each hour beyond the first 2 hours of karaoke.' },
+  { id:'mics', section:'addon', type:'flat', active:false, name:'Additional wireless microphones (2)', price:50,
+    desc:'Add two more wireless microphones to the two included with Music & Audio Services.' }
 ];
 
 /* ───────── STATE ───────── */
@@ -437,6 +437,7 @@ let items = clone(DEFAULT_ITEMS);
 const sel = {};            // id -> { on, qty }
 let travel = null;         // result of the last address check
 let eventType = null;      // 'wedding' | 'private'
+let guests = 0;
 let eventDate = '';        // yyyy-mm-dd
 let adminUnlocked = false;
 const adminOpen = new Set();
@@ -468,22 +469,30 @@ function isPeakDate() {
 const peakPct = () => num(eventType === 'private' ? settings.peakPctPrivate : settings.peakPctWedding);
 const peakMult = it => (it.peak && isPeakDate()) ? 1 + peakPct() / 100 : 1;
 const withPeak = (v, it) => { const m = peakMult(it); return m === 1 ? v : Math.round(v * m); };
-const priceOf = it => withPeak(pick(it.price, it.priceP), it);
+const guestExtra = it => (num(it.guestAdd) > 0 && guests > num(it.guestBase || 100)) ? Math.ceil((guests - num(it.guestBase || 100)) / Math.max(1, num(it.guestStep || 50))) * num(it.guestAdd) : 0;
+const priceOf = it => withPeak(pick(it.price, it.priceP) + guestExtra(it), it);
 const bundlePriceOf = it => withPeak(pick(it.bundlePrice, it.bundlePriceP), it);
 const dateLabel = () => { const [y, m, d] = eventDate.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
 function renderDateNote() {
   const n = $('edateNote');
   if (!items.some(i => i.active && i.peak)) { n.textContent = ''; return; }
-  if (!eventDate) n.textContent = 'Enter your date to see your exact rates. Friday and Saturday events are priced at our peak weekend rate.';
+  if (!eventDate) n.textContent = 'Friday and Saturday events are priced at our peak weekend rate. Guest count is used for trivia and bingo pricing.';
   else if (isPeakDate()) n.textContent = 'Your date is a Friday or Saturday, so peak weekend rates are shown.';
   else n.textContent = 'Standard rates apply to your date.';
 }
 const pricesDiffer = it => (hasVal(it.priceP) && num(it.priceP) !== num(it.price)) || (hasVal(it.bundlePriceP) && num(it.bundlePriceP) !== num(it.bundlePrice));
 const typeMatters = () => items.some(i => i.active && pricesDiffer(i));
 function applyLock() {
-  const lock = !eventType && typeMatters();
+  const needDate = !eventDate;
+  const needType = !eventType && typeMatters();
+  const lock = needDate || needType;
   ['mainOpts', 'addonPanel'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
-  $('etypeHint').hidden = !lock;
+  const h = $('etypeHint');
+  h.hidden = !lock;
+  h.textContent = needDate && needType ? 'Please enter your event date and choose Wedding or Private Event to start choosing options.'
+    : needDate ? 'Please enter your event date to start choosing options.'
+    : 'Choose Wedding or Private Event to see your pricing.';
+  $('eventDate').classList.toggle('need', needDate);
 }
 function lineTotal(it, q, q2) {
   const p = priceOf(it);
@@ -544,6 +553,7 @@ function priceLabel(it) {
   if (it.type !== 'qty') return pre + money(priceOf(it));
   let h = pre + `${money(priceOf(it))}/${esc((it.unit || 'unit').trim())}`;
   if (it.multUnit) h += `<small>per ${esc(it.multUnit.trim())}</small>`;
+  if (num(it.guestAdd) > 0) h += `<small>up to ${num(it.guestBase || 100)} guests</small>`;
   const bq = parseInt(it.bundleQty) || 0;
   if (bq > 1 && bundlePriceOf(it) > 0) h += `<small>${bq} ${esc(unitWord(it, bq))} for ${money(bundlePriceOf(it))}</small>`;
   return h;
@@ -653,7 +663,7 @@ function renderSummary() {
   let h = '<div class="sum-title">Your estimate</div>';
   if (eventDate) h += `<div class="sum-line muted"><span class="l">Event date<small>${esc(dateLabel())}</small></span><span class="r"></span></div>`;
   if (!c.lines.length) {
-    h += '<div class="sum-empty">Nothing selected yet. Check a service to see your estimate.</div>';
+    h += eventDate ? '<div class="sum-empty">Nothing selected yet. Check a service to see your estimate.</div>' : '<div class="sum-note warn">Please enter your event date to start choosing options.</div>';
   } else {
     c.lines.forEach(l => { h += `<div class="sum-line"><span class="l">${esc(l.name)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span><span class="r">${money(l.amt)}</span></div>`; });
   }
@@ -717,7 +727,7 @@ function copySummary() {
 
 function renderEtype() {
   const defs = [['wedding', 'Wedding', 'retainerPctWedding'], ['private', 'Private Event', 'retainerPctPrivate']];
-  $('etype').innerHTML = defs.map(([k, l, sk]) => `<label class="etype-opt${eventType === k ? ' on' : ''}"><input type="radio" name="etype" value="${k}"${eventType === k ? ' checked' : ''}><span class="etype-name">${l}</span><span class="etype-sub">${num(settings[sk])}% booking retainer</span></label>`).join('');
+  $('etype').innerHTML = defs.map(([k, l, sk]) => `<label class="etype-opt${eventType === k ? ' on' : ''}"><input type="radio" name="etype" value="${k}"${eventType === k ? ' checked' : ''}><span class="etype-name">${l}</span></label>`).join('');
 }
 $('etype').addEventListener('change', e => {
   if (e.target.name !== 'etype') return;
@@ -728,7 +738,11 @@ $('etype').addEventListener('change', e => {
 });
 $('eventDate').addEventListener('input', e => {
   eventDate = e.target.value;
-  renderOptions(); renderDateNote(); renderSummary();
+  renderOptions(); applyLock(); renderDateNote(); renderSummary();
+});
+$('guestCount').addEventListener('input', e => {
+  guests = Math.max(0, parseInt(e.target.value) || 0);
+  renderOptions(); renderSummary();
 });
 function renderAll() { renderEtype(); renderOptions(); applyLock(); renderDateNote(); renderPolicies(); renderSummary(); }
 
@@ -870,6 +884,9 @@ function itemRow(it, i) {
       <div><label class="flabel">Minimum quantity</label><input type="number" data-i="${i}" data-f="minQty" data-kind="num" value="${esc(it.minQty ?? '')}"></div>
       <div><label class="flabel">Starting quantity</label><input type="number" data-i="${i}" data-f="defaultQty" data-kind="num" value="${esc(it.defaultQty ?? '')}"></div>
       <div><label class="flabel">Second multiplier (e.g. staff member)</label><input type="text" data-i="${i}" data-f="multUnit" value="${esc(it.multUnit || '')}"></div>
+      <div><label class="flabel">Guests included in base price</label><input type="number" data-i="${i}" data-f="guestBase" data-kind="num" value="${esc(it.guestBase ?? '')}"></div>
+      <div><label class="flabel">Extra guests per step</label><input type="number" data-i="${i}" data-f="guestStep" data-kind="num" value="${esc(it.guestStep ?? '')}"></div>
+      <div><label class="flabel">Added per unit for each step ($)</label>${pf(i, 'guestAdd', it.guestAdd, nm + ' guest step price')}</div>
       <div><label class="flabel">Bundle size (units)</label><input type="number" data-i="${i}" data-f="bundleQty" data-kind="num" value="${esc(it.bundleQty ?? '')}"></div>
       <div><label class="flabel">Bundle price: Wedding</label>${pf(i, 'bundlePrice', it.bundlePrice, nm + ' wedding bundle price')}</div>
       <div><label class="flabel">Bundle price: Private event</label>${pf(i, 'bundlePriceP', it.bundlePriceP, nm + ' private event bundle price')}</div>`;
@@ -1025,6 +1042,7 @@ async function sendRequest() {
   const g = id => $(id).value.trim();
   const fail = t => { msg.textContent = t; msg.className = 'rq-msg err'; };
   const c = calc();
+  if (!eventDate) return fail('Please enter your event date at the top first.');
   if (!eventType) return fail('Choose Wedding or Private Event at the top first.');
   if (!c.lines.length) return fail('Check at least one service first.');
   if (!g('rqName')) return fail('Please add your name.');
@@ -1034,7 +1052,7 @@ async function sendRequest() {
     await addDoc(collection(db, 'eventRequests'), {
       name: g('rqName'), org: g('rqOrg'), phone: g('rqPhone'), email: g('rqEmail'),
       eventType: eventType === 'wedding' ? 'Wedding' : 'Private event',
-      eventDate: eventDate || '', dateFlexible: false, startTime: '', guests: g('rqGuests'),
+      eventDate: eventDate || '', dateFlexible: false, startTime: '', guests: guests ? String(guests) : '',
       location: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
       services: c.lines.map(l => l.name),
       budget: 'Calculator estimate ' + money(c.total) + (c.travelCustom ? ' (before custom travel quote)' : ''),
