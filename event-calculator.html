@@ -7,6 +7,8 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;600;700&family=Josefin+Sans:wght@200;300;400;600&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:110%;scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+#summary,#addr,#mainOpts{scroll-margin-top:90px;}
 :root{
   --bg:#000000;--surface:#0d0d0d;--surface2:#141414;--surface3:#1a1a1a;--surface4:#212121;
   --border:rgba(180,150,100,0.16);--border2:rgba(180,150,100,0.34);--border-gold:rgba(201,169,110,0.4);
@@ -17,9 +19,17 @@
   --purple-btn:#c9a96e;
   --violet:#AC797B;--violet-dim:rgba(172,121,123,0.1);--violet-border:rgba(172,121,123,0.35);
 }
+:root[data-theme="light"]{
+  --bg:#faf6ef;--surface:#ffffff;--surface2:#f4eee3;--surface3:#ece4d6;--surface4:#e2d8c6;
+  --border:rgba(120,90,40,0.2);--border2:rgba(120,90,40,0.38);--border-gold:rgba(138,106,47,0.55);
+  --gold:#8a6a2f;--gold2:#6f5320;--gold-dim:rgba(138,106,47,0.12);
+  --text:#1f1c16;--text2:#4a4439;--text3:#6b6355;--text4:#a79e8c;
+}
+:root[data-theme="light"] input[type=date]{color-scheme:light;}
+:root[data-theme="light"] .overlay{background:rgba(250,246,239,0.96);}
 html{background:var(--bg);}
 /* public page: Josefin Sans body (staff admin pop-up uses DM Sans) */
-body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:16px;line-height:1.5;min-height:100vh;letter-spacing:0.04em;overflow-x:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:1rem;line-height:1.5;min-height:100vh;letter-spacing:0.04em;overflow-x:hidden;}
 
 /* ── HEADER ── */
 .site-header{background:var(--bg);padding:1.1rem 1.5rem 1.3rem;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:200;}
@@ -32,6 +42,10 @@ body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-seri
 .nav-tab{font-family:'Cinzel',serif;font-size:0.66rem;letter-spacing:0.13em;text-transform:uppercase;color:var(--text3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;padding:0.75rem 1.1rem;transition:all 0.2s;}
 .nav-tab:hover{color:var(--gold);border-bottom-color:var(--gold);}
 
+/* ── FOOTER ── */
+.foot{max-width:1680px;margin:-3.5rem auto 0;padding:0 clamp(1rem,3vw,2.5rem) 5.5rem;display:flex;justify-content:flex-end;}
+.adminlink{background:none;border:none;font-family:'Cinzel',serif;font-size:0.58rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text4);cursor:pointer;padding:0.6rem 0.4rem;}
+.adminlink:hover{color:var(--gold);}
 /* ── PAGE ── */
 .page{max-width:1680px;margin:0 auto;padding:2.5rem clamp(1rem,3vw,2.5rem) 6rem;}
 .intro{text-align:center;margin-bottom:2.2rem;}
@@ -70,21 +84,6 @@ body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-seri
   .plan-title{text-align:center;}
   .plan-text{margin-bottom:1.2rem;}
   .plan-steps{flex-direction:column;border-top:1px solid var(--border);padding-top:1.2rem;}
-}
-@media (max-width:560px){
-  .title{font-size:2.1rem;}
-  .wordmark-one{font-size:1.5rem;}
-  .logo-img{width:38px;height:38px;}
-  .opt-main{flex-wrap:wrap;padding:0.85rem;}
-  .opt-text{flex:1 1 calc(100% - 3rem);}
-  .opt-price{width:100%;text-align:left;border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:0.5rem;}
-  .opt-price small{max-width:none;margin-left:0;display:inline;margin-left:0.5rem;}
-  .opt-qty{padding:0 0.85rem 0.85rem;}
-  .edate-wrap .edate-field,.edate-wrap .gfield{width:100%;flex:1 1 140px;}
-  .summary,.plan{padding:1.1rem;}
-  .sum-total .r{font-size:2.3rem;}
-  .modal{padding:1rem;}
-  .asec-head{flex-wrap:wrap;}
 }
 
 .sec-head{display:flex;align-items:center;gap:1rem;margin:0 0 0.9rem;}
@@ -296,6 +295,29 @@ input[type=date]{color-scheme:dark;}
   .acell[data-label]::before{content:attr(data-label);display:block;font-size:0.55rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;}
   .ccell{justify-content:flex-start;}
 }
+@media (max-width:700px){
+  input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{font-size:16px;min-height:44px;}
+  .stepper button{min-width:44px;min-height:44px;}
+  .box{width:24px;height:24px;flex-basis:24px;}
+  .nav-tab{padding:0.6rem 0.5rem;}
+  .btn{min-height:44px;}
+  .foot{margin-top:-3rem;padding-bottom:5.5rem;}
+}
+@media (max-width:560px){
+  .title{font-size:2.1rem;}
+  .wordmark-one{font-size:1.5rem;}
+  .logo-img{width:38px;height:38px;}
+  .opt-main{flex-wrap:wrap;padding:0.85rem;}
+  .opt-text{flex:1 1 calc(100% - 3rem);}
+  .opt-price{width:100%;text-align:left;border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:0.5rem;}
+  .opt-price small{max-width:none;margin-left:0;display:inline;margin-left:0.5rem;}
+  .opt-qty{padding:0 0.85rem 0.85rem;}
+  .edate-wrap .edate-field,.edate-wrap .gfield{width:100%;flex:1 1 140px;}
+  .summary,.plan{padding:1.1rem;}
+  .sum-total .r{font-size:2.3rem;}
+  .modal{padding:1rem;}
+  .asec-head{flex-wrap:wrap;}
+}
 </style>
 </head>
 <body>
@@ -308,7 +330,7 @@ input[type=date]{color-scheme:dark;}
       <span class="wordmark-two">Event Calculator</span>
     </div>
   </div>
-  <button class="nav-tab" id="adminBtn" type="button">Admin</button>
+  <button class="nav-tab" id="themeBtn" type="button">Light mode</button>
 </header>
 
 <main class="page">
@@ -343,6 +365,7 @@ input[type=date]{color-scheme:dark;}
     </div>
     <div class="etype-hint" id="etypeHint" hidden></div>
   </section>
+      <div id="gate">
       <section class="section">
         <div class="sec-head"><span class="sec-title">Choose your entertainment</span><span class="sec-line"></span></div>
         <div id="mainOpts"></div>
@@ -352,6 +375,7 @@ input[type=date]{color-scheme:dark;}
         <summary>Add-ons &amp; additional services <span class="panel-hint" id="addonHint"></span></summary>
         <div class="panel-body" id="addonOpts"></div>
       </details>
+      </div>
 
       <section class="section">
         <div class="sec-head"><span class="sec-title">Event location &amp; travel</span><span class="sec-line"></span></div>
@@ -392,6 +416,8 @@ input[type=date]{color-scheme:dark;}
     <aside class="summary" id="summary" aria-live="polite"></aside>
   </div>
 </main>
+
+<footer class="foot"><button class="adminlink" id="adminBtn" type="button">Admin</button></footer>
 
 <div class="mbar"><span>Estimated total <b id="mTotal">$0</b></span><a href="#summary">Summary ↓</a></div>
 
@@ -493,6 +519,7 @@ const sel = {};            // id -> { on, qty }
 let travel = null;         // result of the last address check
 let eventType = null;      // 'wedding' | 'private'
 let guests = 0;
+let attempted = false;
 let eventDate = '';        // yyyy-mm-dd
 let adminUnlocked = false;
 const adminOpen = new Set();
@@ -543,11 +570,12 @@ function applyLock() {
   const lock = needDate || needType;
   ['mainOpts', 'addonPanel'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
   const h = $('etypeHint');
-  h.hidden = !lock;
+  h.hidden = !(lock && attempted);
   h.textContent = needDate && needType ? 'Please enter your event date and choose Wedding or Private Event to start choosing options.'
     : needDate ? 'Please enter your event date to start choosing options.'
     : 'Choose Wedding or Private Event to see your pricing.';
-  $('eventDate').classList.toggle('need', needDate);
+  $('eventDate').classList.toggle('need', needDate && attempted);
+  $('gate').classList.toggle('isLocked', lock);
 }
 function lineTotal(it, q, q2) {
   const p = priceOf(it);
@@ -796,6 +824,13 @@ $('eventDate').addEventListener('input', e => {
   eventDate = e.target.value;
   renderOptions(); applyLock(); renderDateNote(); renderSummary();
 });
+$('gate').addEventListener('click', () => {
+  if (!$('gate').classList.contains('isLocked')) return;
+  attempted = true; applyLock();
+  const t = !eventDate ? $('eventDate') : $('etype');
+  t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (!eventDate) setTimeout(() => $('eventDate').focus({ preventScroll: true }), 350);
+});
 $('guestCount').addEventListener('input', e => {
   guests = Math.max(0, parseInt(e.target.value) || 0);
   renderOptions(); renderSummary();
@@ -889,6 +924,13 @@ function closeOverlay(id) { $(id).classList.remove('open'); if (id === 'adminOve
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOverlay(b.dataset.close)));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ['pwOverlay', 'adminOverlay'].forEach(id => { if ($(id).classList.contains('open')) closeOverlay(id); }); });
 
+function setTheme(t) {
+  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+  $('themeBtn').textContent = t === 'light' ? 'Dark mode' : 'Light mode';
+  try { localStorage.setItem('bn-calc-theme', t); } catch (e) {}
+}
+$('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+try { setTheme(localStorage.getItem('bn-calc-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
 $('adminBtn').addEventListener('click', () => {
   if (adminUnlocked) { renderAdmin(); openOverlay('adminOverlay'); return; }
   $('pwInput').value = ''; $('pwMsg').textContent = ''; openOverlay('pwOverlay'); setTimeout(() => $('pwInput').focus(), 50);
@@ -1104,7 +1146,7 @@ async function sendRequest() {
   const g = id => $(id).value.trim();
   const fail = t => { msg.textContent = t; msg.className = 'rq-msg err'; };
   const c = calc();
-  if (!eventDate) return fail('Please enter your event date at the top first.');
+  if (!eventDate) { attempted = true; applyLock(); $('eventDate').scrollIntoView({ block: 'center', behavior: 'smooth' }); return fail('Please enter your event date at the top first.'); }
   if (!eventType) return fail('Choose Wedding or Private Event at the top first.');
   if (!c.lines.length) return fail('Check at least one service first.');
   if (!g('rqName')) return fail('Please add your name.');
