@@ -533,6 +533,9 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
 
   // Every question ends with a drunk option (d).
   var Q={
+    qmood:{k:'mood',t:'Which sentence is you right now?',o:[['I\'m fine. Everything is fine.','unbothered'],['I have a lot of feelings and a microphone.','emotional'],['I\'m one bad text away from a power ballad.','heartbroken'],['I\'d like to scream at someone, politely.','pissed'],['I\'m here to cause problems.','chaotic'],['I\'m the main character.','confident'],['I\'m just happy to be here.','happy'],['Everyone is looking at me. Good.','flirty']],d:'Drunk: I can\'t feel my face.'},
+    qroom:{k:'room',t:'How should the room look when you finish?',o:[['Crying into their drinks','cry'],['Dancing on the furniture','dance'],['Screaming every word with me','sing'],['Stunned into silence','stun'],['Laughing so hard they spill','laugh']],d:'Drunk: Still standing. Hopefully me.'},
+    qvoc:{k:'vocalist',t:'Who\'s singing this song?',o:[['A guy','m'],['A girl','f'],['A duet (I\'m bringing a victim)','d'],['Doesn\'t matter','any']],d:'Drunk: Me. Allegedly.'},
     mood:{t:'How are you feeling tonight?',o:[['Happy','happy'],['Angry','angry'],['Heartbroken','heartbroken'],['Pissed Off','pissed'],['Nostalgic','nostalgic'],['Flirty','flirty'],['Sad','sad'],['Rebellious','rebellious'],['Confident','confident'],['Emotional','emotional'],['Chaotic','chaotic'],['Unbothered','unbothered']],d:'Drunk'},
     drinks:{t:'How many drinks in are you?',o:[['Stone Cold Sober','sober'],['Pleasantly Buzzed','buzzed'],['Liquid Courage Activated','courage'],['Questionable Decision Territory','questionable']],d:'Somebody Should Hold My Phone'},
     goal:{t:'What are you trying to accomplish?',o:[['Impress Someone','impress'],['Get Everyone Singing','sing'],['Get People Dancing','dance'],['Emotionally Destroy Myself','cry'],['Send Someone a Message','msg'],['Show Off My Voice','voice'],['Make Everyone Laugh','laugh'],['Release Some Rage','rage'],['Relive My Glory Days','glory'],['Just Have Fun','fun']],d:'No Goal. Just Drunk.'},
@@ -550,8 +553,9 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
     lyrics:{t:'How well do you know the words?',o:[['Every Single Word','know'],['Most of It','most'],['Just the Chorus','chorus'],['I\'ll Read It and Pray','read']],d:'Drunk (What Lyrics?)'},
     off:{t:'What\'s off-limits?',sub:'Pick everything that applies.',m:1,o:[['High Notes','H'],['Sustained Notes','S'],['Fast Lyrics','F'],['Rapping','R'],['Vocal Runs','V'],['Long Instrumental Breaks','I'],['Explicit Lyrics','E'],['Songs Over Five Minutes','L'],['Nothing','none']],d:'Drunk (I Can\'t Read the Screen Anyway)'}
   };
-  var QUICK=['mood','drinks','goal','range','vocalist','vibe','against'];
-  var FULL=['mood','drinks','goal','range','vocalist','skill','vibe','against','style','genre','era','familiar','whom','challenge','lyrics','off'];
+  var QUICK=['qmood','qroom','qvoc'];
+  var FULL=['mood','drinks','vocalist','range','vibe','against','genre'];
+  var ROOMGOAL={cry:'cry',dance:'dance',sing:'sing',stun:'impress',laugh:'laugh'};
 
   var GOAL={
     impress:[function(s){return s.u.indexOf('impress')>=0||(s.d>=4&&s.f>=4);},'Built to impress'],
@@ -583,6 +587,7 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
     return Math.min(1,d);
   }
   function targetEnergy(A){
+    if(A.room&&!A.vibe){ var re={cry:2,dance:4.5,sing:4,stun:3.5,laugh:4.5}[A.room]; if(re)return re; }
     var base={dead:1,chill:2,party:4,country:3,rocking:4,emo:2,chaos:5,mix:3,drunk:5}[A.vibe];
     var rv=base==null?3:base;
     switch(A.against){
@@ -598,7 +603,7 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
     function add(n,txt){ sc+=n; if(txt&&n>=2)why.push([n,txt]); }
     var era=eraOf(s.y);
     if(A.mood&&A.mood!=='drunk'&&s.m.indexOf(A.mood)>=0)add(6,'Fits your '+MOODW[A.mood]+' mood');
-    if(A.goal&&GOAL[A.goal]&&GOAL[A.goal][0](s))add(4,GOAL[A.goal][1]);
+    var gk=A.goal||ROOMGOAL[A.room]; if(gk&&GOAL[gk]&&GOAL[gk][0](s))add(4,GOAL[gk][1]);
     var W=A.whom;
     if(W&&W!=='drunk'&&W!=='nobody'){
       var hit=W==='pissed'?(s.u.indexOf('msg')>=0||s.u.indexOf('rage')>=0):s.u.indexOf(W)>=0;
@@ -668,7 +673,7 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
     var res;
     if(D>=0.5&&sad)res=['The Drunken Philosopher','You have thoughts, feelings, and a microphone. This will go one of two ways.'];
     else if(D>=0.5)res=['The Chaos Gremlin','No plan, no fear, no idea what the second verse says.'];
-    else if(mood==='angry'||mood==='pissed')res=['The Petty Powerhouse','You are buzzed, you have something to say, and subtlety is not on tonight\'s agenda.'];
+    else if(mood==='angry'||mood==='pissed')res=['The Petty Powerhouse','You have something to say, and subtlety is not on tonight\'s agenda.'];
     else if(mood==='heartbroken'||mood==='sad')res=['The Heartbroken Romantic','You came to feel things in public, and the bar is ready for it.'];
     else if(A.skill==='famous')res=['The Almost Famous','You could have been somebody. Tonight you get to prove it.'];
     else if((A.skill==='first'||A.skill==='enthusiasm')&&has(A.genre,'rock'))res=['The Closet Rockstar','The talent is hiding, but the confidence is not.'];
@@ -716,15 +721,15 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
   window.mmStart=function(mode){ MM.mode=mode; MM.list=mode==='quick'?QUICK:FULL; MM.idx=0; MM.ans={}; MM.seen={}; MM.stage='q'; mmRender(); };
   window.mmBack=function(){ if(MM.idx>0){ MM.idx--; mmRender(); } else { MM.stage='intro'; mmRender(); } };
   function mmAdvance(){ MM.idx++; if(MM.idx>=MM.list.length){ buildPool(); MM.persona=persona(MM.ans,MM.D); freshPicks(); MM.stage='res'; } mmRender(); }
-  window.mmNext=function(){ var id=MM.list[MM.idx]; if(Q[id].m&&!MM.ans[id])MM.ans[id]=['any']; mmAdvance(); };
+  window.mmNext=function(){ var id=MM.list[MM.idx], key=Q[id].k||id; if(Q[id].m&&!MM.ans[key])MM.ans[key]=['any']; mmAdvance(); };
   window.mmPick=function(v){
-    var id=MM.list[MM.idx], q=Q[id];
+    var id=MM.list[MM.idx], q=Q[id], key=q.k||id;
     if(q.m){
-      var arr=Array.isArray(MM.ans[id])?MM.ans[id].slice():[], ex=['drunk','any','none'];
+      var arr=Array.isArray(MM.ans[key])?MM.ans[key].slice():[], ex=['drunk','any','none'];
       if(ex.indexOf(v)>=0){ arr=arr.indexOf(v)>=0?[]:[v]; }
       else { arr=arr.filter(function(x){return ex.indexOf(x)<0;}); arr=arr.indexOf(v)>=0?arr.filter(function(x){return x!==v;}):arr.concat(v); }
-      MM.ans[id]=arr; mmRender();
-    } else { MM.ans[id]=v; mmRender(); setTimeout(function(){ if(MM.stage==='q'&&MM.list[MM.idx]===id)mmAdvance(); },220); }
+      MM.ans[key]=arr; mmRender();
+    } else { MM.ans[key]=v; mmRender(); setTimeout(function(){ if(MM.stage==='q'&&MM.list[MM.idx]===id)mmAdvance(); },220); }
   };
   window.mmMore=function(){ buildPool(); freshPicks(); mmRender(); };
   window.mmRetake=function(){ MM.stage='intro'; MM.ans={}; MM.seen={}; mmRender(); };
@@ -745,12 +750,12 @@ Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
     var h='';
     if(MM.stage==='intro'){
       return '<button class="back" onclick="go(\'home\')">&larr; Back</button>'+hdr()
-        +'<div class="card"><div class="mm-q">Tell us how tonight is going.</div><div class="note">We will pick five songs you can actually sing. Every question ends with a drunk option, because we know.</div></div>'
-        +'<button class="choice primary" '+oc('mmStart','quick')+'><div class="c-t">Quick Pick <span>&rarr;</span></div><div class="c-s">7 questions. Fast, for when you are next up.</div></button>'
-        +'<button class="choice" '+oc('mmStart','full')+'><div class="c-t">Find My Perfect Song <span>&rarr;</span></div><div class="c-s">16 questions. The full mood profile.</div></button>';
+        
+        +'<button class="choice primary" '+oc('mmStart','quick')+'><div class="c-t">Quick Pick <span>&rarr;</span></div></button>'
+        +'<button class="choice" '+oc('mmStart','full')+'><div class="c-t">Find My Perfect Song <span>&rarr;</span></div></button>';
     }
     if(MM.stage==='q'){
-      var id=MM.list[MM.idx], q=Q[id], n=MM.list.length, cur=MM.ans[id];
+      var id=MM.list[MM.idx], q=Q[id], n=MM.list.length, cur=MM.ans[q.k||id];
       function sel(v){ return Array.isArray(cur)?cur.indexOf(v)>=0:cur===v; }
       h+='<button class="back" onclick="mmBack()">&larr; Back</button>'+hdr();
       h+='<div class="mm-prog"><i style="width:'+Math.round((MM.idx/n)*100)+'%"></i></div>';
