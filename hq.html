@@ -4785,6 +4785,7 @@ function evQuoteHtml(coll,r){
   }
   return '<div style="margin-top:.7rem;border:1px solid var(--border-gold);padding:.8rem 1rem;background:var(--surface)"><div class="section-title" style="color:var(--gold);margin-bottom:.1rem">Contract options from the Event Calculator</div><div style="color:var(--text3);font-size:.72rem;margin-bottom:.3rem">'+esc(evQuoteHead(q))+'. Tick or untick to match the contract.</div>'+
     grp('main','Main choices')+grp('addon','Add-ons &amp; additional services')+
+    (q.timeline&&Array.isArray(q.timeline.items)&&q.timeline.items.length?'<div class="section-title" style="margin:.7rem 0 .2rem">Their timeline (optional) · '+esc(q.timeline.start)+' to '+esc(q.timeline.end)+'</div>'+q.timeline.items.map(x=>'<div style="display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--border);padding:.25rem 0"><span>'+esc(x.name)+'</span><span style="color:var(--text3)">'+esc(x.start)+' – '+esc(x.end)+'</span></div>').join(''):'')+
     '<div style="margin-top:.6rem;border-top:1px solid var(--border2);padding-top:.5rem">'+tr+(t.minApplied?ln('Minimum booking applied',evMoney(q.minBooking)):'')+ln('Contract total'+(t.custom?' (before travel)':''),evMoney(t.total),true)+(t.pct!=null?ln('Booking retainer ('+t.pct+'%)',evMoney(t.retainer)):'')+(Math.abs(t.total-(+q.total||0))>0.005?'<div style="color:var(--text3);font-size:.72rem">The customer\'s calculator estimate was '+evMoney(q.total)+'.</div>':'')+'</div>'+
     '<div class="pl-acts" style="margin-top:.5rem"><button class="btn-sm btn-gold" onclick="evQuoteCopy(\''+coll+'\',\''+id+'\',this)">Copy contract checklist</button></div></div>';
 }
@@ -4798,6 +4799,7 @@ function evQuoteCopy(coll,id,btn){
   const L=['BELLADONNA ENTERTAINMENT: EVENT SERVICES','Client: '+(rec.contactName||rec.name||'')+(rec.org?' ('+rec.org+')':''),'Event: '+evQuoteHead(q),rec.location?'Location: '+rec.location:null,''];
   const one=it=>(it.on?'☒':'☐')+' '+it.name+' — '+it.price+(it.on&&it.qty?' ('+it.qty+')':'')+(it.on?' = '+evMoney(it.amount):'')+(it.desc?' — '+String(it.desc).replace(/\s*\n\s*/g,' '):'');
   [['main','MAIN SERVICES'],['addon','ADD-ONS & ADDITIONAL SERVICES']].forEach(x=>{const r=q.items.filter(i=>i.section===x[0]);if(r.length){L.push(x[1]);r.forEach(i=>L.push(one(i)));L.push('');}});
+  if(q.timeline&&Array.isArray(q.timeline.items)&&q.timeline.items.length){L.push('TIMELINE (client plan, '+q.timeline.start+' to '+q.timeline.end+')');q.timeline.items.forEach(x=>L.push(x.name+': '+x.start+' – '+x.end));L.push('');}
   if(q.travel)L.push(q.travel.custom?'Travel: custom quote needed ('+q.travel.miles+' mi one way)':(t.trav>0?'Travel ('+q.travel.miles+' mi one way): '+evMoney(t.trav):'Travel: inside service area'));
   if(t.minApplied)L.push('Minimum booking applied: '+evMoney(q.minBooking));
   L.push('Contract total'+(t.custom?' (before travel)':'')+': '+evMoney(t.total));
