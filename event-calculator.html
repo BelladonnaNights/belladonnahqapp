@@ -318,6 +318,161 @@ input[type=date]{color-scheme:dark;}
   .modal{padding:1rem;}
   .asec-head{flex-wrap:wrap;}
 }
+
+/* ═══ STEP LAYOUT (accordion) ═══ */
+.hdr-r{display:flex;align-items:center;gap:1.2rem;}
+.hdr-est{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);white-space:nowrap;}
+.hdr-est b{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:600;color:var(--gold);letter-spacing:0.02em;margin-left:0.3rem;}
+.shell{max-width:1680px;margin:0 auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:2rem;padding:2rem clamp(1rem,3vw,2.5rem) 0;align-items:start;}
+.shell .page{max-width:none;margin:0;padding:0 0 2rem;min-width:0;}
+.steps{position:sticky;top:100px;display:flex;flex-direction:column;gap:0.3rem;padding:0.6rem 0;}
+.steps::before{content:'';position:absolute;left:20px;top:34px;bottom:34px;border-left:1px solid var(--border-gold);}
+.sbtn{position:relative;z-index:1;display:flex;align-items:center;gap:0.9rem;background:none;border:0;cursor:pointer;color:var(--text2);text-align:left;padding:0.65rem 0.2rem;font-family:'Cinzel',serif;font-size:0.74rem;letter-spacing:0.14em;text-transform:uppercase;line-height:1.25;}
+.sbtn:hover{color:var(--gold);}
+.sbtn .sn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--gold);background:var(--bg);}
+.sbtn.cur .sn{background:var(--gold);color:var(--bg);}
+.sbtn.done .sn{font-size:0;}
+.sbtn.done .sn::before{content:'✓';font-size:1.05rem;font-family:'Josefin Sans',sans-serif;}
+.sbtn em{display:block;font-family:'EB Garamond',serif;font-style:italic;text-transform:none;letter-spacing:0.01em;font-size:0.85rem;color:var(--text3);}
+
+.step{border:1px solid var(--border2);background:var(--surface);margin-bottom:1rem;scroll-margin-top:92px;}
+.step.open{border-color:var(--border-gold);}
+.step-h{width:100%;display:flex;align-items:center;gap:1rem;background:none;border:0;color:var(--text);cursor:pointer;padding:1rem 1.3rem;text-align:left;font:inherit;min-height:58px;}
+.step-h:hover .stl{color:var(--gold2);}
+.step-h .sn{flex:none;width:32px;height:32px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;}
+.step-h .stl{font-family:'Cinzel',serif;font-size:0.92rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.opt-tag{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);font-size:1rem;letter-spacing:0.01em;text-transform:none;font-weight:400;}
+.step-h .sd{margin-left:auto;font-family:'EB Garamond',serif;font-style:italic;color:var(--text2);font-size:1.02rem;text-align:right;}
+.chev{flex:none;width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg);margin:-4px 0.3rem 0 0.3rem;transition:transform 0.2s;}
+.step.open .chev{transform:rotate(-135deg);margin-top:4px;}
+.step-b{display:none;padding:0.6rem 1.3rem 1.6rem;border-top:1px solid var(--border);}
+.step.open .step-b{display:block;}
+
+.s1-title{font-family:'Cinzel',serif;font-size:1.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);margin:1.1rem 0 0.4rem;line-height:1.2;}
+.s1-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text3);margin-bottom:1.4rem;}
+.etype{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.6rem;}
+.etype .etype-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;text-align:center;padding:1.7rem 1rem;border:1px solid var(--border2);background:var(--bg);cursor:pointer;transition:all 0.2s;position:relative;}
+.etype .etype-opt:hover{border-color:var(--gold);}
+.etype .etype-opt.on{border-color:var(--gold);background:var(--surface2);box-shadow:inset 0 0 0 1px var(--gold);}
+.etype .etype-opt input{position:absolute;opacity:0;pointer-events:none;}
+.etype .etype-opt:focus-within{outline:2px solid var(--gold2);outline-offset:2px;}
+.etype-ic svg,.svc-ic svg,.tl-lab svg,.feat-i svg{stroke:var(--gold);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.etype-ic svg{width:60px;height:60px;}
+.etype .etype-name{font-family:'Cinzel',serif;font-size:1.15rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text);font-weight:600;}
+.etype .etype-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1.02rem;color:var(--text2);max-width:300px;}
+.edate-wrap{margin:0 0 1.2rem;}
+.etype-hint{margin:0 0 1.4rem;}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;border-top:1px solid var(--border);padding-top:1.3rem;margin-top:0.4rem;}
+.feat-i{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.5rem;font-family:'EB Garamond',serif;font-size:1rem;color:var(--text2);}
+.feat-i svg{width:34px;height:34px;}
+
+.gate{position:relative;}
+.gate > .locked{opacity:0.35;}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:1rem;margin-top:1rem;}
+.svc{border:1px solid var(--border2);background:var(--bg);padding:1.3rem 1rem 1.1rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.55rem;transition:border-color 0.2s;}
+.svc.on{border-color:var(--gold);background:var(--surface2);box-shadow:inset 0 3px 0 var(--gold);}
+.svc-ic svg{width:48px;height:48px;}
+.svc-name{font-family:'Cinzel',serif;font-size:0.88rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;line-height:1.3;color:var(--text);}
+.svc-desc{font-size:0.9rem;color:var(--text2);line-height:1.5;white-space:pre-line;flex:1;}
+.svc-price{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;color:var(--gold);line-height:1.15;}
+.svc-price small{display:block;font-family:'EB Garamond',serif;font-style:italic;font-weight:400;font-size:0.92rem;color:var(--text3);}
+.svc-act{display:flex;align-items:center;justify-content:center;gap:0.7rem;flex-wrap:wrap;margin-top:0.3rem;}
+.svc-q2{display:flex;align-items:center;gap:0.5rem;font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);}
+.svc-add{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;background:var(--gold);color:var(--bg);border:1px solid var(--gold);border-radius:8px;padding:0.6rem 1.2rem;cursor:pointer;min-height:40px;white-space:nowrap;transition:all 0.2s;}
+.svc-add:hover{background:var(--gold2);border-color:var(--gold2);}
+.svc.on .svc-add{background:transparent;color:var(--gold);}
+.svc-sub{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:600;color:var(--gold);min-height:1.4em;}
+
+.sumbox{margin-top:1rem;}
+.sumbox .sum-title{display:none;}
+.sumbox{max-width:620px;}
+
+.cart{position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--bg);border-top:1px solid var(--border-gold);display:flex;align-items:center;gap:1.1rem;padding:0.7rem clamp(1rem,3vw,2.5rem);}
+.cart-t{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}
+.cart-chips{flex:1;display:flex;gap:0.5rem;overflow-x:auto;min-width:0;padding:0.2rem 0;}
+.chip{flex:none;display:inline-flex;gap:0.5rem;align-items:center;border:1px solid var(--border-gold);background:var(--surface);padding:0.3rem 0.3rem 0.3rem 0.7rem;font-size:0.82rem;color:var(--text);}
+.chip b{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-weight:600;}
+.chip button{background:none;border:0;color:var(--text3);cursor:pointer;font-size:1.1rem;padding:0 0.45rem;min-height:28px;}
+.chip button:hover{color:var(--gold);}
+.cart-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);font-size:1rem;align-self:center;}
+.cart-r{display:flex;align-items:center;gap:1rem;white-space:nowrap;}
+.cart-r > span{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);}
+.cart-r b{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--gold);margin-left:0.4rem;letter-spacing:0.02em;}
+.foot{margin-top:0;padding-bottom:6.5rem;}
+
+/* timeline */
+.tl-intro{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--text2);margin:1rem 0 0.8rem;}
+.tl-top{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin:0.6rem 0 1rem;}
+.tl-top > div:not(.tl-hrs){width:150px;}
+.tl-hrs{font-family:'EB Garamond',serif;font-style:italic;color:var(--text2);padding-bottom:0.7rem;font-size:1.05rem;}
+.tl-scroll{overflow-x:auto;border:1px solid var(--border);background:var(--bg);padding:0.7rem;}
+.tl-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);padding:1rem 0.4rem;font-size:1.05rem;}
+.tl-hr{display:flex;align-items:flex-end;margin-bottom:0.3rem;}
+.tl-lab{flex:none;width:170px;position:sticky;left:0;z-index:3;background:var(--bg);padding-right:0.6rem;display:flex;align-items:center;gap:0.5rem;font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);}
+.tl-lab svg{width:24px;height:24px;flex:none;}
+.tl-lab span.n{flex:1;min-width:0;line-height:1.2;}
+.tl-lab button{background:none;border:0;color:var(--text3);cursor:pointer;font-size:1.1rem;min-width:28px;min-height:28px;}
+.tl-lab button:hover{color:var(--gold);}
+.tl-hours{position:relative;height:1.4rem;flex:none;}
+.tl-hours span{position:absolute;top:0;transform:translateX(-50%);font-size:0.72rem;color:var(--text3);white-space:nowrap;}
+.tl-hours span:first-child{transform:none;}
+.tl-row{display:flex;align-items:center;margin-bottom:0.5rem;}
+.tl-track{position:relative;height:46px;flex:none;background-image:repeating-linear-gradient(90deg,var(--border) 0,var(--border) 1px,transparent 1px,transparent var(--step));border-bottom:1px solid var(--border);}
+.tl-bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0 0.5rem;color:var(--bg);font-size:0.76rem;font-weight:600;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;white-space:nowrap;letter-spacing:0.02em;}
+.tl-bar.drag{cursor:grabbing;box-shadow:0 0 0 2px var(--gold2);}
+.tl-bar:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
+.c0{background:var(--gold);}.c1{background:var(--violet);}.c2{background:var(--teal);}.c3{background:var(--text3);}
+.tl-add{margin-top:1rem;position:relative;}
+.tl-menu{margin-top:0.5rem;border:1px solid var(--border-gold);background:var(--surface2);max-width:440px;}
+.tl-menu[hidden]{display:none;}
+.tl-menu button{display:flex;justify-content:space-between;gap:1rem;width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);padding:0.75rem 1rem;text-align:left;cursor:pointer;font:inherit;min-height:44px;}
+.tl-menu button:last-child{border-bottom:0;}
+.tl-menu button:hover{background:var(--gold-dim);}
+.tl-menu b{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;}
+.tl-list{margin-top:1.2rem;}
+.tl-lh{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.3rem;}
+.tl-li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:0.9rem;align-items:center;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.95rem;}
+.tl-li .dot{width:12px;height:12px;border-radius:50%;}
+.tl-li .tm{color:var(--text2);}
+.tl-li .am{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:600;color:var(--gold);}
+
+@media (max-width:1000px){
+  .shell{grid-template-columns:1fr;gap:1rem;padding-top:1rem;}
+  .steps{position:static;flex-direction:row;overflow-x:auto;gap:0.2rem;padding:0.2rem 0 0.6rem;border-bottom:1px solid var(--border);}
+  .steps::before{display:none;}
+  .sbtn{flex:none;padding:0.4rem 0.6rem;gap:0.5rem;font-size:0.62rem;letter-spacing:0.1em;min-height:44px;}
+  .sbtn .sn{width:30px;height:30px;font-size:1.05rem;}
+  .sbtn em{display:none;}
+}
+@media (max-width:700px){
+  .hdr-est .hl{display:none;}
+  .hdr-r{gap:0.6rem;}
+  .step-h{padding:0.85rem 0.9rem;gap:0.7rem;}
+  .step-h .stl{font-size:0.8rem;letter-spacing:0.14em;}
+  .step-h .sd{display:none;}
+  .step-b{padding:0.4rem 0.9rem 1.3rem;}
+  .s1-title{font-size:1.35rem;}
+  .etype{grid-template-columns:1fr;gap:0.8rem;}
+  .etype .etype-opt{padding:1.2rem 0.8rem;}
+  .etype-ic svg{width:48px;height:48px;}
+  .cart{gap:0.6rem;padding:0.6rem 0.8rem;}
+  .cart-t{display:none;}
+  .cart-chips{display:none;}
+  .cart-r{width:100%;justify-content:space-between;}
+  .cart-r > span{font-size:0.62rem;}
+  .cart-r b{font-size:1.5rem;}
+  .tl-lab{width:118px;font-size:0.6rem;}
+  .tl-lab svg{display:none;}
+  .tl-li{grid-template-columns:12px minmax(0,1fr) auto;}
+  .tl-li .tm{grid-column:2 / -1;grid-row:2;}
+  .foot{padding-bottom:6rem;}
+  .tl-top > div:not(.tl-hrs){width:calc(50% - 0.5rem);}
+}
+input[type=time]{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.85rem;font-size:0.92rem;font-family:'Josefin Sans',sans-serif;color-scheme:dark;border-radius:0;outline:none;min-height:44px;}
+input[type=time]:focus{border-color:var(--gold);}
+:root[data-theme="light"] input[type=time]{color-scheme:light;}
+.nav-tab{white-space:nowrap;}
+@media (max-width:700px){.nav-tab{font-size:0.6rem;padding:0.5rem 0.3rem;}}
 </style>
 </head>
 <body>
@@ -330,96 +485,110 @@ input[type=date]{color-scheme:dark;}
       <span class="wordmark-two">Event Calculator</span>
     </div>
   </div>
-  <button class="nav-tab" id="themeBtn" type="button">Light mode</button>
+  <div class="hdr-r">
+    <span class="hdr-est"><span class="hl">Your estimate:</span> <b id="hTotal">$0</b></span>
+    <button class="nav-tab" id="themeBtn" type="button">Light mode</button>
+  </div>
 </header>
 
-<main class="page">
-  <div class="intro">
-    <div class="eyebrow">Weddings &amp; Private Events</div>
-    <h1 class="title">Build Your Event</h1>
-    <p class="sub">Check off what you'd like and see your estimate, retainer, and travel right away.</p>
-    <div class="divider"><span class="divider-line"></span><span class="divider-orn">◆</span><span class="divider-line"></span></div>
-  </div>
-  <div id="loadNote" class="load-note" hidden></div>
+<div class="shell">
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+  <main class="page">
+    <div id="loadNote" class="load-note" hidden></div>
 
-
-  <div class="layout">
-    <aside class="plan" aria-label="How it works">
-      <div class="plan-title">Plan your event</div>
-      <div class="plan-orn"><span></span><span class="o">◆</span><span></span></div>
-      <p class="plan-text">Build a custom quote for your wedding or private event. Enter your date, select the services you need, and we'll calculate your estimate, retainer, and travel right away.</p>
-      <div class="plan-steps">
-        <div class="pstep"><span class="pnum">1</span><div><b>Choose services</b><span class="d">Select entertainment and event services.</span></div></div>
-        <div class="pstep"><span class="pnum">2</span><div><b>Review estimate</b><span class="d">See your total, retainer, and balance.</span></div></div>
-        <div class="pstep"><span class="pnum">3</span><div><b>Check travel</b><span class="d">Add your event address to confirm travel needs.</span></div></div>
-      </div>
-    </aside>
-    <div>
-  <section aria-labelledby="etypeLbl">
-    <div class="sec-head"><span class="sec-title" id="etypeLbl">What are you planning?</span><span class="sec-line"></span></div>
-    <div class="etype" id="etype" role="radiogroup" aria-labelledby="etypeLbl"></div>
-    <div class="edate-wrap">
-      <div class="edate-field"><label class="flabel" for="eventDate">Event date (required)</label><input type="date" id="eventDate"></div>
-      <div class="edate-field gfield"><label class="flabel" for="guestCount">Approximate guests</label><input type="number" min="0" id="guestCount" inputmode="numeric"></div>
-      <div class="edate-note" id="edateNote"></div>
-    </div>
-    <div class="etype-hint" id="etypeHint" hidden></div>
-  </section>
-      <div id="gate">
-      <section class="section">
-        <div class="sec-head"><span class="sec-title">Choose your entertainment</span><span class="sec-line"></span></div>
-        <div id="mainOpts"></div>
-      </section>
-
-      <details class="panel" id="addonPanel">
-        <summary>Add-ons &amp; additional services <span class="panel-hint" id="addonHint"></span></summary>
-        <div class="panel-body" id="addonOpts"></div>
-      </details>
-      </div>
-
-      <section class="section">
-        <div class="sec-head"><span class="sec-title">Event location &amp; travel</span><span class="sec-line"></span></div>
-        <div class="panel-body" style="padding:0">
-          <label class="flabel" for="addr">Event address</label>
-          <div class="addr-row">
-            <input type="text" id="addr" autocomplete="street-address">
-            <button class="btn" id="chkTravel" type="button">Check travel</button>
-          </div>
-          <div class="travel-note" id="travelNote"></div>
-          <div class="travel-out" id="travelOut" aria-live="polite"></div>
+    <section class="step open" id="st1">
+      <button class="step-h" type="button" aria-controls="sb1"><span class="sn">1</span><span class="stl">Event details</span><span class="sd" id="sd1"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb1">
+        <div class="s1-title">What are we celebrating?</div>
+        <p class="s1-sub">Tell us about your event so we can tailor your options and pricing.</p>
+        <div class="etype" id="etype" role="radiogroup" aria-label="Event type"></div>
+        <div class="edate-wrap">
+          <div class="edate-field"><label class="flabel" for="eventDate">Event date (required)</label><input type="date" id="eventDate"></div>
+          <div class="edate-field gfield"><label class="flabel" for="guestCount">Approximate guests</label><input type="number" min="0" id="guestCount" inputmode="numeric"></div>
+          <div class="edate-note" id="edateNote"></div>
         </div>
-      </section>
+        <div class="etype-hint" id="etypeHint" hidden></div>
+        <div class="feat" id="feat"></div>
+      </div>
+    </section>
 
-      <details class="panel" id="policyPanel">
-        <summary>Fees &amp; policies</summary>
-        <div class="panel-body"><ul class="policy-list" id="policyList"></ul></div>
-      </details>
+    <section class="step" id="st2">
+      <button class="step-h" type="button" aria-controls="sb2"><span class="sn">2</span><span class="stl">Services</span><span class="sd" id="sd2"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb2"><div class="gate"><div class="cards" id="mainOpts"></div></div></div>
+    </section>
 
-      <details class="panel" id="requestPanel">
-        <summary>Request this quote</summary>
-        <div class="panel-body">
-          <div class="rq-note">Send your selections to Belladonna and we will follow up with your contract.</div>
-          <div class="grid2">
-            <div><label class="flabel" for="rqName">Your name</label><input type="text" id="rqName" autocomplete="name"></div>
-            <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
-            <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
-            <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
-            <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
-          </div>
-          <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-          <button class="btn" id="rqSend" type="button">Send my quote request</button>
-          <div class="rq-msg" id="rqMsg" aria-live="polite"></div>
+    <section class="step" id="st3">
+      <button class="step-h" type="button" aria-controls="sb3"><span class="sn">3</span><span class="stl">Add-ons &amp; additional services</span><span class="sd" id="addonHint"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb3"><div class="gate"><div class="cards" id="addonOpts"></div></div></div>
+    </section>
+
+    <section class="step" id="st4">
+      <button class="step-h" type="button" aria-controls="sb4"><span class="sn">4</span><span class="stl">Location &amp; travel</span><span class="sd" id="sd4"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb4">
+        <label class="flabel" for="addr" style="margin-top:1rem">Event address</label>
+        <div class="addr-row">
+          <input type="text" id="addr" autocomplete="street-address">
+          <button class="btn" id="chkTravel" type="button">Check travel</button>
         </div>
-      </details>
-    </div>
+        <div class="travel-note" id="travelNote"></div>
+        <div class="travel-out" id="travelOut" aria-live="polite"></div>
+      </div>
+    </section>
 
-    <aside class="summary" id="summary" aria-live="polite"></aside>
-  </div>
-</main>
+    <section class="step" id="st5">
+      <button class="step-h" type="button" aria-controls="sb5"><span class="sn">5</span><span class="stl">Plan your timeline <span class="opt-tag">(optional)</span></span><span class="sd" id="sd5"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb5">
+        <p class="tl-intro">Map out how your entertainment fits together. This is optional and just helps us plan your night. Drag a bar to move it.</p>
+        <div class="tl-top">
+          <div><label class="flabel" for="tlStart">Event starts</label><input type="time" id="tlStart" value="17:00"></div>
+          <div><label class="flabel" for="tlEnd">Event ends</label><input type="time" id="tlEnd" value="22:00"></div>
+          <div class="tl-hrs" id="tlHrs"></div>
+          <div><label class="flabel" for="tlZoom">Zoom</label><select id="tlZoom"><option value="1">1 hour</option><option value="2">30 minutes</option></select></div>
+        </div>
+        <div class="tl-scroll" id="tlGrid"></div>
+        <div class="tl-add"><button class="btn ghost" id="tlAdd" type="button">+ Add activity</button><div class="tl-menu" id="tlMenu" hidden></div></div>
+        <div class="tl-list" id="tlList"></div>
+      </div>
+    </section>
+
+    <section class="step" id="st6">
+      <button class="step-h" type="button" aria-controls="sb6"><span class="sn">6</span><span class="stl">Review &amp; estimate</span><span class="sd" id="sd6"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb6">
+        <div class="sumbox" id="summary" aria-live="polite"></div>
+
+        <details class="panel" id="policyPanel">
+          <summary>Fees &amp; policies</summary>
+          <div class="panel-body"><ul class="policy-list" id="policyList"></ul></div>
+        </details>
+
+        <details class="panel" id="requestPanel">
+          <summary>Request this quote</summary>
+          <div class="panel-body">
+            <div class="rq-note">Send your selections to Belladonna and we will follow up with your contract.</div>
+            <div class="grid2">
+              <div><label class="flabel" for="rqName">Your name</label><input type="text" id="rqName" autocomplete="name"></div>
+              <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
+              <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
+              <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
+              <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
+            </div>
+            <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+            <button class="btn" id="rqSend" type="button">Send my quote request</button>
+            <div class="rq-msg" id="rqMsg" aria-live="polite"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
 
 <footer class="foot"><button class="adminlink" id="adminBtn" type="button">Admin</button></footer>
 
-<div class="mbar"><span>Estimated total <b id="mTotal">$0</b></span><a href="#summary">Summary ↓</a></div>
+<div class="cart" id="cart">
+  <span class="cart-t">Your event (<span id="cartN">0</span>)</span>
+  <div class="cart-chips" id="cartChips"></div>
+  <div class="cart-r"><span>Estimated total <b id="cartTotal">$0</b></span><button class="svc-add" id="cartGo" type="button">Get estimate →</button></div>
+</div>
 
 <!-- ADMIN: password -->
 <div class="overlay" id="pwOverlay">
@@ -520,6 +689,7 @@ let travel = null;         // result of the last address check
 let eventType = null;      // 'wedding' | 'private'
 let guests = 0;
 let attempted = false;
+let autoDone = false, curStep = 1;
 let eventDate = '';        // yyyy-mm-dd
 let adminUnlocked = false;
 const adminOpen = new Set();
@@ -564,18 +734,24 @@ function renderDateNote() {
 }
 const pricesDiffer = it => (hasVal(it.priceP) && num(it.priceP) !== num(it.price)) || (hasVal(it.bundlePriceP) && num(it.bundlePriceP) !== num(it.bundlePrice));
 const typeMatters = () => items.some(i => i.active && pricesDiffer(i));
+const lockedNow = () => !eventDate || (!eventType && typeMatters());
 function applyLock() {
   const needDate = !eventDate;
   const needType = !eventType && typeMatters();
   const lock = needDate || needType;
-  ['mainOpts', 'addonPanel'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
+  ['mainOpts', 'addonOpts'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
+  document.querySelectorAll('.gate').forEach(g => g.classList.toggle('isLocked', lock));
   const h = $('etypeHint');
   h.hidden = !(lock && attempted);
   h.textContent = needDate && needType ? 'Please enter your event date and choose Wedding or Private Event to start choosing options.'
     : needDate ? 'Please enter your event date to start choosing options.'
     : 'Choose Wedding or Private Event to see your pricing.';
   $('eventDate').classList.toggle('need', needDate && attempted);
-  $('gate').classList.toggle('isLocked', lock);
+}
+function nudge() {
+  attempted = true; applyLock();
+  openStep(1, { scroll: true });
+  if (!eventDate) setTimeout(() => $('eventDate').focus({ preventScroll: true }), 450);
 }
 function lineTotal(it, q, q2) {
   const p = priceOf(it);
@@ -594,6 +770,27 @@ function subText(it, s) {
   return it.startingAt ? `Starting at ${t}` : '= ' + t;
 }
 
+
+/* ───────── ICONS ───────── */
+const IC = {
+  turntable:'<rect x="6" y="10" width="36" height="28" rx="3"/><circle cx="21" cy="24" r="8"/><circle cx="21" cy="24" r="1.5"/><path d="M34 14v12l-4 4"/>',
+  mic:'<rect x="18" y="6" width="12" height="20" rx="6"/><path d="M12 22a12 12 0 0 0 24 0M24 34v8M17 42h14"/>',
+  bulb:'<path d="M24 5a13 13 0 0 0-7 24v5h14v-5a13 13 0 0 0-7-24z"/><path d="M19 39h10M21 44h6"/><path d="M20.5 16a3.5 3.5 0 1 1 4.5 3.3c-1 .4-1 1.2-1 2.2"/><path d="M24 25.5v.5"/>',
+  cards:'<rect x="9" y="10" width="21" height="28" rx="2" transform="rotate(-9 19 24)"/><rect x="19" y="8" width="21" height="28" rx="2" transform="rotate(9 29 22)"/>',
+  bingo:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M8 19h32M8 29h32M19 8v32M29 8v32"/>',
+  calcheck:'<rect x="8" y="10" width="32" height="30" rx="2"/><path d="M8 19h32M16 6v8M32 6v8M17 29l5 5 9-10"/>',
+  clock:'<circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 4"/>',
+  speaker:'<rect x="12" y="6" width="24" height="36" rx="3"/><circle cx="24" cy="29" r="7"/><circle cx="24" cy="15" r="2.5"/>',
+  people:'<circle cx="17" cy="17" r="6"/><circle cx="33" cy="19" r="5"/><path d="M6 40c0-8 5-12 11-12s11 4 11 12M30 30c6 0 12 3 12 10"/>',
+  star:'<path d="M24 5l5.2 12.3 13.3 1.1-10.1 8.7 3.1 13-11.5-7-11.5 7 3.1-13-10.1-8.7 13.3-1.1z"/>',
+  diamond:'<path d="M24 6l14 18-14 18-14-18z"/>',
+  rings:'<circle cx="18" cy="28" r="11"/><circle cx="30" cy="28" r="11"/><path d="M24 6l3 5h-6z"/>',
+  glasses:'<path d="M9 7h13l-2 14a4.5 4.5 0 0 1-9 0zM15.5 26v14M10 40h11"/><path d="M26 7h13l-2 14a4.5 4.5 0 0 1-9 0zM32.5 26v14M27 40h11"/>'
+};
+const ICON_BY_ID = { dj:'turntable', karaoke_solo:'mic', karaoke_addon:'mic', karaoke_hours:'mic', mics:'mic', trivia:'bulb', custom_trivia:'cards', bingo:'bingo', mc_full:'calcheck', ext_hours:'clock', rehearsal:'clock', audio_setup:'speaker', personnel:'people', lighting:'star' };
+const svg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${IC[k] || IC.diamond}</svg>`;
+const iconFor = it => svg(ICON_BY_ID[it.id] || 'diamond');
+
 /* ───────── CALCULATION ───────── */
 const minBook = () => num(eventType === 'private' ? (settings.minBookingPrivate ?? settings.minBooking ?? 300) : (settings.minBookingWedding ?? settings.minBooking ?? 300));
 function calc() {
@@ -610,7 +807,7 @@ function calc() {
     if (it.type === 'qty') parts.push(`${q} ${unitWord(it, q)}`);
     if (it.multUnit) parts.push(`${q2} ${multWord(it, q2)}`);
     if (it.startingAt) { parts.push('starting price'); hasStarting = true; }
-    lines.push({ name: it.name || 'Untitled item', detail: parts.join(' · '), amt, peak: !!(it.peak && isPeakDate()) });
+    lines.push({ id: it.id, name: it.name || 'Untitled item', detail: parts.join(' · '), amt, peak: !!(it.peak && isPeakDate()) });
     services += amt;
   }
   let travelFee = 0, travelCustom = false, extraMiles = 0;
@@ -649,18 +846,17 @@ function optRow(it) {
   const q = it.type === 'qty';
   const qty = s ? clampQty(it, s.qty) : defQty(it);
   const qty2 = q2of(it, s);
-  return `<div class="opt${on ? ' on' : ''}" data-id="${esc(it.id)}">
-    <label class="opt-main">
-      <input type="checkbox"${on ? ' checked' : ''}><span class="box"></span>
-      <span class="opt-text"><span class="opt-name">${esc(it.name || 'Untitled item')}</span>${it.desc ? `<span class="opt-desc">${esc(it.desc)}</span>` : ''}</span>
-      <span class="opt-price">${priceLabel(it)}</span>
-    </label>
-    ${q ? `<div class="opt-qty"${on ? '' : ' hidden'}>
-      <span class="qlabel">How many ${esc(unitWord(it, 2))}?</span>
-      <span class="stepper" data-k="1"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="${minQty(it)}" value="${qty}" inputmode="numeric" aria-label="Quantity"><button type="button" data-step="1" aria-label="More">+</button></span>
-      ${it.multUnit ? `<span class="qlabel">for how many ${esc(multWord(it, 2))}?</span><span class="stepper" data-k="2"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="1" value="${qty2}" inputmode="numeric" aria-label="Number of ${esc(multWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span>` : ''}
-      <span class="opt-sub">${subText(it, s)}</span>
-    </div>` : ''}
+  return `<div class="svc${on ? ' on' : ''}" data-id="${esc(it.id)}">
+    <span class="svc-ic">${iconFor(it)}</span>
+    <div class="svc-name">${esc(it.name || 'Untitled item')}</div>
+    ${it.desc ? `<div class="svc-desc">${esc(it.desc)}</div>` : '<div class="svc-desc"></div>'}
+    <div class="svc-price">${priceLabel(it)}</div>
+    <div class="svc-act">
+      ${q ? `<span class="stepper" data-k="1"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="${minQty(it)}" value="${qty}" inputmode="numeric" aria-label="Number of ${esc(unitWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span>` : ''}
+      <button type="button" class="svc-add" data-act="add">${on ? 'Added ✓' : 'Add'}</button>
+    </div>
+    ${q && it.multUnit ? `<div class="svc-q2"><span>for how many ${esc(multWord(it, 2))}?</span><span class="stepper" data-k="2"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="1" value="${qty2}" inputmode="numeric" aria-label="Number of ${esc(multWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span></div>` : ''}
+    <div class="svc-sub">${on ? subText(it, s) : ''}</div>
   </div>`;
 }
 
@@ -669,7 +865,7 @@ function renderOptions() {
   $('mainOpts').innerHTML = act.filter(i => i.section === 'main').map(optRow).join('');
   const add = act.filter(i => i.section !== 'main');
   $('addonOpts').innerHTML = add.map(optRow).join('');
-  $('addonPanel').style.display = add.length ? '' : 'none';
+  $('st3').style.display = add.length ? '' : 'none';
   updateAddonHint();
 }
 
@@ -680,19 +876,16 @@ function updateAddonHint() {
 
 function updateRow(id) {
   const it = items.find(i => i.id === id); if (!it) return;
-  const row = document.querySelector(`.opt[data-id="${CSS.escape(id)}"]`); if (!row) return;
+  const row = document.querySelector(`.svc[data-id="${CSS.escape(id)}"]`); if (!row) return;
   const s = sel[id];
   const on = !!(s && s.on);
   row.classList.toggle('on', on);
-  const qwrap = row.querySelector('.opt-qty');
-  if (qwrap) {
-    qwrap.hidden = !on;
-    qwrap.querySelector('.opt-sub').textContent = subText(it, s);
-  }
+  row.querySelector('.svc-add').textContent = on ? 'Added ✓' : 'Add';
+  row.querySelector('.svc-sub').textContent = on ? subText(it, s) : '';
 }
 
 function onOptEvent(e) {
-  const row = e.target.closest('.opt'); if (!row) return;
+  const row = e.target.closest('.svc'); if (!row) return;
   const id = row.dataset.id;
   const it = items.find(i => i.id === id); if (!it) return;
   if (!sel[id]) sel[id] = { on: false, qty: defQty(it), qty2: 1 };
@@ -700,17 +893,17 @@ function onOptEvent(e) {
   const t = e.target;
   const wrap = t.closest('.stepper');
   const k = wrap ? wrap.dataset.k : null;
-  if (e.type === 'change' && t.type === 'checkbox') {
-    s.on = t.checked;
+  const stepBtn = t.closest('button[data-step]');
+  if (e.type === 'click' && t.closest('[data-act="add"]')) {
+    s.on = !s.on;
     if (s.on && it.type === 'qty') {
       s.qty = clampQty(it, s.qty || defQty(it));
       s.qty2 = Math.max(1, parseInt(s.qty2) || 1);
-      row.querySelectorAll('.stepper').forEach(w => { w.querySelector('input').value = w.dataset.k === '2' ? s.qty2 : s.qty; });
     }
   } else if (e.type === 'input' && t.type === 'number' && wrap) {
     if (k === '2') s.qty2 = parseInt(t.value) || 1; else s.qty = parseInt(t.value) || minQty(it);
-  } else if (e.type === 'click' && t.dataset.step && wrap) {
-    const inp = wrap.querySelector('input'), d = parseInt(t.dataset.step);
+  } else if (e.type === 'click' && stepBtn && wrap) {
+    const inp = wrap.querySelector('input'), d = parseInt(stepBtn.dataset.step);
     if (k === '2') { s.qty2 = Math.max(1, (parseInt(inp.value) || 1) + d); inp.value = s.qty2; }
     else { s.qty = clampQty(it, (parseInt(inp.value) || minQty(it)) + d); inp.value = s.qty; }
   } else if (e.type === 'change' && t.type === 'number' && wrap) {
@@ -786,9 +979,9 @@ function renderSummary() {
   h += `<div class="sum-actions"><button class="btn" id="reqBtn" type="button">Request this quote</button><button class="btn ghost" id="copyBtn" type="button">Copy quote summary</button></div>`;
   if (settings.disclaimer) h += `<div class="disclaimer">${esc(settings.disclaimer)}</div>`;
   $('summary').innerHTML = h;
-  $('mTotal').textContent = money(c.total);
+  updateCart(c); updateSteps(); renderTimeline();
   const cb = $('copyBtn'); if (cb) cb.onclick = copySummary;
-  const rb = $('reqBtn'); if (rb) rb.onclick = () => { const pnl = $('requestPanel'); pnl.open = true; pnl.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('rqName').focus(), 350); };
+  const rb = $('reqBtn'); if (rb) rb.onclick = () => { const pnl = $('requestPanel'); pnl.open = true; pnl.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('rqName').focus({ preventScroll: true }), 450); };
 }
 
 function copySummary() {
@@ -810,32 +1003,217 @@ function copySummary() {
 }
 
 function renderEtype() {
-  const defs = [['wedding', 'Wedding', 'retainerPctWedding'], ['private', 'Private Event', 'retainerPctPrivate']];
-  $('etype').innerHTML = defs.map(([k, l, sk]) => `<label class="etype-opt${eventType === k ? ' on' : ''}"><input type="radio" name="etype" value="${k}"${eventType === k ? ' checked' : ''}><span class="etype-name">${l}</span></label>`).join('');
+  const defs = [['wedding', 'Wedding', 'Ceremony, reception and wedding celebrations.', 'rings'], ['private', 'Private Event', 'Birthday, corporate, holiday, fundraiser and other special events.', 'glasses']];
+  $('etype').innerHTML = defs.map(([k, l, d, ic]) => `<label class="etype-opt${eventType === k ? ' on' : ''}"><input type="radio" name="etype" value="${k}"${eventType === k ? ' checked' : ''}><span class="etype-ic">${svg(ic)}</span><span class="etype-name">${l}</span><span class="etype-sub">${d}</span></label>`).join('');
+  $('feat').innerHTML = [['calcheck','Customizable entertainment'],['mic','Professional audio & hosting'],['people','Interactive activities'],['star','A fun & memorable experience']].map(([ic,t]) => `<div class="feat-i">${svg(ic)}<span>${esc(t)}</span></div>`).join('');
 }
 $('etype').addEventListener('change', e => {
   if (e.target.name !== 'etype') return;
   eventType = e.target.value;
   document.querySelectorAll('.etype-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
   renderOptions(); applyLock();
-  renderSummary();
+  renderSummary(); maybeAuto();
 });
 $('eventDate').addEventListener('input', e => {
   eventDate = e.target.value;
-  renderOptions(); applyLock(); renderDateNote(); renderSummary();
+  renderOptions(); applyLock(); renderDateNote(); renderSummary(); maybeAuto();
 });
-$('gate').addEventListener('click', () => {
-  if (!$('gate').classList.contains('isLocked')) return;
-  attempted = true; applyLock();
-  const t = !eventDate ? $('eventDate') : $('etype');
-  t.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  if (!eventDate) setTimeout(() => $('eventDate').focus({ preventScroll: true }), 350);
-});
+document.querySelectorAll('.gate').forEach(g => g.addEventListener('click', () => { if (g.classList.contains('isLocked')) nudge(); }));
 $('guestCount').addEventListener('input', e => {
   guests = Math.max(0, parseInt(e.target.value) || 0);
   renderOptions(); renderSummary();
 });
-function renderAll() { renderEtype(); renderOptions(); applyLock(); renderDateNote(); renderPolicies(); renderSummary(); }
+function renderAll() { renderSteps(); renderEtype(); renderOptions(); applyLock(); renderDateNote(); renderPolicies(); renderSummary(); }
+
+
+/* ───────── STEPS, CART ───────── */
+const STEPS = [[1, 'Event details'], [2, 'Services'], [3, 'Add-ons'], [4, 'Location & travel'], [5, 'Timeline', 'optional'], [6, 'Review & estimate']];
+function renderSteps() {
+  $('steps').innerHTML = STEPS.map(([n, l, o]) => `<button type="button" class="sbtn" data-go="${n}"><span class="sn">${n}</span><span>${esc(l)}${o ? `<em>${o}</em>` : ''}</span></button>`).join('');
+  updateSteps();
+}
+function openStep(n, o = {}) {
+  const el = $('st' + n); if (!el) return;
+  el.classList.add('open');
+  curStep = n;
+  if (n === 5) { tl.used = true; renderTimeline(); }
+  updateSteps();
+  if (o.scroll) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+}
+function maybeAuto() {
+  if (autoDone || !eventType || !eventDate) return;
+  autoDone = true;
+  openStep(2, { scroll: true });
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest('.step-h');
+  if (h) {
+    const el = h.parentElement;
+    const open = el.classList.toggle('open');
+    if (open) { curStep = +el.id.slice(2); if (el.id === 'st5') { tl.used = true; renderTimeline(); } }
+    updateSteps();
+    return;
+  }
+  const g = e.target.closest('[data-go]');
+  if (g) openStep(+g.dataset.go, { scroll: true });
+});
+function updateSteps() {
+  const mainOn = items.filter(i => i.active && i.section === 'main' && sel[i.id] && sel[i.id].on).length;
+  const addOn = items.filter(i => i.active && i.section !== 'main' && sel[i.id] && sel[i.id].on).length;
+  const done = {
+    1: !!(eventType && eventDate), 2: mainOn > 0, 3: addOn > 0,
+    4: !!(travel && travel.status === 'ok'), 5: !!(tl.used && tlActive().length), 6: false
+  };
+  document.querySelectorAll('.sbtn').forEach(b => {
+    const n = +b.dataset.go;
+    b.classList.toggle('done', !!done[n]);
+    b.classList.toggle('cur', n === curStep);
+  });
+  $('sd1').textContent = done[1] ? `${eventType === 'wedding' ? 'Wedding' : 'Private event'} · ${dateLabel()}` : '';
+  $('sd2').textContent = mainOn ? `${mainOn} selected` : '';
+  $('sd4').textContent = (travel && travel.status === 'ok') ? 'Checked' : '';
+  const tn = tlActive().length;
+  $('sd5').textContent = (tl.used && tn) ? `${tn} planned` : '';
+}
+function updateCart(c) {
+  $('hTotal').textContent = money(c.total);
+  $('cartTotal').textContent = money(c.total);
+  $('cartN').textContent = c.lines.length;
+  $('cartChips').innerHTML = c.lines.length
+    ? c.lines.map(l => `<span class="chip">${esc(l.name)} <b>${money(l.amt)}</b><button type="button" data-rm="${esc(l.id)}" aria-label="Remove ${esc(l.name)}">×</button></span>`).join('')
+    : '<span class="cart-empty">Nothing added yet.</span>';
+}
+$('cartChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  const s = sel[b.dataset.rm]; if (s) s.on = false;
+  renderOptions(); renderSummary();
+});
+$('cartGo').addEventListener('click', () => openStep(6, { scroll: true }));
+
+/* ───────── TIMELINE (optional) ───────── */
+const tl = { start: 17 * 60, end: 22 * 60, zoom: 1, pos: {}, used: false };
+const tmFmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; let h = Math.floor(m / 60); const mi = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(mi).padStart(2, '0')} ${ap}`; };
+const toMin = v => { const p = String(v || '').split(':'); return (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0); };
+const TL_IDS = ['dj', 'karaoke_solo', 'karaoke_addon', 'trivia', 'custom_trivia', 'bingo'];
+function tlDur(it) {
+  const s = sel[it.id];
+  const q = clampQty(it, s ? s.qty : defQty(it));
+  if (it.id === 'dj') return q * 60;
+  if (it.id === 'karaoke_solo') return 120;
+  if (it.id === 'karaoke_addon') {
+    const h = items.find(i => i.id === 'karaoke_hours');
+    const hs = h && sel[h.id] && sel[h.id].on ? clampQty(h, sel[h.id].qty) : 0;
+    return 120 + hs * 60;
+  }
+  if (it.id === 'trivia' || it.id === 'custom_trivia' || it.id === 'bingo') return q * 30;
+  return 0;
+}
+function tlActive() {
+  return items.filter(i => i.active && TL_IDS.includes(i.id) && sel[i.id] && sel[i.id].on).map(i => ({ it: i, id: i.id, name: i.name, dur: tlDur(i) })).filter(x => x.dur > 0);
+}
+function tlClamp(id, dur) {
+  const max = Math.max(tl.end, tl.start + dur) - dur;
+  tl.pos[id] = Math.min(Math.max(tl.pos[id], tl.start), max);
+}
+function tlEnsure(list) {
+  let cursor = tl.start;
+  list.forEach(x => {
+    if (tl.pos[x.id] === undefined) {
+      if (x.id === 'dj') tl.pos[x.id] = tl.start;
+      else { tl.pos[x.id] = cursor; }
+    }
+    if (x.id !== 'dj') cursor = Math.max(cursor, tl.pos[x.id] + x.dur);
+    tlClamp(x.id, x.dur);
+  });
+}
+const durText = m => (m % 60 === 0 ? (m / 60) + (m === 60 ? ' hr' : ' hrs') : (m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' hrs'));
+function renderTimeline() {
+  const box = $('tlGrid'); if (!box) return;
+  const list = tlActive();
+  tlEnsure(list);
+  $('tlHrs').textContent = `(${durText(tl.end - tl.start)})`;
+  // add-activity menu
+  const free = items.filter(i => i.active && TL_IDS.includes(i.id) && !(sel[i.id] && sel[i.id].on));
+  $('tlAdd').disabled = !free.length;
+  $('tlAdd').textContent = free.length ? '+ Add activity' : 'All activities added';
+  const menu = $('tlMenu');
+  if (!free.length) menu.hidden = true;
+  menu.innerHTML = free.map(i => `<button type="button" data-addact="${esc(i.id)}"><span>${esc(i.name)}</span><b>${esc(plainPrice(i))}</b></button>`).join('');
+  if (!list.length) {
+    box.innerHTML = '<div class="tl-empty">Choose your services first, or press Add activity, then arrange them here.</div>';
+    $('tlList').innerHTML = '';
+    return;
+  }
+  const ppH = 90 * tl.zoom, stepPx = (tl.zoom === 2 ? 30 : 60) / 60 * ppH;
+  let end = tl.end; list.forEach(x => { end = Math.max(end, tl.start + x.dur); });
+  const span = end - tl.start, W = Math.max(60, Math.round(span / 60 * ppH));
+  let ticks = '';
+  const tstep = tl.zoom === 2 ? 30 : 60;
+  for (let t = 0; t <= span; t += tstep) ticks += `<span style="left:${Math.round(t / 60 * ppH)}px">${tmFmt(tl.start + t)}</span>`;
+  let h = `<div class="tl-hr"><div class="tl-lab"></div><div class="tl-hours" style="width:${W}px">${ticks}</div></div>`;
+  list.forEach((x, i) => {
+    const left = Math.round((tl.pos[x.id] - tl.start) / 60 * ppH), width = Math.max(24, Math.round(x.dur / 60 * ppH));
+    h += `<div class="tl-row"><div class="tl-lab">${iconFor(x.it)}<span class="n">${esc(x.name)}</span><button type="button" data-rmact="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from the event">×</button></div>
+      <div class="tl-track" style="width:${W}px;--step:${stepPx}px"><div class="tl-bar c${i % 4}" tabindex="0" data-id="${esc(x.id)}" data-pph="${ppH}" data-dur="${x.dur}" style="left:${left}px;width:${width}px" title="Drag to move">${esc(x.name)} (${durText(x.dur)})</div></div></div>`;
+  });
+  box.innerHTML = h;
+  let li = '<div class="tl-lh">Scheduled activities</div>';
+  list.forEach((x, i) => {
+    const s = sel[x.id];
+    const amt = lineTotal(x.it, x.it.type === 'qty' ? clampQty(x.it, s.qty) : 1, q2of(x.it, s));
+    li += `<div class="tl-li"><span class="dot c${i % 4}"></span><b>${esc(x.name)}</b><span class="tm">${tmFmt(tl.pos[x.id])} – ${tmFmt(tl.pos[x.id] + x.dur)}</span><span class="am">${money(amt)}</span></div>`;
+  });
+  $('tlList').innerHTML = li;
+}
+$('tlStart').addEventListener('change', e => {
+  const st = toMin(e.target.value); const len = Math.max(30, tl.end - tl.start);
+  const shift = st - tl.start; tl.start = st; tl.end = st + len;
+  Object.keys(tl.pos).forEach(k => { tl.pos[k] += shift; });
+  tl.used = true; renderTimeline();
+});
+$('tlEnd').addEventListener('change', e => {
+  let en = toMin(e.target.value); if (en <= tl.start) en += 1440;
+  tl.end = en; tl.used = true; renderTimeline();
+});
+$('tlZoom').addEventListener('change', e => { tl.zoom = +e.target.value || 1; renderTimeline(); });
+$('tlAdd').addEventListener('click', () => { if (lockedNow()) { nudge(); return; } const m = $('tlMenu'); m.hidden = !m.hidden; });
+$('tlMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-addact]'); if (!b) return;
+  const it = items.find(i => i.id === b.dataset.addact); if (!it) return;
+  sel[it.id] = { on: true, qty: defQty(it), qty2: 1 };
+  tl.used = true; $('tlMenu').hidden = true;
+  renderOptions(); renderSummary();
+});
+$('tlGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-rmact]'); if (!b) return;
+  const s = sel[b.dataset.rmact]; if (s) s.on = false;
+  renderOptions(); renderSummary();
+});
+$('tlGrid').addEventListener('pointerdown', e => {
+  const bar = e.target.closest('.tl-bar'); if (!bar) return;
+  const id = bar.dataset.id, ppH = +bar.dataset.pph, dur = +bar.dataset.dur;
+  const x0 = e.clientX, orig = tl.pos[id];
+  try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+  bar.classList.add('drag');
+  const mv = ev => {
+    tl.pos[id] = orig + Math.round(((ev.clientX - x0) / ppH * 60) / 15) * 15;
+    tlClamp(id, dur);
+    bar.style.left = Math.round((tl.pos[id] - tl.start) / 60 * ppH) + 'px';
+  };
+  const up = () => {
+    bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+    bar.classList.remove('drag'); tl.used = true; renderTimeline(); updateSteps();
+  };
+  bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+});
+$('tlGrid').addEventListener('keydown', e => {
+  const bar = e.target.closest('.tl-bar'); if (!bar || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault();
+  const id = bar.dataset.id;
+  tl.pos[id] += e.key === 'ArrowRight' ? 15 : -15; tlClamp(id, +bar.dataset.dur);
+  tl.used = true; renderTimeline();
+  const nb = $('tlGrid').querySelector(`.tl-bar[data-id="${CSS.escape(id)}"]`); if (nb) nb.focus();
+});
 
 /* ───────── TRAVEL CHECK ───────── */
 // Known tolled crossings (approximate points). A route passing near one is flagged as "tolls likely".
@@ -1138,7 +1516,8 @@ function buildQuote() {
   const tv = (travel && travel.status === 'ok')
     ? { address: travel.matched, miles: round2(travel.miles), fee: c.travelFee, custom: c.travelCustom, toll: !!travel.toll, ferry: !!travel.ferry }
     : null;
-  return clone({ eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: minBook(), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
+  const tlq = (tl.used && tlActive().length) ? { start: tmFmt(tl.start), end: tmFmt(tl.end), items: tlActive().map(x => ({ id: x.id, name: x.name, start: tmFmt(tl.pos[x.id]), end: tmFmt(tl.pos[x.id] + x.dur) })) } : null;
+  return clone({ timeline: tlq, eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: minBook(), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
 }
 async function sendRequest() {
   if ($('rqHp').value) return;
@@ -1146,7 +1525,7 @@ async function sendRequest() {
   const g = id => $(id).value.trim();
   const fail = t => { msg.textContent = t; msg.className = 'rq-msg err'; };
   const c = calc();
-  if (!eventDate) { attempted = true; applyLock(); $('eventDate').scrollIntoView({ block: 'center', behavior: 'smooth' }); return fail('Please enter your event date at the top first.'); }
+  if (!eventDate) { nudge(); return fail('Please enter your event date at the top first.'); }
   if (!eventType) return fail('Choose Wedding or Private Event at the top first.');
   if (!c.lines.length) return fail('Check at least one service first.');
   if (!g('rqName')) return fail('Please add your name.');
