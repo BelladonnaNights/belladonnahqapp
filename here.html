@@ -57,6 +57,20 @@
   .follow svg{width:17px;height:17px;fill:currentColor}
   .more{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--border)}
   .more-h{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);text-align:center;margin-bottom:.7rem}
+  .mm-prog{height:3px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:0 0 1rem}
+  .mm-prog i{display:block;height:100%;background:var(--gold);transition:width .25s}
+  .mm-count{font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem}
+  .mm-q{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--text);line-height:1.25;margin-bottom:.3rem}
+  .mm-sub{font-size:.75rem;color:var(--text3);margin-bottom:.4rem}
+  .mm-opts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+  .mm-opt{font-family:'Josefin Sans',sans-serif;letter-spacing:.06em;font-size:.82rem;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.8rem .6rem;cursor:pointer;text-align:center;line-height:1.3}
+  .mm-opt:hover{border-color:var(--border2);color:var(--text)}
+  .mm-opt.sel{background:rgba(201,169,110,.2);border-color:var(--gold);color:var(--gold)}
+  .mm-opt.drunk{grid-column:1/-1;border-style:dashed;border-color:rgba(176,80,90,.6);color:#c0707a}
+  .mm-opt.drunk.sel{background:rgba(176,80,90,.16);border-color:#b0505a}
+  .mm-persona{font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--gold);text-align:center;line-height:1.15}
+  .mm-blurb{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text2);margin:.5rem 0 1.4rem;line-height:1.4}
+  .mm-role{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text3);margin:.1rem 0 .3rem}
 </style>
 </head>
 <body>
@@ -106,6 +120,7 @@
     } else if(n.kind==='Karaoke'){
       if(n.karaoke){ var u=KARAOKE_LIST+encodeURIComponent(n.karaoke.id); links.push(u); h += '<a class="btn" href="'+u+'"><small>Tonight\'s list</small>Browse the song list</a>'; }
       else h += '<div class="note">Karaoke tonight! Ask your host to add your song to the line-up.</div>';
+      h += '<a class="btn" href="#quiz"><small>Stuck on a song?</small>Mic Mood Quiz</a>';
     } else if(n.kind==='Trivia'){
       var tg = n.trivia || {state:'none'};
       if(tg.state==='live' && tg.gameId){ var tu=TRIVIA_PLAY+encodeURIComponent(tg.gameId); links.push(tu); h += '<a class="btn" href="'+tu+'"><small>The game is on</small>Join Trivia</a><div class="note">Pick a team name and you\'re in.</div>'; }
@@ -117,7 +132,7 @@
 
   var D = null;
   function kindName(n){ return n.kind==='Bingo' ? 'Music Bingo' : (n.label || n.kind); }
-  function viewName(){ var h=(location.hash||'').replace('#',''); return (h==='play'||h==='upcoming'||h==='venues'||h==='all') ? h : 'home'; }
+  function viewName(){ var h=(location.hash||'').replace('#',''); return (h==='play'||h==='upcoming'||h==='venues'||h==='all'||h==='quiz') ? h : 'home'; }
   function go(v){ location.hash = v==='home' ? '' : v; }   // hashchange re-renders; the phone's back button works
 
   function head(d){ return '<div class="venue">'+esc(d.venue)+'</div><div class="date">'+esc(niceDate(d.date))+'</div>'; }
@@ -128,10 +143,12 @@
     if(live.length){
       var names = live.map(function(n){ return kindName(n)+(n.time?' &middot; '+esc(n.time):''); }).join('<br>');
       var nm = live.map(function(n){ return esc(kindName(n)); });
-      h += '<button class="choice primary" onclick="go(\'play\')"><div class="c-t">Play Tonight <span>&rarr;</span></div><div class="c-s">'+names+'</div></button>';
+      var onlyK = live.every(function(n){ return n.kind==='Karaoke'; });
+      h += '<button class="choice primary" onclick="go(\'play\')"><div class="c-t">'+(onlyK?'Sing Tonight':'Play Tonight')+' <span>&rarr;</span></div><div class="c-s">'+names+'</div></button>';
     } else {
       h += '<div class="msg" style="margin:.4rem 0 1.2rem">Nothing is scheduled here tonight.</div>';
     }
+    if(live.some(function(n){return n.kind==='Karaoke';})) h += quizButton();
     h += '<button class="choice" onclick="location.href=\'shoutout.html?v=\'+encodeURIComponent(slug)"><div class="c-t">Shout-Outs &amp; Song Requests <span>&rarr;</span></div><div class="c-s">Dedicate a message to the big screen, or request a song for the interim music.</div></button>';
     var more = (d.ahead||[]).length;
     h += '<button class="choice" onclick="go(\'upcoming\')"><div class="c-t">Upcoming Events <span>&rarr;</span></div><div class="c-s">'+(more ? 'See what\'s coming up at '+esc(d.venue)+' &mdash; nights, themes and bingo categories.' : 'Nothing else is posted yet &mdash; check back soon.')+'</div></button>';
@@ -267,7 +284,7 @@
     if(!D) return;
     var v = viewName(), main = document.getElementById('main');
     pendingTrivia = false;
-    main.innerHTML = v==='play' ? playView(D) : v==='upcoming' ? upcomingView(D) : v==='venues' ? venuesView(D) : v==='all' ? allView(D) : homeView(D);
+    main.innerHTML = v==='quiz' ? quizView() : v==='play' ? playView(D) : v==='upcoming' ? upcomingView(D) : v==='venues' ? venuesView(D) : v==='all' ? allView(D) : homeView(D);
     window.scrollTo(0,0);
     // only the Play screen needs to keep refreshing (trivia flips to "Join Trivia" by itself)
     if(v==='play' && pendingTrivia) setTimeout(function(){ if(viewName()==='play') load(true); }, 10000);
@@ -282,5 +299,486 @@
       .catch(function(){ if(!quiet && !D) document.getElementById('main').innerHTML = '<div class="msg">Couldn\'t load tonight\'s info.<br>Check your connection and scan again.</div>'; });
   }
 </script>
+<script>
+// ── MIC MOOD QUIZ ─────────────────────────────────────────────────────
+(function(){
+  // Song catalog: Title|Artist|Year|Genre|Vocalist(m/f/d)|Range 1-5|Energy 1-5|Difficulty 1-5|Fame 1-5|Moods|Uses|Styles|Flags
+  // Flags: H high notes, S sustained, F fast lyrics, R rap, V vocal runs, I long instrumental, E explicit, L over 5 min
+  var CAT_TXT = `You Oughta Know|Alanis Morissette|1995|rock|f|3|5|4|5|angry pissed heartbroken|ex rage msg|scream power|E
+Before He Cheats|Carrie Underwood|2005|country|f|3|4|3|5|angry pissed heartbroken|ex rage bar sing|power|-
+So What|P!nk|2008|pop|f|3|5|3|4|confident chaotic rebellious unbothered|rage friends dance|power|-
+Gives You Hell|The All-American Rejects|2008|alt|m|3|4|2|3|pissed unbothered happy|ex msg sing|smooth|-
+Since U Been Gone|Kelly Clarkson|2004|pop|f|4|5|4|5|angry confident happy|ex rage sing|power|H
+Forget You|CeeLo Green|2010|rnb|m|3|4|3|4|pissed unbothered|ex msg laugh|smooth|E
+Girls Just Want to Have Fun|Cyndi Lauper|1983|pop|f|4|5|2|5|happy chaotic|friends dance sing|ridic|-
+I Will Survive|Gloria Gaynor|1978|pop|f|3|4|3|5|confident pissed heartbroken|ex sing bar|power|-
+Dancing Queen|ABBA|1976|pop|f|3|4|2|5|happy nostalgic|friends dance sing|smooth|-
+Don't Stop Believin'|Journey|1981|rock|m|4|4|4|5|nostalgic happy emotional|bar sing friends|power|HS
+Bohemian Rhapsody|Queen|1975|rock|m|5|5|5|5|chaotic emotional rebellious|bar friends voice|drama ridic|HSVL
+Livin' on a Prayer|Bon Jovi|1986|rock|m|5|5|4|5|rebellious happy nostalgic|bar sing friends|power|H
+Sweet Caroline|Neil Diamond|1969|pop|m|2|4|1|5|happy nostalgic|bar sing friends|smooth|-
+Mr. Brightside|The Killers|2003|alt|m|4|5|3|5|heartbroken rebellious chaotic|ex bar sing|scream|-
+Wonderwall|Oasis|1995|alt|m|3|3|1|5|nostalgic sad emotional|crush bar sing|soft talk|-
+Total Eclipse of the Heart|Bonnie Tyler|1983|pop|f|4|4|4|5|heartbroken emotional|partner cry bar|drama power|HS
+Piano Man|Billy Joel|1973|rock|m|3|3|2|5|nostalgic sad|bar sing friends|talk smooth|L
+Friends in Low Places|Garth Brooks|1990|country|m|2|4|1|5|rebellious happy chaotic unbothered|bar sing friends laugh|talk|-
+Jolene|Dolly Parton|1973|country|f|4|3|3|5|heartbroken sad emotional|cry msg|soft|H
+Man! I Feel Like a Woman!|Shania Twain|1997|country|f|3|5|2|5|confident happy flirty|friends dance|sexy|-
+I Wanna Dance with Somebody|Whitney Houston|1987|pop|f|5|5|5|5|happy flirty|dance friends voice|power|HS
+Respect|Aretha Franklin|1967|rnb|f|3|4|3|5|confident|voice dance impress|power|-
+Valerie|Amy Winehouse|2007|rnb|f|3|4|3|4|flirty happy nostalgic|crush dance|smooth|-
+Rehab|Amy Winehouse|2006|rnb|f|2|3|3|4|rebellious unbothered chaotic|laugh|smooth|-
+Tennessee Whiskey|Chris Stapleton|2015|country|m|2|2|4|4|emotional flirty|partner crush voice|smooth|S
+Cruise|Florida Georgia Line|2012|country|m|3|4|1|4|happy flirty|bar dance friends|talk|-
+Chicken Fried|Zac Brown Band|2008|country|m|2|3|1|4|nostalgic happy|bar sing|smooth|-
+Boot Scootin' Boogie|Brooks & Dunn|1992|country|m|2|5|1|4|happy|dance bar|talk|-
+Take Me Home, Country Roads|John Denver|1971|country|m|3|3|1|5|nostalgic happy|sing bar|smooth|-
+Love Shack|The B-52's|1989|alt|d|3|5|2|5|happy chaotic|friends dance laugh|ridic talk|-
+Summer Nights|John Travolta & Olivia Newton-John|1978|theatre|d|3|4|2|5|happy flirty nostalgic|friends laugh|ridic|-
+You're the One That I Want|John Travolta & Olivia Newton-John|1978|theatre|d|3|5|2|5|flirty happy|crush friends|ridic|-
+Islands in the Stream|Dolly Parton & Kenny Rogers|1983|country|d|3|3|2|5|flirty happy|partner crush|smooth|-
+Don't Go Breaking My Heart|Elton John & Kiki Dee|1976|pop|d|3|4|2|4|flirty happy|crush partner|smooth|-
+I Got You Babe|Sonny & Cher|1965|pop|d|2|3|1|4|happy flirty|partner|smooth|-
+Summer of '69|Bryan Adams|1984|rock|m|4|4|2|5|nostalgic happy|bar sing|power|-
+Pour Some Sugar on Me|Def Leppard|1987|rock|m|5|5|3|5|flirty rebellious chaotic|bar friends|scream|H
+Don't Stop Me Now|Queen|1979|rock|m|4|5|4|5|confident happy chaotic|friends voice sing|power ridic|HF
+Bad Romance|Lady Gaga|2009|pop|f|4|5|3|5|chaotic flirty confident|dance friends|drama sexy|-
+Poker Face|Lady Gaga|2008|pop|f|3|5|2|4|flirty confident|dance|sexy|-
+Shallow|Lady Gaga & Bradley Cooper|2018|pop|d|4|3|4|5|emotional heartbroken|partner voice cry|drama power|HS
+Rolling in the Deep|Adele|2010|pop|f|3|4|4|5|angry heartbroken pissed|ex rage voice|power|-
+Someone Like You|Adele|2011|pop|f|3|1|4|5|heartbroken sad emotional|ex cry|soft|S
+Hello|Adele|2015|pop|f|3|2|4|4|heartbroken sad|ex|soft|S
+Crazy|Gnarls Barkley|2006|rnb|m|4|3|3|4|emotional unbothered|voice|smooth|H
+Superstition|Stevie Wonder|1972|rnb|m|3|4|4|4|confident|dance voice|smooth|F
+Ain't No Mountain High Enough|Marvin Gaye & Tammi Terrell|1967|rnb|d|3|4|3|4|happy emotional|partner|smooth|-
+Let's Stay Together|Al Green|1972|rnb|m|3|2|2|4|flirty emotional|partner crush|smooth|-
+Sexual Healing|Marvin Gaye|1982|rnb|m|3|2|2|4|flirty|crush partner|sexy|-
+Walking on Sunshine|Katrina and the Waves|1985|pop|f|3|5|2|5|happy|friends dance|power|-
+Sweet Child O' Mine|Guns N' Roses|1987|rock|m|5|4|5|5|nostalgic flirty|crush voice|scream power|HL
+Thunderstruck|AC/DC|1990|rock|m|5|5|4|5|rebellious chaotic|friends rage|scream|H
+You Shook Me All Night Long|AC/DC|1980|rock|m|4|4|3|5|flirty rebellious|bar friends|scream|H
+Highway to Hell|AC/DC|1979|rock|m|3|4|3|5|rebellious chaotic|bar friends|scream|-
+Back in Black|AC/DC|1980|rock|m|4|4|3|5|confident|bar|scream|H
+Smells Like Teen Spirit|Nirvana|1991|rock|m|3|5|3|5|angry rebellious chaotic|rage|scream|-
+Basket Case|Green Day|1994|punk|m|3|5|3|4|chaotic angry|rage|fast|F
+American Idiot|Green Day|2004|punk|m|3|5|3|4|angry rebellious|rage|scream|E
+All the Small Things|blink-182|1999|punk|m|3|5|3|5|happy chaotic|friends sing|fast|F
+What's My Age Again?|blink-182|1999|punk|m|3|5|3|4|chaotic happy|laugh|fast|FE
+I Want It That Way|Backstreet Boys|1999|pop|m|4|3|3|5|heartbroken nostalgic emotional|sing friends|smooth|H
+Bye Bye Bye|*NSYNC|2000|pop|m|4|5|4|5|pissed confident|ex dance|smooth ridic|F
+...Baby One More Time|Britney Spears|1998|pop|f|3|5|3|5|flirty nostalgic|dance friends|sexy|-
+Toxic|Britney Spears|2003|pop|f|3|5|3|5|flirty confident|dance|sexy|-
+Wannabe|Spice Girls|1996|pop|f|3|5|3|5|happy chaotic|friends|ridic fast|F
+Waterfalls|TLC|1995|rnb|f|3|3|4|4|emotional sad|voice|smooth|-
+No Scrubs|TLC|1999|rnb|f|3|4|3|5|pissed confident|friends ex|smooth|-
+Say My Name|Destiny's Child|1999|rnb|f|4|4|4|4|pissed confident|ex|smooth|VF
+Survivor|Destiny's Child|2001|rnb|f|4|4|4|4|confident|friends|power|-
+Single Ladies (Put a Ring on It)|Beyoncé|2008|rnb|f|4|5|4|5|confident|friends dance|power|-
+Crazy in Love|Beyoncé|2003|rnb|f|4|5|4|5|flirty confident|dance|power|V
+Halo|Beyoncé|2008|rnb|f|5|3|5|5|emotional|voice|power|HSV
+I Will Always Love You|Whitney Houston|1992|rnb|f|5|1|5|5|heartbroken emotional|voice cry|power|HS
+Gold Digger|Kanye West|2005|hiphop|m|2|4|3|5|confident chaotic|laugh dance|talk|RE
+Ice Ice Baby|Vanilla Ice|1990|hiphop|m|2|4|3|5|chaotic confident|laugh friends bar|talk|R
+Baby Got Back|Sir Mix-a-Lot|1992|hiphop|m|1|4|3|5|chaotic flirty|laugh bar|talk|RE
+Empire State of Mind|Jay-Z & Alicia Keys|2009|hiphop|d|4|4|5|5|confident nostalgic|voice|power|RHE
+Hey Ya!|OutKast|2003|hiphop|m|3|5|3|5|happy chaotic|dance friends|fast|F
+Gin and Juice|Snoop Dogg|1993|hiphop|m|1|3|3|4|unbothered chaotic|laugh|talk|RE
+Without Me|Eminem|2002|hiphop|m|2|5|5|4|chaotic rebellious|laugh|fast|RFE
+Lose Yourself|Eminem|2002|hiphop|m|2|4|5|5|angry confident|voice impress|fast|RFEL
+U Can't Touch This|MC Hammer|1990|hiphop|m|2|5|3|5|confident chaotic|dance laugh|talk|R
+Gangsta's Paradise|Coolio|1995|hiphop|m|1|2|3|5|emotional sad|voice|talk|R
+Uptown Funk|Mark Ronson ft. Bruno Mars|2014|pop|m|3|5|4|5|confident flirty|dance friends|smooth|F
+Shut Up and Dance|Walk the Moon|2014|pop|m|3|5|2|4|happy flirty|dance friends|power|-
+Can't Stop the Feeling!|Justin Timberlake|2016|pop|m|4|5|3|4|happy|dance friends|smooth|-
+Shake It Off|Taylor Swift|2014|pop|f|3|5|2|5|unbothered happy confident|friends dance|ridic|-
+Love Story|Taylor Swift|2008|country|f|3|4|3|5|happy emotional nostalgic|crush sing|soft|-
+You Belong with Me|Taylor Swift|2008|country|f|3|4|2|5|flirty nostalgic|crush sing|soft|-
+We Are Never Ever Getting Back Together|Taylor Swift|2012|pop|f|3|5|3|5|pissed unbothered|ex msg laugh|talk|-
+Blank Space|Taylor Swift|2014|pop|f|3|3|3|5|chaotic flirty unbothered|laugh|talk|-
+Anti-Hero|Taylor Swift|2022|pop|f|3|3|2|5|sad chaotic|self|talk|-
+As It Was|Harry Styles|2022|pop|m|3|4|2|5|sad nostalgic|self|smooth|-
+Watermelon Sugar|Harry Styles|2019|pop|m|3|4|2|4|flirty happy|crush|smooth|-
+Flowers|Miley Cyrus|2023|pop|f|2|4|3|5|confident unbothered|self ex|smooth|-
+Party in the U.S.A.|Miley Cyrus|2009|pop|f|3|5|2|5|happy|dance friends|talk|-
+Wrecking Ball|Miley Cyrus|2013|pop|f|4|2|5|5|heartbroken emotional|cry voice|power|HS
+Good as Hell|Lizzo|2016|pop|f|3|5|3|4|confident happy|friends dance|power|-
+Truth Hurts|Lizzo|2017|pop|f|3|4|3|4|confident pissed|ex msg|talk|RE
+Levitating|Dua Lipa|2020|pop|f|3|5|3|5|happy flirty|dance|smooth|-
+Don't Start Now|Dua Lipa|2019|pop|f|2|5|3|4|confident pissed|ex dance|smooth|-
+Cruel Summer|Taylor Swift|2019|pop|f|4|5|3|5|flirty chaotic|dance sing|power|H
+Espresso|Sabrina Carpenter|2024|pop|f|3|4|2|5|flirty confident|crush dance|smooth|-
+Die with a Smile|Lady Gaga & Bruno Mars|2024|pop|d|4|2|3|4|emotional|partner|power|H
+A Bar Song (Tipsy)|Shaboozey|2024|country|m|2|4|2|5|chaotic unbothered|bar laugh dance|talk|R
+Last Night|Morgan Wallen|2023|country|m|2|3|1|4|heartbroken sad|self|talk|-
+Havana|Camila Cabello|2017|pop|f|3|3|2|4|flirty|crush|sexy|-
+drivers license|Olivia Rodrigo|2021|pop|f|4|1|5|4|heartbroken sad|ex cry|soft drama|HS
+good 4 u|Olivia Rodrigo|2021|punk|f|3|5|3|4|angry pissed|ex rage|scream fast|F
+Mamma Mia|ABBA|1975|pop|f|3|4|2|4|happy flirty|friends|smooth|-
+Take On Me|a-ha|1985|pop|m|5|4|5|5|nostalgic happy|voice|power|HS
+Don't You (Forget About Me)|Simple Minds|1985|rock|m|2|4|2|4|nostalgic|bar sing|talk|-
+Africa|Toto|1982|rock|m|3|3|2|5|nostalgic happy|bar sing friends|smooth|-
+Under Pressure|Queen & David Bowie|1981|rock|d|4|4|4|5|emotional|voice|power|H
+Livin' La Vida Loca|Ricky Martin|1999|pop|m|3|5|3|5|flirty chaotic|dance|ridic|-
+Come On Eileen|Dexys Midnight Runners|1982|pop|m|3|5|4|4|happy nostalgic chaotic|bar friends sing|fast|F
+Footloose|Kenny Loggins|1984|rock|m|3|5|2|4|happy|dance|power|-
+Eye of the Tiger|Survivor|1982|rock|m|3|4|2|5|confident|impress bar|power|-
+I Love Rock 'n' Roll|Joan Jett & the Blackhearts|1981|rock|f|2|5|1|5|rebellious confident|bar sing|talk|-
+Bad Reputation|Joan Jett|1980|rock|f|2|5|2|3|rebellious unbothered|rage|talk|-
+Zombie|The Cranberries|1994|alt|f|4|4|4|4|angry sad emotional|rage voice|scream|H
+Linger|The Cranberries|1993|alt|f|3|2|3|3|heartbroken sad|crush|soft|-
+Creep|Radiohead|1992|alt|m|4|2|3|5|sad|self|soft scream|H
+Torn|Natalie Imbruglia|1997|pop|f|3|3|2|5|heartbroken|ex|soft|-
+Iris|Goo Goo Dolls|1998|rock|m|4|2|4|5|emotional heartbroken|crush voice|soft|HS
+Dreams|Fleetwood Mac|1977|rock|f|3|2|2|5|nostalgic unbothered sad|self|smooth|-
+Go Your Own Way|Fleetwood Mac|1977|rock|m|3|4|3|4|pissed rebellious heartbroken|ex msg|power|-
+Landslide|Fleetwood Mac|1975|rock|f|3|1|3|4|nostalgic sad|self|soft|-
+Fast Car|Tracy Chapman|1988|rock|f|2|2|3|4|sad nostalgic emotional|self cry|soft|-
+Under the Bridge|Red Hot Chili Peppers|1991|rock|m|3|1|3|4|sad emotional|self|soft|-
+Hallelujah|Leonard Cohen|1984|alt|m|2|1|4|5|emotional sad|cry|soft|S
+Stand by Me|Ben E. King|1961|rnb|m|3|2|1|5|emotional|partner|smooth|-
+Unchained Melody|The Righteous Brothers|1965|rnb|m|4|1|4|5|emotional|partner|power|HS
+Can't Help Falling in Love|Elvis Presley|1961|pop|m|3|1|2|5|emotional flirty|partner|soft|-
+Suspicious Minds|Elvis Presley|1969|rock|m|3|3|3|4|emotional|voice|drama|-
+Sweet Home Alabama|Lynyrd Skynyrd|1974|rock|m|3|4|2|5|nostalgic happy|bar sing|talk|-
+Free Bird|Lynyrd Skynyrd|1973|rock|m|3|3|4|5|emotional nostalgic|bar|soft|IL
+Margaritaville|Jimmy Buffett|1977|country|m|2|2|1|4|unbothered happy|bar laugh|talk|-
+Wagon Wheel|Darius Rucker|2013|country|m|3|3|1|5|nostalgic happy|bar sing friends|talk|-
+Redneck Woman|Gretchen Wilson|2004|country|f|2|4|1|4|confident rebellious|bar laugh|talk|-
+Need You Now|Lady A|2009|country|d|3|2|3|4|emotional heartbroken|ex cry|smooth|-
+Girl Crush|Little Big Town|2014|country|f|3|1|3|3|emotional heartbroken|crush|soft|S
+Strawberry Wine|Deana Carter|1996|country|f|3|2|2|3|nostalgic sad|self|soft|-
+Achy Breaky Heart|Billy Ray Cyrus|1992|country|m|2|4|1|4|happy chaotic|bar laugh dance|ridic|-
+Save a Horse (Ride a Cowboy)|Big & Rich|2004|country|m|2|5|1|4|chaotic rebellious|bar laugh|ridic|-
+Cotton Eye Joe|Rednex|1994|pop|d|2|5|1|4|chaotic|dance laugh|ridic fast|F
+Paradise City|Guns N' Roses|1987|rock|m|5|5|4|4|rebellious chaotic|friends|scream|HL
+Enter Sandman|Metallica|1991|metal|m|2|4|2|5|rebellious angry|rage|talk|-
+Nothing Else Matters|Metallica|1991|metal|m|3|1|3|5|emotional|voice|soft|L
+Crazy Train|Ozzy Osbourne|1980|metal|m|4|5|4|5|rebellious chaotic|rage friends|scream|H
+Paranoid|Black Sabbath|1970|metal|m|3|5|3|4|angry chaotic|rage|fast|F
+I Wanna Be Sedated|Ramones|1978|punk|m|2|5|1|4|chaotic happy|laugh|fast|F
+Blitzkrieg Bop|Ramones|1976|punk|m|2|5|1|3|chaotic|friends|fast|-
+Sk8er Boi|Avril Lavigne|2002|punk|f|3|5|3|5|pissed rebellious|friends|fast|F
+Complicated|Avril Lavigne|2002|punk|f|3|4|3|4|pissed unbothered|ex|talk|-
+Sugar, We're Goin Down|Fall Out Boy|2005|punk|m|4|5|4|4|chaotic sad|rage|fast|HFE
+Ho Hey|The Lumineers|2012|indie|m|3|4|1|4|happy|friends|talk|-
+Float On|Modest Mouse|2004|indie|m|3|4|2|3|happy unbothered|friends|talk|-
+Better Together|Jack Johnson|2005|indie|m|2|1|1|4|happy unbothered|partner self|soft smooth|-
+Banana Pancakes|Jack Johnson|2005|indie|m|2|1|1|3|unbothered happy|self|soft talk|-
+Riptide|Vance Joy|2013|indie|m|3|3|2|4|happy flirty|crush|smooth|-
+Island in the Sun|Weezer|2001|alt|m|2|2|1|3|unbothered happy|self friends|soft|-
+Seven Nation Army|The White Stripes|2003|alt|m|3|4|2|5|rebellious angry|bar friends|scream|-
+Take Me Out|Franz Ferdinand|2004|indie|m|3|4|3|3|flirty chaotic|dance|talk|-
+The Less I Know the Better|Tame Impala|2015|indie|m|4|4|3|3|flirty heartbroken|self|smooth|H
+Do I Wanna Know?|Arctic Monkeys|2013|indie|m|2|2|3|4|flirty|crush|smooth|-
+I Bet You Look Good on the Dancefloor|Arctic Monkeys|2005|indie|m|2|5|4|4|flirty chaotic|dance|fast|F
+Dancing on My Own|Robyn|2010|pop|f|3|4|3|4|heartbroken sad|self cry dance|power|-
+Little Talks|Of Monsters and Men|2011|indie|d|3|4|2|4|happy emotional|friends|power|-
+Defying Gravity|Idina Menzel|2003|theatre|f|5|5|5|5|confident rebellious|voice impress|power drama|HSV
+Popular|Kristin Chenoweth|2003|theatre|f|4|4|4|3|happy confident|laugh|ridic fast|F
+Don't Rain on My Parade|Barbra Streisand|1964|theatre|f|4|5|5|4|confident|voice|power drama|HF
+I Dreamed a Dream|Les Miserables|1980|theatre|f|4|1|5|4|sad heartbroken|voice cry|drama|HS
+Memory|Cats|1981|theatre|f|4|1|5|4|sad nostalgic|voice|drama|HS
+You Can't Stop the Beat|Hairspray|2002|theatre|f|4|5|4|3|happy|friends|power|-
+All That Jazz|Chicago|1975|theatre|f|3|4|3|3|flirty confident|voice|sexy drama|-
+Seasons of Love|Rent|1996|theatre|d|3|2|3|4|emotional nostalgic|friends|power|-
+The Time Warp|Rocky Horror Picture Show|1973|theatre|d|2|5|1|4|chaotic happy|laugh friends|ridic|-
+Stayin' Alive|Bee Gees|1977|pop|m|5|4|3|5|confident|dance|power|H
+September|Earth, Wind & Fire|1978|rnb|m|4|5|3|5|happy nostalgic|dance friends|smooth|H
+Y.M.C.A.|Village People|1978|pop|m|2|5|1|5|happy chaotic|friends laugh bar|ridic|-
+Last Dance|Donna Summer|1978|pop|f|4|4|4|4|flirty|dance|power|-
+Super Freak|Rick James|1981|rnb|m|2|4|2|4|flirty chaotic|laugh|talk|E
+Billie Jean|Michael Jackson|1982|pop|m|3|4|3|5|confident|voice|smooth|-
+Don't Stop 'Til You Get Enough|Michael Jackson|1979|pop|m|4|5|3|4|flirty|dance|smooth|H
+Never Gonna Give You Up|Rick Astley|1987|pop|m|1|4|1|5|happy chaotic|laugh msg|smooth|-
+Careless Whisper|George Michael|1984|pop|m|3|2|3|5|heartbroken sad|cry|smooth|I
+Kiss|Prince|1986|rnb|m|4|4|3|4|flirty|crush|sexy|H
+Tainted Love|Soft Cell|1981|pop|m|3|4|2|4|heartbroken|ex|smooth|-
+Time After Time|Cyndi Lauper|1983|pop|f|3|1|2|5|emotional nostalgic|partner|soft|-
+Material Girl|Madonna|1984|pop|f|3|4|2|4|confident flirty|laugh|sexy|-
+Vogue|Madonna|1990|pop|f|2|4|3|4|confident|dance|talk|-
+Hungry Like the Wolf|Duran Duran|1982|pop|m|3|4|3|3|flirty|dance|smooth|-
+Sweet Dreams (Are Made of This)|Eurythmics|1983|pop|f|2|3|2|5|unbothered chaotic|self|sexy talk|-
+Somebody to Love|Queen|1976|rock|m|5|4|5|4|emotional|voice impress|power|HV
+Proud Mary|Tina Turner|1971|rnb|f|3|5|3|4|confident happy|dance bar|power|-
+What's Love Got to Do with It|Tina Turner|1984|pop|f|2|3|3|5|heartbroken unbothered|ex|smooth|-
+9 to 5|Dolly Parton|1980|country|f|3|5|2|5|happy rebellious|friends|power|-
+These Boots Are Made for Walkin'|Nancy Sinatra|1966|pop|f|2|3|2|5|pissed confident|ex msg|sexy|-
+Fever|Peggy Lee|1958|pop|f|2|2|2|4|flirty|crush|sexy smooth|-
+Hit the Road Jack|Ray Charles|1961|rnb|d|2|4|2|4|pissed|ex laugh|smooth|-
+Mustang Sally|Wilson Pickett|1966|rnb|m|3|4|3|3|flirty|bar|power|-
+Brown Eyed Girl|Van Morrison|1967|rock|m|3|4|2|5|nostalgic happy|bar sing|smooth|-
+Build Me Up Buttercup|The Foundations|1968|pop|m|3|4|2|4|heartbroken happy|sing bar|smooth|-
+Twist and Shout|The Beatles|1963|rock|m|4|5|3|5|happy chaotic|dance bar|scream|H
+Hey Jude|The Beatles|1968|rock|m|3|2|2|5|emotional happy|sing bar|soft|L
+Great Balls of Fire|Jerry Lee Lewis|1957|rock|m|3|5|3|3|flirty chaotic|dance|ridic|-
+Johnny B. Goode|Chuck Berry|1958|rock|m|3|5|3|4|happy|dance|fast|F
+Semi-Charmed Life|Third Eye Blind|1997|alt|m|3|5|4|4|chaotic happy|laugh|fast|FE
+Closing Time|Semisonic|1998|alt|m|3|2|2|4|nostalgic|bar|talk|-
+All Star|Smash Mouth|1999|pop|m|2|4|1|5|happy unbothered|laugh friends|talk|-
+Barbie Girl|Aqua|1997|pop|d|3|4|2|4|chaotic|laugh|ridic|-
+Jessie's Girl|Rick Springfield|1981|rock|m|3|4|2|4|heartbroken|crush|power|-
+Don't Speak|No Doubt|1995|alt|f|3|2|4|4|heartbroken|ex|drama|S
+Just a Girl|No Doubt|1995|alt|f|3|4|2|4|rebellious unbothered|friends|ridic|-
+Hollaback Girl|Gwen Stefani|2004|pop|f|2|5|3|4|confident pissed|rage laugh|talk|E
+Hey There Delilah|Plain White T's|2006|pop|m|3|1|2|4|emotional|partner|soft|-`;
+
+  function sp(s){ return (!s||s==='-')?[]:s.split(' '); }
+  var CAT = CAT_TXT.split('\n').map(function(line){
+    var p=line.split('|');
+    return {t:p[0],a:p[1],y:+p[2],g:p[3],v:p[4],r:+p[5],e:+p[6],d:+p[7],f:+p[8],m:sp(p[9]),u:sp(p[10]),s:sp(p[11]),x:p[12]==='-'?'':p[12]};
+  });
+  function eraOf(y){ return y<1970?'pre70':y<1980?'70s':y<1990?'80s':y<2000?'90s':y<2010?'00s':y<2020?'10s':'20s'; }
+  var ERAW={pre70:'before the 70s','70s':'the 70s','80s':'the 80s','90s':'the 90s','00s':'the 2000s','10s':'the 2010s','20s':'the 2020s'};
+  var MOODW={happy:'happy',angry:'angry',heartbroken:'heartbroken',pissed:'pissed-off',nostalgic:'nostalgic',flirty:'flirty',sad:'sad',rebellious:'rebellious',confident:'confident',emotional:'emotional',chaotic:'chaotic',unbothered:'unbothered'};
+
+  // Every question ends with a drunk option (d).
+  var Q={
+    mood:{t:'How are you feeling tonight?',o:[['Happy','happy'],['Angry','angry'],['Heartbroken','heartbroken'],['Pissed Off','pissed'],['Nostalgic','nostalgic'],['Flirty','flirty'],['Sad','sad'],['Rebellious','rebellious'],['Confident','confident'],['Emotional','emotional'],['Chaotic','chaotic'],['Unbothered','unbothered']],d:'Drunk'},
+    drinks:{t:'How many drinks in are you?',o:[['Stone Cold Sober','sober'],['Pleasantly Buzzed','buzzed'],['Liquid Courage Activated','courage'],['Questionable Decision Territory','questionable']],d:'Somebody Should Hold My Phone'},
+    goal:{t:'What are you trying to accomplish?',o:[['Impress Someone','impress'],['Get Everyone Singing','sing'],['Get People Dancing','dance'],['Emotionally Destroy Myself','cry'],['Send Someone a Message','msg'],['Show Off My Voice','voice'],['Make Everyone Laugh','laugh'],['Release Some Rage','rage'],['Relive My Glory Days','glory'],['Just Have Fun','fun']],d:'No Goal. Just Drunk.'},
+    range:{t:'What\'s your vocal range?',o:[['Very Low','1'],['Low','2'],['Mid-Range','3'],['High','4'],['Very High','5'],['Pretty Versatile','any'],['I Have No Idea','idk']],d:'Drunk (Range Is a Suggestion)'},
+    vocalist:{t:'Whose songs do you prefer singing?',o:[['Male Vocalists','m'],['Female Vocalists','f'],['Duets','d'],['Either','any']],d:'Drunk (I\'ll Sing Whatever Happens)'},
+    skill:{t:'How good are you at karaoke?',o:[['This Is My First Time','first'],['I Can Carry a Tune','carry'],['I\'m Pretty Damn Good','good'],['I Could Have Been Famous','famous'],['Enthusiasm Is My Only Qualification','enthusiasm']],d:'I\'m Drunk, So I\'m Amazing'},
+    vibe:{t:'What\'s the vibe in the room?',o:[['Dead','dead'],['Chill','chill'],['Party','party'],['Country Bar','country'],['Rocking Out','rocking'],['Emotional Sing-Alongs','emo'],['Drunken Chaos','chaos'],['A Little Bit of Everything','mix']],d:'Drunk. I Can\'t Read the Room.'},
+    against:{t:'What do you want to do with that vibe?',o:[['Match It','match'],['Turn It Up','up'],['Bring It Down','down'],['Completely Change It','change'],['Cause a Little Ruckus','ruckus']],d:'Drunk. Surprise Everyone, Including Me.'},
+    style:{t:'Pick your performance style',o:[['Scream-Singing','scream'],['Powerhouse Vocals','power'],['Soft and Emotional','soft'],['Sexy and Sultry','sexy'],['Dramatic and Theatrical','drama'],['Smooth and Effortless','smooth'],['Fast and Energetic','fast'],['Practically Talking','talk'],['Ridiculous and Over-the-Top','ridic']],d:'Drunk (Whatever Comes Out)'},
+    genre:{t:'What\'s your musical comfort zone?',sub:'Pick as many as you like.',m:1,o:[['Pop','pop'],['Rock','rock'],['Alternative','alt'],['Country','country'],['R&B and Soul','rnb'],['Hip-Hop','hiphop'],['Metal','metal'],['Punk','punk'],['Indie','indie'],['Musical Theatre','theatre'],['Anything Goes','any']],d:'Drunk (Anything With Words)'},
+    era:{t:'Pick your era',sub:'Pick as many as you like.',m:1,o:[['Before the \'70s','pre70'],['\'70s','70s'],['\'80s','80s'],['\'90s','90s'],['2000s','00s'],['2010s','10s'],['2020s','20s'],['Surprise Me','any']],d:'Drunk (What Year Is It?)'},
+    familiar:{t:'How familiar should the song be?',o:[['Everybody Knows It','everybody'],['Recognizable but Not Overdone','recog'],['An Underrated Banger','underrated'],['A Forgotten Favorite','forgotten'],['A Deep Cut','deep']],d:'Drunk (They\'ll Know It When I Sing It)'},
+    whom:{t:'Who are you singing for?',o:[['Myself','self'],['My Ex','ex'],['My Crush','crush'],['My Friends','friends'],['My Partner','partner'],['The Entire Damn Bar','bar'],['Someone Who Pissed Me Off','pissed'],['Nobody in Particular','nobody']],d:'Drunk (The Bartender)'},
+    challenge:{t:'How much of a challenge do you want?',o:[['Please Don\'t Make Me Work','easy'],['Easy but Impressive','easyimp'],['A Little Challenging','little'],['Test My Limits','limits'],['I Fear Nothing','fear']],d:'Drunk (Limits Are a Myth)'},
+    lyrics:{t:'How well do you know the words?',o:[['Every Single Word','know'],['Most of It','most'],['Just the Chorus','chorus'],['I\'ll Read It and Pray','read']],d:'Drunk (What Lyrics?)'},
+    off:{t:'What\'s off-limits?',sub:'Pick everything that applies.',m:1,o:[['High Notes','H'],['Sustained Notes','S'],['Fast Lyrics','F'],['Rapping','R'],['Vocal Runs','V'],['Long Instrumental Breaks','I'],['Explicit Lyrics','E'],['Songs Over Five Minutes','L'],['Nothing','none']],d:'Drunk (I Can\'t Read the Screen Anyway)'}
+  };
+  var QUICK=['mood','drinks','goal','range','vocalist','vibe','against'];
+  var FULL=['mood','drinks','goal','range','vocalist','skill','vibe','against','style','genre','era','familiar','whom','challenge','lyrics','off'];
+
+  var GOAL={
+    impress:[function(s){return s.u.indexOf('impress')>=0||(s.d>=4&&s.f>=4);},'Built to impress'],
+    sing:[function(s){return s.u.indexOf('sing')>=0;},'The whole room will sing along'],
+    dance:[function(s){return s.u.indexOf('dance')>=0;},'Gets people on their feet'],
+    cry:[function(s){return s.u.indexOf('cry')>=0;},'Maximum emotional damage'],
+    msg:[function(s){return s.u.indexOf('msg')>=0;},'Sends a message without you saying a word'],
+    voice:[function(s){return s.u.indexOf('voice')>=0;},'Lets your voice shine'],
+    laugh:[function(s){return s.u.indexOf('laugh')>=0;},'Guaranteed laughs'],
+    rage:[function(s){return s.u.indexOf('rage')>=0;},'Perfect for letting the rage out'],
+    glory:[function(s){return s.m.indexOf('nostalgic')>=0||(s.y<2000&&s.f>=4);},'Straight from the glory days'],
+    fun:[function(s){return s.f>=4&&s.e>=3;},'Pure fun']
+  };
+  var WHOMT={self:'A good one to sing for yourself',ex:'Made for singing at your ex',crush:'Perfect to sing to your crush',friends:'A friends-on-stage kind of song',partner:'One to sing to your partner',bar:'Works on the entire bar',pissed:'Aimed at whoever pissed you off'};
+
+  var MM={stage:'intro',mode:'quick',idx:0,ans:{},list:[],seen:{},picks:[],pool:[],tgt:3,persona:null,D:0};
+  var HK='micmood-hidden', hidden={};
+  try{ JSON.parse(localStorage.getItem(HK)||'[]').forEach(function(k){hidden[k]=1;}); }catch(e){}
+  function saveHidden(){ try{ localStorage.setItem(HK,JSON.stringify(Object.keys(hidden))); }catch(e){} }
+  function keyOf(s){ return s.t+'|'+s.a; }
+  function oc(f,a){ return 'onclick="'+f+'('+(a==null?'':"'"+a+"'")+')"'; }
+  function has(arr,v){ return Array.isArray(arr)&&arr.indexOf(v)>=0; }
+
+  function drunkLevel(A){
+    var n=0,t=0;
+    Object.keys(A).forEach(function(k){ var v=A[k]; if(v==null)return; t++; if(v==='drunk'||has(v,'drunk'))n++; });
+    var d=t?n/t:0;
+    if(A.drinks==='questionable')d+=0.35; else if(A.drinks==='courage')d+=0.1; else if(A.drinks==='drunk')d+=0.5;
+    return Math.min(1,d);
+  }
+  function targetEnergy(A){
+    var base={dead:1,chill:2,party:4,country:3,rocking:4,emo:2,chaos:5,mix:3,drunk:5}[A.vibe];
+    var rv=base==null?3:base;
+    switch(A.against){
+      case 'up':return Math.min(5,rv+2);
+      case 'down':return Math.max(1,rv-2);
+      case 'change':return rv>3?1.5:4.5;
+      case 'ruckus':case 'drunk':return 5;
+      default:return rv;
+    }
+  }
+  function scoreSong(s,A,D,tgt){
+    var sc=0,why=[];
+    function add(n,txt){ sc+=n; if(txt&&n>=2)why.push([n,txt]); }
+    var era=eraOf(s.y);
+    if(A.mood&&A.mood!=='drunk'&&s.m.indexOf(A.mood)>=0)add(6,'Fits your '+MOODW[A.mood]+' mood');
+    if(A.goal&&GOAL[A.goal]&&GOAL[A.goal][0](s))add(4,GOAL[A.goal][1]);
+    var W=A.whom;
+    if(W&&W!=='drunk'&&W!=='nobody'){
+      var hit=W==='pissed'?(s.u.indexOf('msg')>=0||s.u.indexOf('rage')>=0):s.u.indexOf(W)>=0;
+      if(hit)add(3,WHOMT[W]);
+    }
+    if(A.style&&A.style!=='drunk'&&s.s.indexOf(A.style)>=0)add(3,'Matches your performance style');
+    var g=A.genre||[];
+    if(g.length&&!has(g,'any')&&!has(g,'drunk')){ if(g.indexOf(s.g)>=0)add(5,'Right in your comfort zone'); else sc-=2; }
+    var e=A.era||[];
+    if(e.length&&!has(e,'any')&&!has(e,'drunk')){ if(e.indexOf(era)>=0)add(4,'From '+ERAW[era]); else sc-=1; }
+    var FT={everybody:5,recog:4,underrated:3,forgotten:3,deep:3};
+    var FW={everybody:'Everybody knows this one',recog:'Recognizable without being overdone',underrated:'An underrated banger',forgotten:'A forgotten favorite',deep:'A deeper cut'};
+    if(FT[A.familiar]){
+      var v=4-2*Math.abs(s.f-FT[A.familiar]);
+      if(A.familiar==='forgotten'&&s.y<2005)v+=2;
+      sc+=Math.max(-4,v);
+      if(v>=4)why.push([v,FW[A.familiar]]);
+    }
+    var ur=({'1':1,'2':2,'3':3,'4':4,'5':5})[A.range];
+    if(ur){ var df=Math.abs(s.r-ur); if(df===0)add(3,'Sits right in your range'); else if(df>=2)sc-=6*(df-1); }
+    if((A.vocalist==='m'||A.vocalist==='f'||A.vocalist==='d')&&s.v!==A.vocalist)sc-=50;
+    (A.off||[]).forEach(function(f){ if(f.length===1&&s.x.indexOf(f)>=0)sc-=30; });
+    var CT={easy:1,easyimp:2,little:3,limits:4,fear:5};
+    var SK={first:2,carry:3,good:4,famous:5,enthusiasm:2,drunk:2};
+    var cap=SK[A.skill], ct=CT[A.challenge];
+    if(ct==null)ct=(cap!=null?cap:3);
+    if(cap!=null)ct=Math.min(ct,cap);
+    var over=s.d-ct;
+    if(over>0)sc-=3*over;
+    if(A.challenge==='limits'||A.challenge==='fear'){ if(s.d>=ct-1)add(3,'A real challenge'); else sc-=2*(ct-1-s.d); }
+    else if(ct<=2&&s.d<=2)add(2,'Easy on you');
+    var L=A.lyrics;
+    if(L==='chorus'){ if(s.u.indexOf('sing')>=0||s.f>=4)sc+=2; if(s.x.indexOf('F')>=0)sc-=3; }
+    else if(L==='read'||L==='drunk'){ if(s.x.indexOf('F')>=0||s.x.indexOf('R')>=0)sc-=6; if(L==='drunk'&&s.f>=5)sc+=2; if(s.s.indexOf('talk')>=0||s.d<=2)add(2,'Easy to follow on the screen'); }
+    var de=Math.abs(s.e-tgt);
+    sc+=3-1.5*de;
+    if(de<=0.5)why.push([3,'Hits the energy you want for the room']);
+    if(!A.against||A.against==='match'||A.against==='up'){
+      if(A.vibe==='country'&&s.g==='country')add(3,'Perfect for a country-bar room');
+      if(A.vibe==='rocking'&&['rock','metal','punk','alt'].indexOf(s.g)>=0)add(3,'Built for a rocking room');
+      if(A.vibe==='party'&&s.u.indexOf('dance')>=0)add(3,'Party-ready');
+      if(A.vibe==='chaos'&&(s.s.indexOf('ridic')>=0||s.u.indexOf('laugh')>=0))add(3,'Feeds the chaos');
+      if(A.vibe==='emo'&&s.u.indexOf('sing')>=0&&(s.m.indexOf('sad')>=0||s.m.indexOf('heartbroken')>=0||s.m.indexOf('emotional')>=0||s.m.indexOf('nostalgic')>=0))add(3,'Ready for an emotional sing-along');
+    }
+    if(D>0){
+      var b=0;
+      if(s.u.indexOf('sing')>=0)b+=4;
+      if(s.f>=5)b+=3;
+      if(s.d<=2)b+=3;
+      if(s.s.indexOf('ridic')>=0||s.u.indexOf('laugh')>=0||s.m.indexOf('chaotic')>=0)b+=3;
+      if(s.x.indexOf('H')>=0)b-=3;
+      if(s.x.indexOf('F')>=0)b-=3;
+      if(s.x.indexOf('V')>=0)b-=3;
+      if(s.x.indexOf('R')>=0)b-=2;
+      if(s.x.indexOf('L')>=0)b-=2;
+      sc+=D*b;
+      if(D>=0.5&&b>=7)why.push([5,'Drunk-proof: everyone knows it and it is easy to follow']);
+    }
+    sc+=Math.random()*3-1.5;
+    why.sort(function(a,b){return b[0]-a[0];});
+    var out=[]; why.forEach(function(w){ if(out.indexOf(w[1])<0)out.push(w[1]); });
+    return {s:s,sc:sc,why:out.slice(0,2)};
+  }
+
+  function persona(A,D){
+    var mood=A.mood, sad=['sad','heartbroken','nostalgic','emotional'].indexOf(mood)>=0;
+    var res;
+    if(D>=0.5&&sad)res=['The Drunken Philosopher','You have thoughts, feelings, and a microphone. This will go one of two ways.'];
+    else if(D>=0.5)res=['The Chaos Gremlin','No plan, no fear, no idea what the second verse says.'];
+    else if(mood==='angry'||mood==='pissed')res=['The Petty Powerhouse','You are buzzed, you have something to say, and subtlety is not on tonight\'s agenda.'];
+    else if(mood==='heartbroken'||mood==='sad')res=['The Heartbroken Romantic','You came to feel things in public, and the bar is ready for it.'];
+    else if(A.skill==='famous')res=['The Almost Famous','You could have been somebody. Tonight you get to prove it.'];
+    else if((A.skill==='first'||A.skill==='enthusiasm')&&has(A.genre,'rock'))res=['The Closet Rockstar','The talent is hiding, but the confidence is not.'];
+    else if(mood==='flirty'&&A.whom==='ex')res=['The Walking Red Flag','Delightful, dangerous, and absolutely going to sing it at them.'];
+    else if(mood==='flirty')res=['The Smooth Operator','Low lights, slow song, one very deliberate eyebrow.'];
+    else if(mood==='confident'||mood==='unbothered')res=['The Unbothered Icon','You walk up like you own the room, and honestly, you might.'];
+    else if(mood==='nostalgic')res=['The Nostalgia Goblin','You want the songs that make a whole bar say "oh my god, I love this one."'];
+    else if(mood==='happy')res=['The Sunshine Menace','Your good mood is contagious, and a little suspicious.'];
+    else if(mood==='rebellious')res=['The Back-Row Rebel','You are not here to follow the rules. You are here to find the loud ones.'];
+    else if(mood==='chaotic')res=['The Chaos Gremlin','No plan, no fear, no idea what the second verse says.'];
+    else res=['The Mystery Mic','Nobody knows what you are about to sing, including you.'];
+    return res;
+  }
+
+  function buildPool(){
+    var A=MM.ans, D=drunkLevel(A), tgt=targetEnergy(A);
+    MM.D=D; MM.tgt=tgt;
+    MM.pool=CAT.filter(function(s){return !hidden[keyOf(s)];}).map(function(s){return scoreSong(s,A,D,tgt);}).sort(function(a,b){return b.sc-a.sc;});
+  }
+  function pickFive(c){
+    var used={}, artists={}, out=[], tgt=MM.tgt;
+    function rest(){ return c.filter(function(x){return !used[keyOf(x.s)]&&!artists[x.s.a];}); }
+    function take(role,x){ if(!x)return; used[keyOf(x.s)]=1; artists[x.s.a]=1; out.push({role:role,s:x.s,sc:x.sc,why:x.why}); }
+    take('Your Best Match',c[0]);
+    var r=rest().slice(0,15).sort(function(a,b){ return (b.s.f*2+(b.s.u.indexOf('sing')>=0?2:0)+b.sc*0.1)-(a.s.f*2+(a.s.u.indexOf('sing')>=0?2:0)+a.sc*0.1); });
+    take('Crowd Pleaser',r[0]);
+    r=rest().slice(0,20).sort(function(a,b){ return tgt>=3.5?(b.s.e-a.s.e||b.sc-a.sc):(a.s.e-b.s.e||b.sc-a.sc); });
+    take(tgt>=3.5?'Energy Booster':'Mood Setter',r[0]);
+    r=rest().slice(0,25).sort(function(a,b){ return (a.s.f-b.s.f)||(b.sc-a.sc); });
+    take('Underrated Pick',r[0]);
+    var gBest=c[0]?c[0].s.g:'';
+    r=rest().slice(2,30).sort(function(a,b){ return ((b.s.d>=4?3:0)+(b.s.g!==gBest?3:0)+Math.random()*4+b.sc*0.1)-((a.s.d>=4?3:0)+(a.s.g!==gBest?3:0)+Math.random()*4+a.sc*0.1); });
+    take('Wildcard',r[0]);
+    while(out.length<5){ var n=rest()[0]; if(!n)break; take('Also Great',n); }
+    return out;
+  }
+  function freshPicks(){
+    var c=MM.pool.filter(function(x){return !MM.seen[keyOf(x.s)];});
+    if(c.length<12){ MM.seen={}; c=MM.pool.slice(); }
+    MM.picks=pickFive(c);
+    MM.picks.forEach(function(p){ MM.seen[keyOf(p.s)]=1; });
+  }
+
+  function mmRender(){ var m=document.getElementById('main'); if(m){ m.innerHTML=window.quizView(); window.scrollTo(0,0); } }
+  window.mmStart=function(mode){ MM.mode=mode; MM.list=mode==='quick'?QUICK:FULL; MM.idx=0; MM.ans={}; MM.seen={}; MM.stage='q'; mmRender(); };
+  window.mmBack=function(){ if(MM.idx>0){ MM.idx--; mmRender(); } else { MM.stage='intro'; mmRender(); } };
+  function mmAdvance(){ MM.idx++; if(MM.idx>=MM.list.length){ buildPool(); MM.persona=persona(MM.ans,MM.D); freshPicks(); MM.stage='res'; } mmRender(); }
+  window.mmNext=function(){ var id=MM.list[MM.idx]; if(Q[id].m&&!MM.ans[id])MM.ans[id]=['any']; mmAdvance(); };
+  window.mmPick=function(v){
+    var id=MM.list[MM.idx], q=Q[id];
+    if(q.m){
+      var arr=Array.isArray(MM.ans[id])?MM.ans[id].slice():[], ex=['drunk','any','none'];
+      if(ex.indexOf(v)>=0){ arr=arr.indexOf(v)>=0?[]:[v]; }
+      else { arr=arr.filter(function(x){return ex.indexOf(x)<0;}); arr=arr.indexOf(v)>=0?arr.filter(function(x){return x!==v;}):arr.concat(v); }
+      MM.ans[id]=arr; mmRender();
+    } else { MM.ans[id]=v; mmRender(); setTimeout(function(){ if(MM.stage==='q'&&MM.list[MM.idx]===id)mmAdvance(); },220); }
+  };
+  window.mmMore=function(){ buildPool(); freshPicks(); mmRender(); };
+  window.mmRetake=function(){ MM.stage='intro'; MM.ans={}; MM.seen={}; mmRender(); };
+  window.mmEdit=function(){ MM.idx=0; MM.stage='q'; mmRender(); };
+  window.mmSwap=function(i){
+    var cur=MM.picks[i]; if(!cur)return;
+    hidden[keyOf(cur.s)]=1; saveHidden();
+    var shown={}, artists={};
+    MM.picks.forEach(function(p,j){ shown[keyOf(p.s)]=1; if(j!==i)artists[p.s.a]=1; });
+    function ok(x){ return !hidden[keyOf(x.s)]&&!shown[keyOf(x.s)]; }
+    var nx=MM.pool.filter(function(x){return ok(x)&&!MM.seen[keyOf(x.s)]&&!artists[x.s.a];})[0]||MM.pool.filter(ok)[0];
+    if(nx){ MM.picks[i]={role:cur.role,s:nx.s,sc:nx.sc,why:nx.why}; MM.seen[keyOf(nx.s)]=1; } else MM.picks.splice(i,1);
+    mmRender();
+  };
+
+  function hdr(){ return '<div class="venue">Mic Mood Quiz</div><div class="date">Find your perfect karaoke song</div>'; }
+  window.quizView=function(){
+    var h='';
+    if(MM.stage==='intro'){
+      return '<button class="back" onclick="go(\'home\')">&larr; Back</button>'+hdr()
+        +'<div class="card"><div class="mm-q">Tell us how tonight is going.</div><div class="note">We will pick five songs you can actually sing. Every question ends with a drunk option, because we know.</div></div>'
+        +'<button class="choice primary" '+oc('mmStart','quick')+'><div class="c-t">Quick Pick <span>&rarr;</span></div><div class="c-s">7 questions. Fast, for when you are next up.</div></button>'
+        +'<button class="choice" '+oc('mmStart','full')+'><div class="c-t">Find My Perfect Song <span>&rarr;</span></div><div class="c-s">16 questions. The full mood profile.</div></button>';
+    }
+    if(MM.stage==='q'){
+      var id=MM.list[MM.idx], q=Q[id], n=MM.list.length, cur=MM.ans[id];
+      function sel(v){ return Array.isArray(cur)?cur.indexOf(v)>=0:cur===v; }
+      h+='<button class="back" onclick="mmBack()">&larr; Back</button>'+hdr();
+      h+='<div class="mm-prog"><i style="width:'+Math.round((MM.idx/n)*100)+'%"></i></div>';
+      h+='<div class="mm-count">Question '+(MM.idx+1)+' of '+n+'</div><div class="mm-q">'+esc(q.t)+'</div>'+(q.sub?'<div class="mm-sub">'+esc(q.sub)+'</div>':'');
+      h+='<div class="mm-opts">'+q.o.map(function(o){ return '<button class="mm-opt'+(sel(o[1])?' sel':'')+'" '+oc('mmPick',o[1])+'>'+esc(o[0])+'</button>'; }).join('')
+        +'<button class="mm-opt drunk'+(sel('drunk')?' sel':'')+'" '+oc('mmPick','drunk')+'>'+esc(q.d)+'</button></div>';
+      if(q.m)h+='<button class="btn" onclick="mmNext()">'+(MM.idx===n-1?'See My Songs':'Next')+'</button>';
+      return h;
+    }
+    var p=MM.persona||['The Mystery Mic',''];
+    h+='<div class="venue" style="font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem">Your Mic Personality</div>';
+    h+='<div class="mm-persona">'+esc(p[0])+'</div><div class="mm-blurb">'+esc(p[1])+(MM.D>=0.6&&p[0]!=='The Drunken Philosopher'&&p[0]!=='The Chaos Gremlin'?' Also, you are a little drunk.':'')+'</div>';
+    h+=MM.picks.map(function(x,i){
+      var why=x.why.length?x.why.join(' &middot; ').replace(/&(?!middot;)/g,'&amp;'):'A solid all-around pick for tonight';
+      return '<div class="card"><div class="k-head"><div class="k-name">'+(i+1)+'. '+esc(x.s.t)+'</div></div><div class="mm-role">'+esc(x.role)+'</div>'
+        +'<div class="k-theme" style="margin-bottom:.5rem">'+esc(x.s.a)+'</div><div class="note" style="margin-top:0">'+(x.why.length?x.why.map(esc).join(' &middot; '):why)+'</div>'
+        +'<button class="ev-v" style="margin-top:.7rem" onclick="mmSwap('+i+')">Don\'t suggest this again</button></div>';
+    }).join('');
+    h+='<div class="note" style="text-align:center">Give your pick to the host to get in the queue.</div>';
+    h+='<button class="btn" onclick="mmMore()">Find Me Five More</button><button class="btn" onclick="mmEdit()">Change My Answers</button><button class="btn" onclick="mmRetake()">Retake Quiz</button>';
+    return h;
+  };
+  window.quizButton=function(){
+    return '<button class="choice" onclick="go(\'quiz\')"><div class="c-t">Mic Mood Quiz <span>&rarr;</span></div><div class="c-s">Not sure what to sing? Tell us your mood and get five songs picked for you.</div></button>';
+  };
+  window.__mm={CAT:CAT,Q:Q,QUICK:QUICK,FULL:FULL,MM:MM,scoreSong:scoreSong,buildPool:buildPool,pickFive:pickFive};
+})();
+</script>
+
 </body>
 </html>
