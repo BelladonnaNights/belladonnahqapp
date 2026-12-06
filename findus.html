@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Us — Belladonna</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Josefin+Sans:wght@200;300;400;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{--bg:#000;--surface:#0d0d0d;--surface2:#141414;--border:rgba(201,169,110,0.2);--border2:rgba(201,169,110,0.4);--gold:#c9a96e;--text:#f0ece0;--text2:#b0a890;--text3:#8a8272;}
+  body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-weight:300;min-height:100vh;letter-spacing:0.04em;}
+  .page{max-width:520px;margin:0 auto;padding:2.4rem 1.3rem 3rem;}
+  .hub-brand{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:700;color:var(--gold);letter-spacing:0.18em;text-transform:uppercase;text-align:center;}
+  .hub-sub{font-size:0.68rem;letter-spacing:0.45em;text-transform:uppercase;color:var(--text3);margin-top:0.2rem;text-align:center;}
+  .hub-ornament{color:#3a3428;font-family:'Cormorant Garamond',serif;font-size:1.05rem;letter-spacing:0.4em;margin:0.7rem 0 1.5rem;text-align:center;}
+  .venue{font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--text);text-align:center;margin-bottom:0.2rem;}
+  .date{font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);text-align:center;margin-bottom:1.6rem;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.1rem 1rem;margin-bottom:1rem;}
+  .card.cancelled{opacity:.55}
+  .k-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.2rem}
+  .k-name{font-family:'Playfair Display',serif;font-size:1.25rem;color:var(--gold);letter-spacing:.06em}
+  .k-time{font-size:.78rem;color:var(--text2);letter-spacing:.1em;text-transform:uppercase}
+  .k-theme{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--text2);margin-bottom:.8rem}
+  .btn{display:block;text-decoration:none;text-align:center;background:transparent;color:var(--gold);border:1px solid var(--border2);border-radius:10px;padding:.85rem 1rem;margin-top:.6rem;font-family:'Josefin Sans',sans-serif;font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;font-weight:600;transition:background .2s}
+  .btn:hover,.btn:active{background:rgba(201,169,110,.12)}
+  .btn small{display:block;font-size:.62rem;letter-spacing:.14em;color:var(--text3);font-weight:300;margin-bottom:.2rem}
+  .note{font-size:.8rem;color:var(--text3);line-height:1.6;margin-top:.6rem}
+  .msg{text-align:center;color:var(--text2);line-height:1.7;font-size:.9rem;margin:2rem 0}
+  .up{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:.6rem 0;font-size:.85rem;color:var(--text2)}
+  .up b{color:var(--text);font-weight:400}
+  .foot{margin-top:2rem;text-align:center;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3)}
+  .choice{display:block;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:1.2rem 1.2rem;margin-bottom:1rem;color:var(--text);font-family:inherit;letter-spacing:inherit;text-decoration:none}
+  .choice:active,.choice:hover{background:rgba(201,169,110,.10)}
+  .choice .c-t{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold);letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center}
+  .choice .c-s{font-size:.8rem;color:var(--text2);margin-top:.35rem;line-height:1.5}
+  .choice.primary{border-color:var(--gold);background:rgba(201,169,110,.08)}
+  .back{background:none;border:none;color:var(--text3);font-family:inherit;letter-spacing:.14em;text-transform:uppercase;font-size:.68rem;cursor:pointer;margin-bottom:1rem;padding:.2rem 0}
+  .day{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:.8rem}
+  .day-h{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);margin-bottom:.4rem}
+  .ev{padding:.45rem 0;border-top:1px solid var(--border)}.day-h+.ev{border-top:none}
+  .ev-n{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.05rem}.ev-n span{font-family:'Josefin Sans',sans-serif;font-size:.72rem;color:var(--text2);letter-spacing:.1em;margin-left:.4rem}
+  .ev-d{font-size:.82rem;color:var(--text2);line-height:1.55;margin-top:.1rem}
+  .srch{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:.8rem 1rem;color:var(--text);font-family:inherit;font-size:.9rem;letter-spacing:.04em;margin-bottom:.9rem;outline:none}
+  .srch:focus{border-color:var(--gold)}
+  .vrow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;margin-bottom:.55rem;color:var(--text);font-family:'Playfair Display',serif;font-size:1.05rem;letter-spacing:.04em}
+  .vrow:active,.vrow:hover{background:rgba(201,169,110,.10)}
+  .vrow.cur{border-color:var(--gold);color:var(--gold)}
+  .vrow span{font-family:'Josefin Sans',sans-serif;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
+  .pills{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem}
+  .pill{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:99px;padding:.35rem .8rem;font-family:inherit;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .pill.on{background:rgba(201,169,110,.16);color:var(--gold);border-color:var(--gold)}
+  .ev-v{display:inline-block;margin-top:.2rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);cursor:pointer;border-bottom:1px dotted var(--text3);background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;padding:0}
+  .follow{display:flex;align-items:center;justify-content:center;gap:.7rem;margin:-.9rem 0 1.4rem;opacity:.8}
+  .follow span{font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;color:var(--text3)}
+  .follow a{display:inline-flex;color:var(--text3);transition:color .2s}
+  .follow a:hover,.follow a:active{color:var(--gold)}
+  .follow svg{width:17px;height:17px;fill:currentColor}
+  .more{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--border)}
+  .more-h{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);text-align:center;margin-bottom:.7rem}
+  .mm-prog{height:3px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:0 0 1rem}
+  .mm-prog i{display:block;height:100%;background:var(--gold);transition:width .25s}
+  .mm-count{font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem}
+  .mm-q{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--text);line-height:1.25;margin-bottom:.3rem}
+  .mm-sub{font-size:.75rem;color:var(--text3);margin-bottom:.4rem}
+  .mm-opts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+  .mm-opt{font-family:'Josefin Sans',sans-serif;letter-spacing:.06em;font-size:.82rem;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.8rem .6rem;cursor:pointer;text-align:center;line-height:1.3}
+  .mm-opt:hover{border-color:var(--border2);color:var(--text)}
+  .mm-opt.sel{background:rgba(201,169,110,.2);border-color:var(--gold);color:var(--gold)}
+  .mm-opt.drunk{grid-column:1/-1;border-style:dashed;border-color:rgba(176,80,90,.6);color:#c0707a}
+  .mm-opt.drunk.sel{background:rgba(176,80,90,.16);border-color:#b0505a}
+  .mm-persona{font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--gold);text-align:center;line-height:1.15}
+  .mm-blurb{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text2);margin:.5rem 0 1.4rem;line-height:1.4}
+  .mm-role{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text3);margin:.1rem 0 .3rem}
+  .back{text-decoration:none;display:inline-block}
+
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin:.2rem 0 1.2rem}
+  .cal-nav button{background:none;border:none;color:var(--text);font-size:1.6rem;cursor:pointer;padding:.2rem .9rem;font-family:inherit}
+  .cal-title{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--text);letter-spacing:.04em}
+  .cal-filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+  .cal-filters select{flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:.6rem .8rem;color:var(--text);font-family:inherit;font-size:.8rem}
+  .cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cal-wd div{text-align:center;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);padding:.3rem 0 .6rem}
+  .cal-day{position:relative;background:none;border:none;color:var(--text2);font-family:'Josefin Sans',sans-serif;font-size:1rem;height:3.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .cal-day span{display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.3rem;border-radius:50%}
+  .cal-day.out{color:#3a3a3a}
+  .cal-day.has::after{content:'';position:absolute;bottom:.15rem;left:22%;right:22%;height:3px;background:var(--gold);border-radius:2px}
+  .cal-day.today span{border:1px solid var(--gold);color:var(--gold)}
+  .cal-day.sel span{background:#4a4a4a;color:#fff}
+  .cal-day.today.sel span{background:var(--gold);color:#000}
+  .sel-head{margin:1.4rem 0 .7rem;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);text-align:center}
+  .gig{display:block;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem 1rem;margin-bottom:.55rem;color:var(--text);font-family:inherit;letter-spacing:inherit}
+  .gig:hover,.gig:active{background:rgba(201,169,110,.1)}
+  .gig b{display:block;font-family:'Playfair Display',serif;font-weight:400;font-size:1.05rem;color:var(--gold)}
+  .gig i{display:block;font-style:normal;font-size:.78rem;color:var(--text2);margin-top:.15rem}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:1.2rem;z-index:50}
+  .modal-bg.on{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;max-width:420px;width:100%;padding:1.4rem 1.3rem;max-height:90vh;overflow:auto}
+  .modal h2{font-family:'Playfair Display',serif;font-weight:400;font-size:1.5rem;color:var(--gold);margin-bottom:.2rem}
+  .modal .big{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--text2);margin-bottom:.8rem}
+  .m-row{border-top:1px solid var(--border);padding:.65rem 0}
+  .m-row small{display:block;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-bottom:.15rem}
+  .m-row div{font-size:.92rem;color:var(--text);line-height:1.5}
+  .m-row a{color:var(--gold)}
+  .modal .btn{margin-top:.8rem}
+
+  .srch{margin-bottom:.7rem}
+  .vc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem 1.1rem;margin-bottom:.8rem}
+  .vc h3{font-family:'Playfair Display',serif;font-weight:400;font-size:1.25rem;color:var(--gold)}
+  .vc .adr{font-size:.85rem;color:var(--text2);margin-top:.2rem;line-height:1.5}
+  .vc .nts{font-size:.75rem;color:var(--text3);margin-top:.5rem;line-height:1.6}
+  .vc .nxt{font-size:.75rem;color:var(--text2);margin-top:.4rem}
+  .vc .row{display:flex;gap:.5rem;margin-top:.7rem}
+  .vc .row .btn{flex:1;margin-top:0;padding:.7rem .5rem;font-size:.7rem}
+  .cnt{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);text-align:center;margin:.2rem 0 .9rem}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hub-brand">Belladonna</div>
+  <div class="hub-sub">Entertainment</div>
+  <div class="hub-ornament">&#10022; &#10022; &#10022;</div>
+  <a class="back" href="https://www.belladonnanights.com">&larr; Back to website</a>
+  <div class="venue">Find Us</div>
+  <div class="date">Where Belladonna plays</div>
+  <input class="srch" id="q" type="search" autocomplete="off" oninput="paint()" aria-label="Search venues">
+  <div id="cityRow"></div>
+  <div id="main"><div class="msg">Loading venues&hellip;</div></div>
+  <div class="foot">belladonnanights.com</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+  firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+  var db = firebase.firestore(), HERE = 'here.html?v=', V = [], CITY = '';
+  var DAYN = ['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  function esc(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
+  function pad(n){ return (n<10?'0':'')+n; }
+  function slugOf(n){ return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+  function kindName(k){ return k==='Bingo' ? 'Music Bingo' : (k||'Event'); }
+  function fmtTime(t){ t=String(t||'').trim(); if(!t) return ''; var m=t.match(/^(\d{1,2}):(\d{2})$/); if(!m) return t; var h=+m[1], ap=h>=12?'PM':'AM'; h=h%12; if(!h) h=12; return h+':'+m[2]+' '+ap; }
+  var n0 = new Date(), TODAY = n0.getFullYear()+'-'+pad(n0.getMonth()+1)+'-'+pad(n0.getDate());
+  function dparts(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+  function load(){
+    db.collection('public_calendar').get().then(function(sn){
+      var map = {};
+      sn.forEach(function(d){ ((d.data()||{}).items||[]).forEach(function(x){
+        if(!x || !x.venue) return;
+        var v = map[x.venue] = map[x.venue] || {name:x.venue, address:'', city:'', kinds:{}, next:null};
+        if(x.address) v.address = x.address; if(x.city) v.city = x.city;
+        var wd = dparts(x.date).getDay(), kn = kindName(x.kind);
+        (v.kinds[kn] = v.kinds[kn] || {}); v.kinds[kn][wd] = 1;
+        if(x.date >= TODAY && (!v.next || x.date+(x.time||'') < v.next.date+(v.next.time||''))) v.next = x;
+      }); });
+      V = Object.keys(map).map(function(k){ return map[k]; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
+      var cities = {}; V.forEach(function(v){ if(v.city) cities[v.city] = 1; });
+      cities = Object.keys(cities).sort();
+      if(cities.length > 1) document.getElementById('cityRow').innerHTML = '<div class="cal-filters" style="margin-bottom:.9rem"><select onchange="CITY=this.value;paint()" aria-label="City"><option value="">All cities</option>'+cities.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join('')+'</select></div>';
+      paint();
+    }).catch(function(){ document.getElementById('main').innerHTML = '<div class="msg">Couldn\'t load venues.<br>Check your connection and try again.</div>'; });
+  }
+  function dir(v){
+    var q = encodeURIComponent([v.name, v.address, v.city].filter(Boolean).join(', '));
+    return IOS ? 'https://maps.apple.com/?daddr='+q : 'https://www.google.com/maps/dir/?api=1&destination='+q;
+  }
+  function paint(){
+    var q = (document.getElementById('q').value||'').toLowerCase().trim();
+    var list = V.filter(function(v){ return (!CITY || v.city===CITY) && (!q || (v.name+' '+v.address+' '+v.city).toLowerCase().indexOf(q)>=0); });
+    var box = document.getElementById('main');
+    if(!list.length){ box.innerHTML = '<div class="msg">No venues match.</div>'; return; }
+    box.innerHTML = '<div class="cnt">'+list.length+' venue'+(list.length===1?'':'s')+'</div>' + list.map(function(v){
+      var nights = Object.keys(v.kinds).sort().map(function(k){ var d = Object.keys(v.kinds[k]).map(Number).sort(); return esc(k)+' &middot; '+d.map(function(i){return DAYN[i];}).join(', '); }).join('<br>');
+      var nx = v.next ? '<div class="nxt">Next up: '+esc(kindName(v.next.kind))+' &middot; '+esc(dparts(v.next.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(v.next.time?' &middot; '+esc(fmtTime(v.next.time)):'')+'</div>' : '';
+      var adr = [v.address, v.city].filter(Boolean).join(', ');
+      return '<div class="vc"><h3>'+esc(v.name)+'</h3>'+(adr?'<div class="adr">'+esc(adr)+'</div>':'')+'<div class="nts">'+nights+'</div>'+nx
+        +'<div class="row"><a class="btn" href="'+dir(v)+'" target="_blank" rel="noopener">Directions</a><a class="btn" href="'+HERE+encodeURIComponent(slugOf(v.name))+'">What\'s On</a></div></div>';
+    }).join('');
+  }
+  load();
+</script>
+</body>
+</html>
