@@ -161,14 +161,7 @@
     </div>
   </div>
   <div class="card" id="payTipsCard">
-    <div class="card-title">Pay & Tips</div>
-    <div class="field">
-      <label class="field-label">Did You Get Your Pay?</label>
-      <div class="yn-toggle">
-        <button class="yn-btn" id="paidYes" onclick="setYN('paid','Yes')">Yes</button>
-        <button class="yn-btn" id="paidNo" onclick="setYN('paid','No')">No</button>
-      </div>
-    </div>
+    <div class="card-title">Tips</div>
     <div class="field">
       <label class="field-label">Did You Get Tipped Well?</label>
       <select class="field-select" id="tipScale">
@@ -256,7 +249,7 @@ function renderVenueChips(){
   filterVenues();
 }
 
-let selectedVenue='',selectedCrowd='',starRating=0,venueBusy='',gotPaid='',currentStatus='Active',selectedPhotoFiles=[],gigCanceled=false;
+let selectedVenue='',selectedCrowd='',starRating=0,venueBusy='',currentStatus='Active',selectedPhotoFiles=[],gigCanceled=false;
 function localDateStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 document.getElementById('date').value=localDateStr();
 function setNow(){const n=new Date();document.getElementById('checkoutTime').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
@@ -274,7 +267,7 @@ function filterVenues(){
 }
 function selectCrowd(el){document.querySelectorAll('.crowd-chip').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');selectedCrowd=el.textContent.trim();}
 function setStar(n){starRating=n;document.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('lit',i<n));}
-function setYN(field,val){if(field==='busy'){venueBusy=val;document.getElementById('busyYes').className='yn-btn'+(val==='Yes'?' yes-sel':'');document.getElementById('busyNo').className='yn-btn'+(val==='No'?' no-sel':'');}else{gotPaid=val;document.getElementById('paidYes').className='yn-btn'+(val==='Yes'?' yes-sel':'');document.getElementById('paidNo').className='yn-btn'+(val==='No'?' no-sel':'');}}
+function setYN(field,val){venueBusy=val;document.getElementById('busyYes').className='yn-btn'+(val==='Yes'?' yes-sel':'');document.getElementById('busyNo').className='yn-btn'+(val==='No'?' no-sel':'');}
 function setStatus(s){currentStatus=s;document.getElementById('statusActive').className='status-btn'+(s==='Active'?' active-sel':'');document.getElementById('statusInactive').className='status-btn'+(s==='Inactive'?' inactive-sel':'');}
 function setCanceled(val){
   gigCanceled=val;
@@ -400,7 +393,6 @@ async function submitForm(){
       singers:gigCanceled?'N/A':(document.getElementById('singers').value||'0'),
       energyLevel:gigCanceled?'N/A':(starRating+' / 5'),
       venueBusy:gigCanceled?'N/A':(venueBusy||'Not answered'),
-      gotPaid:gigCanceled?'Not answered':(gotPaid||'Not answered'),
       tipScale:gigCanceled?'N/A':(document.getElementById('tipScale').value||'Not specified'),
       issues:document.getElementById('issues').value.trim(),
       checkoutNotes:document.getElementById('notes').value.trim(),
