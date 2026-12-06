@@ -525,7 +525,9 @@ input[type=time]:focus{border-color:var(--gold);}
     <section class="step" id="st4">
       <button class="step-h" type="button" aria-controls="sb4"><span class="sn">4</span><span class="stl">Location &amp; travel</span><span class="sd" id="sd4"></span><i class="chev"></i></button>
       <div class="step-b" id="sb4">
-        <label class="flabel" for="addr" style="margin-top:1rem">Event address</label>
+        <label class="flabel" for="venueName" style="margin-top:1rem">Venue name</label>
+        <input type="text" id="venueName" autocomplete="off" style="margin-bottom:.8rem">
+        <label class="flabel" for="addr">Venue address</label>
         <div class="addr-row">
           <input type="text" id="addr" autocomplete="street-address">
           <button class="btn" id="chkTravel" type="button">Check travel</button>
@@ -540,6 +542,7 @@ input[type=time]:focus{border-color:var(--gold);}
       <div class="step-b" id="sb5">
         <p class="tl-intro">Map out how your entertainment fits together. This is optional and just helps us plan your night. Drag a bar to move it.</p>
         <div class="tl-top">
+          <div><label class="flabel" for="setupTime">Setup time</label><input type="time" id="setupTime"></div>
           <div><label class="flabel" for="tlStart">Event starts</label><input type="time" id="tlStart" value="17:00"></div>
           <div><label class="flabel" for="tlEnd">Event ends</label><input type="time" id="tlEnd" value="22:00"></div>
           <div class="tl-hrs" id="tlHrs"></div>
@@ -570,6 +573,10 @@ input[type=time]:focus{border-color:var(--gold);}
               <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
               <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
               <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
+              <div><label class="flabel" for="rqBillName">Billing contact name</label><input type="text" id="rqBillName" autocomplete="off"></div>
+              <div><label class="flabel" for="rqBillPhone">Billing phone</label><input type="text" id="rqBillPhone" autocomplete="off" inputmode="tel"></div>
+              <div><label class="flabel" for="rqBillEmail">Billing email</label><input type="text" id="rqBillEmail" autocomplete="off" inputmode="email"></div>
+              <div><label class="flabel" for="rqHeard">How did you hear about us?</label><input type="text" id="rqHeard" autocomplete="off"></div>
               <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
             </div>
             <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -1535,8 +1542,10 @@ async function sendRequest() {
     await addDoc(collection(db, 'eventRequests'), {
       name: g('rqName'), org: g('rqOrg'), phone: g('rqPhone'), email: g('rqEmail'),
       eventType: eventType === 'wedding' ? 'Wedding' : 'Private event',
-      eventDate: eventDate || '', dateFlexible: false, startTime: '', guests: guests ? String(guests) : '',
+      eventDate: eventDate || '', dateFlexible: false, setupTime: g('setupTime'), startTime: g('tlStart'), endTime: g('tlEnd'), guests: guests ? String(guests) : '',
       location: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
+      venueName: g('venueName'), venueAddress: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
+      billingName: g('rqBillName'), billingPhone: g('rqBillPhone'), billingEmail: g('rqBillEmail'), heardAbout: g('rqHeard'),
       services: c.lines.map(l => l.name),
       budget: 'Calculator estimate ' + money(c.total) + (c.travelCustom ? ' (before custom travel quote)' : ''),
       notes: g('rqNotes'), quote: buildQuote(),
