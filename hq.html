@@ -935,6 +935,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('schedule',this)">Schedule</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
     <button class="tab" onclick="showTab('inventory',this);loadInventory()">Inventory</button>
+    <button class="tab" onclick="showTab('evfeedback',this);evRenderAll()">Feedback<span id="evFbTabBadge" title="New guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('feedback',this);loadTriviaFeedback()">Trivia Feedback<span id="fbTabBadge" title="Questions with host notes waiting for review" style="display:none;margin-left:0.45rem;min-width:1.1rem;padding:0.05rem 0.4rem;border-radius:999px;background:var(--gold);color:#0a0a0a;font-size:0.6rem;font-weight:700;letter-spacing:0;vertical-align:middle;"></span></button>
     <button class="tab" onclick="showTab('screens',this)">Screens</button>
     <button class="tab" onclick="showTab('accounts',this)">Accounts</button>
@@ -1474,19 +1475,25 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     </div>
   </div>
   <div class="subtabs">
-    <button class="subtab active" id="evSub_inbox" onclick="showSub('events','inbox',this)"><span id="evSubInbox">Inbox</span></button>
+    <button class="subtab active" id="evSub_booked" onclick="showSub('events','booked',this)"><span id="evSubBooked">Booked</span></button>
+    <button class="subtab" id="evSub_inbox" onclick="showSub('events','inbox',this)"><span id="evSubInbox">Inbox</span></button>
+    <button class="subtab" id="evSub_leads" onclick="showSub('events','leads',this)"><span id="evSubLeads">Leads</span></button>
     <button class="subtab" id="evSub_prospects" onclick="showSub('events','prospects',this)"><span id="evSubProspects">Prospects</span></button>
-    <button class="subtab" id="evSub_leads" onclick="showSub('events','leads',this)"><span id="evSubLeads">Event Leads</span></button>
-    <button class="subtab" id="evSub_booked" onclick="showSub('events','booked',this)"><span id="evSubBooked">Booked</span></button>
     <button class="subtab" id="evSub_past" onclick="showSub('events','past',this)">Past &amp; Lost</button>
-    <button class="subtab" id="evSub_feedback" onclick="showSub('events','feedback',this)"><span id="evSubFeedback">Guest Feedback</span></button>
   </div>
-  <div class="subpanel active" id="sub-events-inbox"><div id="evInbox"></div></div>
+  <div class="subpanel" id="sub-events-inbox"><div id="evInbox"></div></div>
   <div class="subpanel" id="sub-events-prospects"><div id="ev_prospects"></div></div>
   <div class="subpanel" id="sub-events-leads"><div id="ev_leads"></div></div>
-  <div class="subpanel" id="sub-events-booked"><div id="ev_booked"></div></div>
+  <div class="subpanel active" id="sub-events-booked"><div id="ev_booked"></div></div>
   <div class="subpanel" id="sub-events-past"><div id="ev_past"></div></div>
-  <div class="subpanel" id="sub-events-feedback"><div id="evFeedback"></div></div>
+</div>
+
+<div class="panel" id="panel-evfeedback">
+  <div class="section-header">
+    <div class="section-title">Feedback</div>
+    <a class="btn-sm" href="https://belladonnanights.github.io/belladonnatrivia/feedback.html" target="_blank" rel="noopener" style="text-decoration:none;">Feedback form ↗</a>
+  </div>
+  <div id="evFeedback"></div>
 </div>
 
 <div class="modal-bg vmx" id="evModal">
@@ -1500,14 +1507,22 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       <div class="form-group"><label class="form-label">Email</label><input type="text" class="form-input" id="evmEmail"></div>
       <div class="form-group"><label class="form-label">Type of event</label><input type="text" class="form-input" id="evmType"></div>
       <div class="form-group"><label class="form-label">Event date</label><input type="date" class="form-input" id="evmDate"></div>
+      <div class="form-group"><label class="form-label">Setup / load-in time</label><input type="time" class="form-input" id="evmSetup"></div>
       <div class="form-group"><label class="form-label">Start time</label><input type="time" class="form-input" id="evmTime"></div>
+      <div class="form-group"><label class="form-label">End time</label><input type="time" class="form-input" id="evmEnd"></div>
       <div class="form-group"><label class="form-label">Guests</label><input type="text" class="form-input" id="evmGuests"></div>
-      <div class="form-group"><label class="form-label">Where</label><input type="text" class="form-input" id="evmWhere"></div>
+      <div class="form-group"><label class="form-label">Venue name</label><input type="text" class="form-input" id="evmVenue"></div>
+      <div class="form-group"><label class="form-label">Venue address</label><input type="text" class="form-input" id="evmWhere"></div>
+      <div class="form-group"><label class="form-label">Billing contact name</label><input type="text" class="form-input" id="evmBillName"></div>
+      <div class="form-group"><label class="form-label">Billing phone</label><input type="text" class="form-input" id="evmBillPhone"></div>
+      <div class="form-group"><label class="form-label">Billing email</label><input type="text" class="form-input" id="evmBillEmail"></div>
+      <div class="form-group"><label class="form-label">How they heard about us</label><input type="text" class="form-input" id="evmHeard"></div>
       <div class="form-group"><label class="form-label">What they want <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(separate with commas)</span></label><input type="text" class="form-input" id="evmServices"></div>
       <div class="form-group"><label class="form-label">Budget / quote</label><input type="text" class="form-input" id="evmBudget"></div>
       <div class="form-group"><label class="form-label">Next follow-up</label><input type="date" class="form-input" id="evmFollow"></div>
       <div class="form-group"><label class="form-label">Came from</label><input type="text" class="form-input" id="evmSource"></div>
     </div>
+    <div class="form-group"><label class="form-label">Schedule <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(one per line: Activity | start – end)</span></label><textarea class="form-input" id="evmSchedule" style="min-height:90px;"></textarea></div>
     <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" id="evmNotes" style="min-height:90px;"></textarea></div>
     </div>
     <div style="display:flex;gap:0.5rem;justify-content:flex-end;padding:0 1.25rem 1.25rem;">
@@ -1520,6 +1535,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 <div class="panel" id="panel-leadnote">
   <div class="section-header"><div class="section-title">Leadnote</div></div>
   <div style="font-size:.7rem;color:var(--text3);margin:-.4rem 0 .9rem">Everyone who reached out to us: notes hosts type on the Host Hub, and website forms, each under the form they filled out.</div>
+  <div id="newLeadBox"></div>
   <div id="leadnoteBox"></div>
   <div id="webReqBox"></div>
 </div>
@@ -2569,7 +2585,7 @@ function showTab(id,el){
   if(id==='screens')scrOpen();
   if(id==='campaigns'&&window.campOpen)window.campOpen();
   if(id==='feedback')loadTriviaFeedback();
-  if(id==='leadnote'){try{wlListen();lnListen();renderWebLeads();renderLeadnotes();}catch(e){}}
+  if(id==='leadnote'){try{wlListen();lnListen();renderWebLeads();renderLeadnotes();evListen();evRenderNewLeads();}catch(e){}}
 }
 
 // ── PROMPT LIBRARY ── sections > optional subsections > prompts. Everything collapsed by default; saved to the cloud.
@@ -4650,8 +4666,8 @@ function renderGigCalendar(){
   scroll.innerHTML=html;
 }
 /* ── EVENTS tab: private parties, corporate and special events. Form fill-outs land in Inbox (eventRequests); Prospects / Leads / Booked / Past are one pipeline (eventPipeline, one list at a time, changing the stage moves it); guest feedback lands in guestFeedback. ── */
-const EV_STG=[['prospect','Prospect'],['lead','Lead'],['quoted','Quote sent'],['booked','Booked'],['done','Done'],['lost','Lost']];
-const EV_LISTS={prospects:['prospect'],leads:['lead','quoted'],booked:['booked'],past:['done','lost']};
+const EV_STG=[['prospect','Prospect'],['lead','Lead'],['quoted','Quote sent'],['agreement','Agreement sent'],['booked','Booked'],['done','Done'],['lost','Lost']];
+const EV_LISTS={prospects:['prospect'],leads:['lead','quoted','agreement'],booked:['booked'],past:['done','lost']};
 let evReq=[],evPipe=[],evFb=[],_evSent={},_evOpen={},_evUnsub=[],evErr={},evFbAll=false,evModalId=null,evModalStage='lead';
 const evTs=x=>{try{return x&&x.toMillis?x.toMillis():0;}catch(e){return 0;}};
 const evWhen=x=>{const m=evTs(x.createdAt);return m?new Date(m).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';};
@@ -4660,55 +4676,87 @@ function evDay(d){try{return d?new Date(d+'T12:00:00').toLocaleDateString('en-US
 function evListen(){
   if(!db||_evUnsub.length)return;
   const sub=(name,set)=>{try{_evUnsub.push(db.collection(name).onSnapshot(sn=>{evErr[name]='';set(sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>evTs(b.createdAt)-evTs(a.createdAt)));evRenderAll();try{render();}catch(e){}},e=>{set([]);evErr[name]=(e&&e.message)||String(e);evRenderAll();}));}catch(e){}};
-  sub('eventRequests',v=>{evReq=v;});sub('eventPipeline',v=>{evPipe=v;});sub('guestFeedback',v=>{evFb=v;});
+  sub('eventRequests',v=>{evReq=v;setTimeout(evAutoLeads,0);});sub('eventPipeline',v=>{evPipe=v;});sub('guestFeedback',v=>{evFb=v;});
 }
 function evNew(){return evReq.filter(r=>(r.status||'new')==='new');}
 function evFbNew(){return evFb.filter(r=>(r.status||'new')==='new');}
 function evErrBox(name){return evErr[name]?'<div class="empty-state" style="font-size:.75rem">Could not load: '+esc(evErr[name])+'. The security rules need a block for '+esc(name)+'.</div>':'';}
+function evNewLeads(){return evPipe.filter(p=>p.viewed===false);}
 function evRenderAll(){
   if(!document.getElementById('panel-events'))return;
-  const nn=evNew().length,fn=evFbNew().length;
-  const bd=document.getElementById('evTabBadge');if(bd){bd.textContent=(nn+fn)||'';bd.style.display=(nn+fn)?'':'none';}
+  const nn=evNew().length,fn=evFbNew().length,nl=evNewLeads().length;
+  const bd=document.getElementById('evTabBadge');if(bd){bd.textContent=(nn+nl)||'';bd.style.display=(nn+nl)?'':'none';}
+  const fb=document.getElementById('evFbTabBadge');if(fb){fb.textContent=fn||'';fb.style.display=fn?'':'none';}
   const set=(id,t)=>{const el=document.getElementById(id);if(el)el.innerHTML=t;};
   set('evSubInbox','Inbox'+(nn?' <span class="sg-tag gold">'+nn+' new</span>':''));
   set('evSubProspects','Prospects <span class="pl-n">'+evPipe.filter(p=>p.stage==='prospect').length+'</span>');
-  set('evSubLeads','Event Leads <span class="pl-n">'+evPipe.filter(p=>EV_LISTS.leads.includes(p.stage||'lead')).length+'</span>');
+  set('evSubLeads','Leads <span class="pl-n">'+evPipe.filter(p=>EV_LISTS.leads.includes(p.stage||'lead')).length+'</span>'+(nl?' <span class="sg-tag gold">'+nl+' new</span>':''));
   set('evSubBooked','Booked <span class="pl-n">'+evPipe.filter(p=>p.stage==='booked').length+'</span>');
-  set('evSubFeedback','Guest Feedback'+(fn?' <span class="sg-tag gold">'+fn+' new</span>':''));
   set('evInbox',evInboxHtml());
   ['prospects','leads','booked','past'].forEach(k=>set('ev_'+k,evPipeHtml(k)));
   set('evFeedback',evFbHtml());
-  document.querySelectorAll('#panel-events details[data-ev]').forEach(d=>d.addEventListener('toggle',()=>{_evOpen[d.dataset.ev]=d.open;}));
+  try{evRenderNewLeads();lnBadge();}catch(e){}
+  document.querySelectorAll('#panel-events details[data-ev],#panel-evfeedback details[data-ev]').forEach(d=>d.addEventListener('toggle',()=>{_evOpen[d.dataset.ev]=d.open;}));
 }
 function evLine(l,v){return v?'<div><b>'+esc(l)+':</b> '+esc(v)+'</div>':'';}
 function evActs(o){const t=evTel(o.phone);return (t?'<a class="btn-sm btn-gold" style="text-decoration:none" href="tel:'+escAttr(t)+'">Call</a><a class="btn-sm btn-gold" style="text-decoration:none" href="sms:'+escAttr(t)+'">Text</a>':'')+(o.email?'<a class="btn-sm" style="text-decoration:none" href="mailto:'+escAttr(o.email)+'">Email</a>':'');}
 function evInboxHtml(){
-  let h='<div style="font-size:.7rem;color:var(--text3);margin-bottom:.7rem">Everyone who fills out the Book Us For Your Event form or sends a quote from the Event Calculator lands here, newest first. Add to Leads moves the request over with everything on it.</div>'+evErrBox('eventRequests');
+  let h='<div style="font-size:.7rem;color:var(--text3);margin-bottom:.7rem">Everyone who fills out the Book Us For Your Event form or sends a quote from the Event Calculator lands here, newest first. Calculator quotes are filed under Leads by themselves; other requests wait here until you press Add to Leads.</div>'+evErrBox('eventRequests');
   if(!evReq.length)return h+'<div class="empty-state">No event requests yet.</div>';
   evReq.forEach(r=>{
     const isNew=(r.status||'new')==='new',sv=Array.isArray(r.services)?r.services.join(', '):(r.services||'');
     h+='<details class="pl-d pl-sub" data-ev="'+escAttr(r.id)+'" '+(_evOpen[r.id]||isNew&&evReq.length<4?'open':'')+'><summary><b>'+esc(r.name||'(no name)')+'</b>'+(r.org?' · '+esc(r.org):'')+' <span style="color:var(--text3);font-size:.72rem">'+esc(r.eventType||'')+(r.eventDate?' · '+esc(evDay(r.eventDate)):'')+' · sent '+esc(evWhen(r))+'</span> '+(isNew?'<span class="sg-tag gold">new</span>':'<span class="sg-tag">seen</span>')+'</summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+
-      evLine('Phone',r.phone)+evLine('Email',r.email)+evLine('Event',r.eventType)+evLine('Date',evDay(r.eventDate)+(r.dateFlexible?' (flexible)':''))+evLine('Start time',r.startTime)+evLine('Guests',r.guests)+evLine('Where',r.location)+evLine('Wants',sv)+evLine('Budget',r.budget)+(r.notes?'<div style="white-space:pre-wrap"><b>Their note:</b> '+esc(r.notes)+'</div>':'')+evQuoteHtml('eventRequests',r)+
+      evLine('Phone',r.phone)+evLine('Email',r.email)+evLine('Event',r.eventType)+evLine('Date',evDay(r.eventDate)+(r.dateFlexible?' (flexible)':''))+evLine('Setup time',r.setupTime)+evLine('Start time',r.startTime)+evLine('End time',r.endTime)+evLine('Guests',r.guests)+evLine('Venue',r.venueName)+evLine('Venue address',r.venueAddress||r.location)+evLine('Billing contact',[r.billingName,r.billingPhone,r.billingEmail].filter(Boolean).join(', '))+evLine('How they heard about us',r.heardAbout)+evLine('Wants',sv)+evLine('Budget',r.budget)+(r.notes?'<div style="white-space:pre-wrap"><b>Their note:</b> '+esc(r.notes)+'</div>':'')+evQuoteHtml('eventRequests',r)+
       '<div style="color:var(--text3)">Came from: '+esc(r.source||'the event form')+(r.sourceDetail?' ('+esc(r.sourceDetail)+')':'')+'</div>'+
       '<div class="pl-acts" style="margin-top:.5rem">'+evActs(r)+'<button class="btn-sm btn-gold" onclick="evMoveReq(\''+r.id+'\',this)">'+esc(_evSent[r.id]||'Add to Leads')+'</button>'+(isNew?'<button class="btn-sm" onclick="evReqSeen(\''+r.id+'\')">Mark seen</button>':'')+'<button class="btn-sm" onclick="evReqDel(\''+r.id+'\')">Delete</button></div></div></details>';
   });
   return h;
 }
-function evPipeHtml(k){
-  const list=evPipe.filter(p=>EV_LISTS[k].includes(p.stage||'lead'));
-  const add={prospects:['+ Add Prospect','prospect'],leads:['+ Add Event Lead','lead'],booked:['+ Add Booked Event','booked'],past:null}[k];
-  const info={prospects:'People and groups we should contact but haven\'t yet.',leads:'Event inquiries we are talking to. Quote sent stays in this list.',booked:'Events that are locked in.',past:'Finished and lost events.'}[k];
-  let h='<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><span style="font-size:.7rem;color:var(--text3);flex:1;min-width:200px">'+info+' Change the stage on a card to move it to the right list. Nothing is ever on two lists.</span>'+(add?'<button class="btn-sm btn-gold" onclick="openEvModal(null,\''+add[1]+'\')">'+add[0]+'</button>':'')+'</div>'+evErrBox('eventPipeline');
-  if(!list.length)return h+'<div class="empty-state">Nothing here yet.</div>';
-  if(k==='booked')list.sort((a,b)=>String(a.eventDate||'9999').localeCompare(String(b.eventDate||'9999')));
-  list.forEach(p=>{
-    const sv=Array.isArray(p.services)?p.services.join(', '):(p.services||''),st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1];
-    const due=p.nextFollowUp&&p.nextFollowUp<=new Date().toISOString().slice(0,10);
-    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.eventDate?' · '+esc(evDay(p.eventDate)):'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(due?' <span class="sg-tag gold">follow up</span>':'')+'</summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+
-      evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Start time',p.startTime)+evLine('Guests',p.guests)+evLine('Where',p.location)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p)+
-      '<div class="pl-acts" style="margin-top:.5rem">'+evActs(p)+'<select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select><button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button><button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button></div></div></details>';
+const _evFilt={};
+const evTodayIso=()=>new Date().toISOString().slice(0,10);
+function evSortList(list,k){
+  const t=evTodayIso(),has=list.filter(p=>p.eventDate),no=list.filter(p=>!p.eventDate);
+  if(k==='past'){has.sort((a,b)=>b.eventDate.localeCompare(a.eventDate));return has.concat(no);}
+  const up=has.filter(p=>p.eventDate>=t).sort((a,b)=>a.eventDate.localeCompare(b.eventDate)),old=has.filter(p=>p.eventDate<t).sort((a,b)=>b.eventDate.localeCompare(a.eventDate));
+  return up.concat(no,old);
+}
+function evHay(p){
+  const sv=Array.isArray(p.services)?p.services.join(' '):(p.services||''),sc=Array.isArray(p.schedule)?p.schedule.map(x=>x.name).join(' '):'';
+  return [p.name,p.contactName,p.phone,p.email,p.eventType,p.eventDate,p.guests,p.venueName,p.venueAddress,p.location,p.billingName,p.billingPhone,p.billingEmail,p.heardAbout,p.budget,p.notes,p.source,sv,sc].filter(Boolean).join(' ').toLowerCase();
+}
+function evPipeBody(p){
+  const sv=Array.isArray(p.services)?p.services.join(', '):(p.services||''),times=[p.setupTime?'setup '+p.setupTime:'',p.startTime?'starts '+p.startTime:'',p.endTime?'ends '+p.endTime:''].filter(Boolean).join(' · ');
+  const bill=[p.billingName,p.billingPhone,p.billingEmail].filter(Boolean).join(', ');
+  const sch=Array.isArray(p.schedule)&&p.schedule.length?'<div><b>Schedule:</b></div>'+p.schedule.map(x=>'<div style="padding-left:.9rem">'+esc(x.name)+(x.start?': '+esc(x.start)+(x.end?' – '+esc(x.end):''):'')+'</div>').join(''):'';
+  return evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Times',times)+evLine('Guests',p.guests)+evLine('Venue',p.venueName)+evLine('Venue address',p.venueAddress||p.location)+evLine('Billing contact',bill)+evLine('How they heard about us',p.heardAbout)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+sch+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p);
+}
+function evPipeCards(k){
+  const f=_evFilt[k]||{q:'',t:''},q=(f.q||'').toLowerCase().trim();
+  let list=evPipe.filter(p=>EV_LISTS[k].includes(p.stage||'lead'));
+  if(f.t)list=list.filter(p=>String(p.eventType||'').toLowerCase()===f.t.toLowerCase());
+  if(q)list=list.filter(p=>evHay(p).includes(q));
+  if(!list.length)return '<div class="empty-state">'+((q||f.t)?'Nothing matches.':'Nothing here yet.')+'</div>';
+  const today=evTodayIso();let h='';
+  evSortList(list,k).forEach(p=>{
+    const st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1],due=p.nextFollowUp&&p.nextFollowUp<=today,isNew=p.viewed===false;
+    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
+      '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
   });
   return h;
+}
+function evFilt(k){
+  const q=document.getElementById('evq_'+k),t=document.getElementById('evt_'+k);
+  _evFilt[k]={q:q?q.value:'',t:t?t.value:''};
+  const el=document.getElementById('evl_'+k);if(el)el.innerHTML=evPipeCards(k);
+}
+function evPipeHtml(k){
+  const add={prospects:['+ Add Prospect','prospect'],leads:['+ Add Lead','lead'],booked:['+ Add Booked Event','booked'],past:null}[k];
+  const info={prospects:'People and groups we should contact but haven\'t yet.',leads:'Event inquiries we are talking to, including every quote sent from the Event Calculator. Quote sent and Agreement sent stay in this list.',booked:'Events that are locked in.',past:'Finished and lost events.'}[k];
+  const f=_evFilt[k]||{q:'',t:''};
+  const types=[...new Set(evPipe.filter(p=>EV_LISTS[k].includes(p.stage||'lead')).map(p=>String(p.eventType||'').trim()).filter(Boolean))].sort();
+  let h='<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><span style="font-size:.7rem;color:var(--text3);flex:1;min-width:200px">'+info+' Change the stage on a card to move it to the right list. Nothing is ever on two lists.</span>'+(add?'<button class="btn-sm btn-gold" onclick="openEvModal(null,\''+add[1]+'\')">'+add[0]+'</button>':'')+'</div>'+evErrBox('eventPipeline')+
+    '<div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem"><div style="flex:1;min-width:200px"><label class="form-label">Search</label><input type="search" class="form-input" id="evq_'+k+'" value="'+escAttr(f.q||'')+'" oninput="evFilt(\''+k+'\')"></div><div style="min-width:180px"><label class="form-label">Event type</label><select class="form-input" id="evt_'+k+'" onchange="evFilt(\''+k+'\')"><option value="">All types</option>'+types.map(t=>'<option value="'+escAttr(t)+'"'+((f.t||'').toLowerCase()===t.toLowerCase()?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div></div>';
+  return h+'<div id="evl_'+k+'">'+evPipeCards(k)+'</div>';
 }
 function evFbHtml(){
   const list=evFbAll?evFb:evFbNew();
@@ -4729,20 +4777,48 @@ function evFbDone(id){db.collection('guestFeedback').doc(id).update({status:'rev
 function evFbDel(id){if(!confirm('Delete this feedback?'))return;db.collection('guestFeedback').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evSetStage(id,v){db.collection('eventPipeline').doc(id).update({stage:v,updatedAt:evSv()}).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
 function evPipeDel(id){if(!confirm('Delete this event?'))return;db.collection('eventPipeline').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
+function evLeadFromReq(r,isNew){
+  const sv=Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),addr=r.venueAddress||r.location||'',tlItems=(r.quote&&r.quote.timeline&&Array.isArray(r.quote.timeline.items))?r.quote.timeline.items:[];
+  return {name:(r.org||r.venueName||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',setupTime:r.setupTime||'',startTime:r.startTime||'',endTime:r.endTime||'',guests:r.guests||'',venueName:r.venueName||'',venueAddress:addr,location:addr,billingName:r.billingName||'',billingPhone:r.billingPhone||'',billingEmail:r.billingEmail||'',heardAbout:r.heardAbout||'',services:sv,budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),quote:r.quote||null,schedule:tlItems.map(x=>({name:x.name||'',start:x.start||'',end:x.end||''})),viewed:!isNew,webRequest:r,createdAt:evSv(),updatedAt:evSv()};
+}
 async function evMoveReq(id,btn){
   const r=evReq.find(x=>x.id===id);if(!r)return;
   const nid=db.collection('eventPipeline').doc().id;
   try{
-    await db.collection('eventPipeline').doc(nid).set({name:(r.org||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',startTime:r.startTime||'',guests:r.guests||'',location:r.location||'',services:Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),quote:r.quote||null,webRequest:r,createdAt:evSv(),updatedAt:evSv()});
+    await db.collection('eventPipeline').doc(nid).set(evLeadFromReq(r,false));
     await db.collection('eventRequests').doc(id).delete();
-    _evSent[id]='Sent to Event Leads: '+(r.name||'new lead');hqToast('Added to Event Leads.');
+    _evSent[id]='Sent to Leads: '+(r.name||'new lead');hqToast('Added to Leads.');
   }catch(e){hqToast('Failed: '+e.message,true);}
+}
+const _evAuto={};
+async function evAutoLeads(){
+  if(!db)return;
+  for(const r of evReq.filter(x=>x.sourceDetail==='calculator'&&!_evAuto[x.id])){
+    _evAuto[r.id]=1;
+    try{
+      const ref=db.collection('eventPipeline').doc(r.id);
+      await db.runTransaction(async tx=>{const sn=await tx.get(ref);if(!sn.exists)tx.set(ref,evLeadFromReq(r,true));});
+      await db.collection('eventRequests').doc(r.id).delete();
+    }catch(e){hqToast('Could not file a calculator quote under Leads: '+e.message,true);}
+  }
+}
+function evLeadViewed(id){db.collection('eventPipeline').doc(id).update({viewed:true,updatedAt:evSv()}).catch(e=>hqToast('Failed: '+e.message,true));}
+function evLeadsViewedAll(){const b=db.batch();evNewLeads().forEach(p=>b.update(db.collection('eventPipeline').doc(p.id),{viewed:true,updatedAt:evSv()}));b.commit().catch(e=>hqToast('Failed: '+e.message,true));}
+function evOpenLead(id){_evOpen['p'+id]=true;evGo('leads');evRenderAll();}
+function evRenderNewLeads(){
+  const box=document.getElementById('newLeadBox');if(!box)return;
+  const L=evNewLeads();
+  if(!L.length){box.innerHTML='<div style="font-size:.72rem;color:var(--text3);margin-bottom:.9rem">New event leads: none right now.</div>';return;}
+  box.innerHTML='<div style="border:1px solid var(--gold);padding:.8rem 1rem;margin-bottom:1rem;background:var(--surface)"><div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap"><div class="section-title" style="color:var(--gold);flex:1;min-width:200px;margin:0">'+L.length+' new event lead'+(L.length===1?'':'s')+' <span style="color:var(--text3);font-size:.7rem;text-transform:none;letter-spacing:0">sent from the Event Calculator. They are in Events &gt; Leads.</span></div>'+(L.length>1?'<button class="btn-sm" onclick="evLeadsViewedAll()">Mark all viewed</button>':'')+'</div>'+
+    L.map(p=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:.6rem;padding-top:.6rem"><div style="flex:1;min-width:220px;font-size:.8rem;line-height:1.6"><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3)">'+esc(p.eventType||'')+(p.eventDate?' · '+esc(evDay(p.eventDate)):'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span><div style="color:var(--text3);font-size:.74rem">'+esc([p.contactName,p.phone,p.email].filter(Boolean).join(' · '))+(p.budget?' · '+esc(p.budget):'')+'</div></div><button class="btn-sm btn-gold" onclick="evOpenLead(\''+p.id+'\')">Open in Leads</button><button class="btn-sm" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button></div>').join('')+'</div>';
 }
 function openEvModal(id,stage){
   evModalId=id||null;const p=id?evPipe.find(x=>x.id===id):null;
   document.getElementById('evmTitle').textContent=p?'Edit Event':'Add Event';
   const v=(i,k)=>{const el=document.getElementById(i);if(el)el.value=p?(Array.isArray(p[k])?p[k].join(', '):(p[k]||'')):'';};
-  [['evmName','name'],['evmContact','contactName'],['evmPhone','phone'],['evmEmail','email'],['evmType','eventType'],['evmDate','eventDate'],['evmTime','startTime'],['evmGuests','guests'],['evmWhere','location'],['evmServices','services'],['evmBudget','budget'],['evmFollow','nextFollowUp'],['evmSource','source'],['evmNotes','notes']].forEach(a=>v(a[0],a[1]));
+  [['evmName','name'],['evmContact','contactName'],['evmPhone','phone'],['evmEmail','email'],['evmType','eventType'],['evmDate','eventDate'],['evmSetup','setupTime'],['evmTime','startTime'],['evmEnd','endTime'],['evmGuests','guests'],['evmVenue','venueName'],['evmBillName','billingName'],['evmBillPhone','billingPhone'],['evmBillEmail','billingEmail'],['evmHeard','heardAbout'],['evmServices','services'],['evmBudget','budget'],['evmFollow','nextFollowUp'],['evmSource','source'],['evmNotes','notes']].forEach(a=>v(a[0],a[1]));
+  document.getElementById('evmWhere').value=p?(p.venueAddress||p.location||''):'';
+  document.getElementById('evmSchedule').value=p&&Array.isArray(p.schedule)?p.schedule.map(x=>x.name+' | '+(x.start||'')+(x.end?' – '+x.end:'')).join('\n'):'';
   const st=document.getElementById('evmStage');st.innerHTML=EV_STG.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');st.value=p?(p.stage||'lead'):(stage||'lead');
   document.getElementById('evModal').classList.add('open');
 }
@@ -4750,7 +4826,8 @@ function closeEvModal(){document.getElementById('evModal').classList.remove('ope
 async function saveEvModal(){
   const g=i=>document.getElementById(i).value.trim();
   if(!g('evmName')){alert('Give the event or client a name.');return;}
-  const rec={name:g('evmName'),contactName:g('evmContact'),phone:g('evmPhone'),email:g('evmEmail'),eventType:g('evmType'),eventDate:g('evmDate'),startTime:g('evmTime'),guests:g('evmGuests'),location:g('evmWhere'),services:g('evmServices').split(',').map(x=>x.trim()).filter(Boolean),budget:g('evmBudget'),nextFollowUp:g('evmFollow'),source:g('evmSource'),notes:g('evmNotes'),stage:g('evmStage'),updatedAt:evSv()};
+  const sched=document.getElementById('evmSchedule').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|'),n=i<0?l:l.slice(0,i).trim(),t=i<0?'':l.slice(i+1).trim(),pt=t.split(/\s*[–—-]\s*/);return {name:n,start:(pt[0]||'').trim(),end:(pt[1]||'').trim()};});
+  const rec={name:g('evmName'),contactName:g('evmContact'),phone:g('evmPhone'),email:g('evmEmail'),eventType:g('evmType'),eventDate:g('evmDate'),setupTime:g('evmSetup'),startTime:g('evmTime'),endTime:g('evmEnd'),guests:g('evmGuests'),venueName:g('evmVenue'),venueAddress:g('evmWhere'),location:g('evmWhere'),billingName:g('evmBillName'),billingPhone:g('evmBillPhone'),billingEmail:g('evmBillEmail'),heardAbout:g('evmHeard'),schedule:sched,services:g('evmServices').split(',').map(x=>x.trim()).filter(Boolean),budget:g('evmBudget'),nextFollowUp:g('evmFollow'),source:g('evmSource'),notes:g('evmNotes'),stage:g('evmStage'),updatedAt:evSv()};
   try{
     if(evModalId)await db.collection('eventPipeline').doc(evModalId).update(rec);
     else await db.collection('eventPipeline').add(Object.assign(rec,{createdAt:evSv()}));
@@ -4758,6 +4835,7 @@ async function saveEvModal(){
   }catch(e){hqToast('Failed: '+e.message,true);}
 }
 function evGo(sub){
+  if(sub==='feedback'){const fb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('evfeedback'/.test(x.getAttribute('onclick')||''));if(fb)fb.click();return;}
   const tb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('events'/.test(x.getAttribute('onclick')||''));if(tb)tb.click();
   const sb=document.getElementById('evSub_'+sub);if(sb)sb.click();
   setTimeout(()=>{const p=document.getElementById('sub-events-'+sub);if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},250);
@@ -5509,7 +5587,7 @@ function wlForm(l){
   return l.source?String(l.source):'Other website form';
 }
 function lnBadge(){
-  const n=leadnotes.filter(x=>(x.status||'new')==='new').length+webLeads.filter(l=>(l.status||'new')==='new').length,b=document.getElementById('lnTabBadge');
+  const n=leadnotes.filter(x=>(x.status||'new')==='new').length+webLeads.filter(l=>(l.status||'new')==='new').length+(typeof evPipe!=='undefined'?evPipe.filter(p=>p.viewed===false).length:0),b=document.getElementById('lnTabBadge');
   if(b){b.textContent=n||'';b.style.display=n?'':'none';}
 }
 function renderWebLeads(){
@@ -9259,6 +9337,7 @@ function briefData(){
   d.sg.dueSoon.forEach(x=>need.push({a:'sigil',text:x.name+(x.days<0?' is overdue':' is due in '+x.days+' days'),body:(x.due?'Due '+fmtEv(x.due)+'. ':'')+(x.price?'About '+sgFmt$(sgMoney(x.price)||0)+'. ':'')+(x.repeat?'Repeats '+((SG_REP.find(r=>r[0]===x.repeat)||[0,''])[1].toLowerCase())+'. ':'')+(x.fromEmail?'Pulled from email, so confirm the date. ':'')+'Sigil can draft the reminder.'}));
   add('sigil',d.sg.incomplete.length,plural(d.sg.incomplete.length,'person is','people are')+' missing paperwork',d.sg.incomplete.slice(0,5).map(p=>p.name+' needs '+p.miss.join(', ')).join('; ')+'.');
   add('sigil',d.sPending.length,plural(d.sPending.length,'paperwork reminder','paperwork reminders')+' to approve',d.sPending.map(x=>cut(x.label,60)).join('; ')+'.');
+  {const nl=(typeof evPipe!=='undefined'?evPipe:[]).filter(p=>p.viewed===false);if(nl.length)need.push({a:'raven',text:plural(nl.length,'new event lead','new event leads'),body:nl.slice(0,5).map(p=>['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.eventType||'(type not given)')+(p.eventDate?' on '+evDay(p.eventDate):', no date given')+(p.guests?', about '+p.guests+' guests':''),p.venueName||p.venueAddress?'Where: '+[p.venueName,p.venueAddress].filter(Boolean).join(', '):'',p.budget?'Quote: '+p.budget:''].filter(Boolean).join('\n')).join('\n\n')+(nl.length>5?'\n\n...and '+(nl.length-5)+' more.':''),foundBy:'Someone sent a quote from the Event Calculator on your website. HQ filed it under Events > Leads by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Leads (also listed at the top of Leadnote). Press Mark viewed when you have seen it.',go:'evleads'});}
   {const rn=(typeof evReq!=='undefined'?evReq:[]).filter(r=>(r.status||'new')==='new');if(rn.length)need.push({a:'raven',text:plural(rn.length,'new event request','new event requests'),body:rn.slice(0,5).map(evReqLines).join('\n\n')+(rn.length>5?'\n\n...and '+(rn.length-5)+' more in the Inbox.':''),foundBy:'Someone filled out the Book Us For Your Event form, or sent you a quote from the Event Calculator, on your website. It lands in HQ by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Inbox. Open the request there to call, text, email, tick the contract options, or press Add to Leads.',go:'evinbox'});}
   {const fn=(typeof evFb!=='undefined'?evFb:[]).filter(r=>(r.status||'new')==='new');if(fn.length)need.push({a:'vesper',text:plural(fn.length,'new guest feedback','new guest feedback'),body:fn.slice(0,5).map(evFbLines).join('\n\n')+(fn.length>5?'\n\n...and '+(fn.length-5)+' more.':''),foundBy:'A guest filled out the Tell Us How We Did form on your website. It lands in HQ by itself. Vesper only counts it and tells you.',where:'HQ > Events tab > Guest Feedback. Mark it reviewed there when you have read it.',go:'fbinbox'});}
   {const wn=(typeof webLeads!=='undefined'?webLeads:[]).filter(l=>(l.status||'new')==='new');if(wn.length){
@@ -12303,7 +12382,7 @@ const A={
     const close=()=>ov.remove();
     ov.addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(!b){if(e.target===ov)close();return;}
       if(b.dataset.bi==='desk'){e.preventDefault();close();A.open({dataset:{agent:n.a}});return;}
-      if(b.dataset.bi==='go'){e.preventDefault();close();if(n.go==='evinbox'){evGo('inbox');return;}if(n.go==='fbinbox'){evGo('feedback');return;}if(n.go==='weblead'){try{const dr=document.getElementById('tmDr');if(dr&&A.closedrawer)A.closedrawer();}catch(_){}
+      if(b.dataset.bi==='go'){e.preventDefault();close();if(n.go==='evinbox'){evGo('inbox');return;}if(n.go==='evleads'){evGo('leads');return;}if(n.go==='fbinbox'){evGo('feedback');return;}if(n.go==='weblead'){try{const dr=document.getElementById('tmDr');if(dr&&A.closedrawer)A.closedrawer();}catch(_){}
         const tb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('leadnote'/.test(x.getAttribute('onclick')||''));if(tb)tb.click();
         setTimeout(()=>{const bx=document.getElementById('webReqBox');if(bx)bx.scrollIntoView({behavior:'smooth',block:'start'});},300);}return;}
       if(b.dataset.bi==='chk'){close();if(cb)cb.click();return;}
