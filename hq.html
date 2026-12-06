@@ -7091,18 +7091,27 @@ function purgeOrphanTipHosts(validIds){
 function scheduleTipScheduleSync(){clearTimeout(tipSchedTimer);tipSchedTimer=setTimeout(function(){syncTipSchedule();try{syncPublicCalendar();}catch(e){}},2500);}
 // Public copy of the schedule for calendar.html (public_calendar, one doc per location). Only date, time, kind, venue, address, host name and big-night name go out. Notes and everything else stay private.
 function syncPublicCalendar(){
-  if(!db||!gigSchedule.length)return;
-  const iso=off=>{const d=new Date();d.setDate(d.getDate()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-  const from=iso(-1),to=iso(270);
-  const codes=currentLocationScope==='ALL'?locations.map(l=>l.code):[currentLocationScope];
-  const vmap={};(venues||[]).forEach(v=>{if(v&&v.name)vmap[String(v.name).trim().toLowerCase()]=v;});
-  codes.forEach(code=>{
-    const items=gigSchedule.filter(g=>(g.locationId||code)===code&&g.status!=='cancelled'&&g.date>=from&&g.date<=to)
-      .map(g=>{const v=vmap[String(g.venue||'').trim().toLowerCase()]||{};const h=String(g.host||'').trim();
-        return {date:g.date,time:g.time||'',endTime:g.endTime||'',kind:g.kind||'',venue:g.venue||'',address:v.address||'',city:v.city||'',host:(!h||/^unassigned$/i.test(h))?'':h,bigName:g.bigNight?(g.bigName||''):''};});
-    db.collection('public_calendar').doc(code).set({items:items,updated:Date.now()}).catch(()=>{});
-  });
+  if(!db)return;
+  // Same combined schedule the Dashboard shows: HQ gigs, Trivia/Karaoke/Events planners, the Bingo app and the nights set up in Edit Venue.
+  const vmap={};(venues||[]).forEach(v=>{if(v&&v.name)vmap[normVenueName(v.name)]=v;});
+  const saveF=dashboardKindFilter;dashboardKindFilter='all';
+  const items=[];
+  try{
+    for(let i=-1;i<=150;i++){
+      const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);
+      const dk=dateToKey(d);
+      getDashboardGigsForDate(dk,d.getDay()).forEach(it=>{
+        if(!it||it.cancelled||!it.venue||it.venue==='Unknown Venue')return;
+        const v=vmap[normVenueName(it.venue)]||{};const h=String(it.host||'').trim();const g=it.hqGigId?gigSchedule.find(x=>x.id===it.hqGigId):null;
+        items.push({date:dk,time:fmtGigTime(it.time||''),endTime:(g&&g.endTime)||'',kind:it.kind||'',venue:it.venue,address:v.address||'',city:v.city||'',host:(!h||/^unassigned$/i.test(h))?'':h,bigName:(g&&g.bigNight)?(g.bigName||''):''});
+      });
+    }
+  }catch(e){}finally{dashboardKindFilter=saveF;}
+  if(!items.length)return;
+  const code=(typeof currentLocationScope!=='undefined'&&currentLocationScope&&currentLocationScope!=='ALL')?currentLocationScope:'all';
+  db.collection('public_calendar').doc(code).set({items:items,updated:Date.now()}).catch(()=>{});
 }
+
 function syncTipSchedule(){
   if(!db||!gigSchedule.length)return;
   const names=new Set(roster.filter(h=>h.tip&&h.tip.enabled).map(h=>(h.name||'').trim().toLowerCase()));
