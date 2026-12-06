@@ -72,6 +72,36 @@
   .mm-blurb{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text2);margin:.5rem 0 1.4rem;line-height:1.4}
   .mm-role{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text3);margin:.1rem 0 .3rem}
   .back{text-decoration:none;display:inline-block}
+
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin:.2rem 0 1.2rem}
+  .cal-nav button{background:none;border:none;color:var(--text);font-size:1.6rem;cursor:pointer;padding:.2rem .9rem;font-family:inherit}
+  .cal-title{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--text);letter-spacing:.04em}
+  .cal-filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+  .cal-filters select{flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:.6rem .8rem;color:var(--text);font-family:inherit;font-size:.8rem}
+  .cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cal-wd div{text-align:center;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);padding:.3rem 0 .6rem}
+  .cal-day{position:relative;background:none;border:none;color:var(--text2);font-family:'Josefin Sans',sans-serif;font-size:1rem;height:3.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .cal-day span{display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.3rem;border-radius:50%}
+  .cal-day.out{color:#3a3a3a}
+  .cal-day.has::after{content:'';position:absolute;bottom:.15rem;left:22%;right:22%;height:3px;background:var(--gold);border-radius:2px}
+  .cal-day.today span{border:1px solid var(--gold);color:var(--gold)}
+  .cal-day.sel span{background:#4a4a4a;color:#fff}
+  .cal-day.today.sel span{background:var(--gold);color:#000}
+  .sel-head{margin:1.4rem 0 .7rem;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);text-align:center}
+  .gig{display:block;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem 1rem;margin-bottom:.55rem;color:var(--text);font-family:inherit;letter-spacing:inherit}
+  .gig:hover,.gig:active{background:rgba(201,169,110,.1)}
+  .gig b{display:block;font-family:'Playfair Display',serif;font-weight:400;font-size:1.05rem;color:var(--gold)}
+  .gig i{display:block;font-style:normal;font-size:.78rem;color:var(--text2);margin-top:.15rem}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:1.2rem;z-index:50}
+  .modal-bg.on{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;max-width:420px;width:100%;padding:1.4rem 1.3rem;max-height:90vh;overflow:auto}
+  .modal h2{font-family:'Playfair Display',serif;font-weight:400;font-size:1.5rem;color:var(--gold);margin-bottom:.2rem}
+  .modal .big{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--text2);margin-bottom:.8rem}
+  .m-row{border-top:1px solid var(--border);padding:.65rem 0}
+  .m-row small{display:block;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-bottom:.15rem}
+  .m-row div{font-size:.92rem;color:var(--text);line-height:1.5}
+  .m-row a{color:var(--gold)}
+  .modal .btn{margin-top:.8rem}
 </style>
 </head>
 <body>
@@ -82,72 +112,107 @@
   <a class="back" href="https://www.belladonnanights.com">&larr; Back to website</a>
   <div class="venue">Full Calendar</div>
   <div class="date">Every Belladonna venue</div>
-  <div id="allbox"><div class="msg">Gathering events from every venue&hellip;</div></div>
+  <div id="main"><div class="msg">Loading the calendar&hellip;</div></div>
   <div class="foot">belladonnanights.com</div>
 </div>
+<div class="modal-bg" id="mbg" onclick="if(event.target===this)closeM()"><div class="modal" id="mbox"></div></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script>
-  var API = 'https://us-central1-belladonna-hq.cloudfunctions.net/venueTonight';
-  var RTDB = 'https://belladonna-hq-default-rtdb.firebaseio.com/';
+  firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+  var db = firebase.firestore();
   var HERE = 'here.html?v=';
+  var ITEMS = [], VIEW = new Date(), SEL = '', VENUE = '', KIND = '';
+  VIEW = new Date(VIEW.getFullYear(), VIEW.getMonth(), 1);
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function esc(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
-  function niceDate(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }
-  function kindName(n){ return n.kind==='Bingo' ? 'Music Bingo' : (n.label || n.kind); }
+  function pad(n){ return (n<10?'0':'')+n; }
+  function key(y,m,d){ return y+'-'+pad(m+1)+'-'+pad(d); }
   function slugOf(name){ return String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
-  function pickVenue(slug){ location.href = HERE + encodeURIComponent(slug); }
-  var VENUES = null, ALL = null, ALL_KIND = 'All';
-  function loadVenues(cb){
-    if(VENUES) return cb(VENUES);
-    try{ var c = sessionStorage.getItem('bn_venues2'); if(c){ VENUES = JSON.parse(c); return cb(VENUES); } }catch(e){}
-    var seen = {}, list = [];
-    fetch(RTDB+'venues.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(o){
-      Object.keys(o||{}).forEach(function(k){ var v=o[k]; if(!v||!v.name||v.inactive||v.active===false) return; var sl=slugOf(v.name); if(sl && !seen[sl]){ seen[sl]=1; list.push({name:String(v.name).trim(), slug:sl}); } });
-    }).catch(function(){}).then(function(){ list.sort(function(a,b){ return a.name.localeCompare(b.name); }); VENUES = list; try{ sessionStorage.setItem('bn_venues2', JSON.stringify(list)); }catch(e){} cb(list); });
+  function niceDate(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); }
+  function fmtTime(t){
+    t = String(t||'').trim(); if(!t) return '';
+    var m = t.match(/^(\d{1,2}):(\d{2})$/); if(!m) return t;
+    var h = +m[1], ap = h>=12?'PM':'AM'; h = h%12; if(!h) h = 12;
+    return h+':'+m[2]+' '+ap;
   }
-  function loadAll(){
-    try{ var c = JSON.parse(sessionStorage.getItem('bn_all')||'null'); if(c && Date.now()-c.t < 300000){ ALL = c.data; return paintAll(); } }catch(e){}
-    loadVenues(function(vs){
-      var items = [], idx = 0, active = 0, finished = 0, total = vs.length;
-      if(!total){ ALL = []; return paintAll(); }
-      function prog(){ var b=document.getElementById('allbox'); if(b && !ALL) b.innerHTML = '<div class="msg">Gathering events&hellip; '+finished+' of '+total+' venues</div>'; }
-      function next(){
-        while(active < 6 && idx < total){
-          (function(v){ active++;
-            fetch(API+'?v='+encodeURIComponent(v.slug)).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-              if(!d || !d.found) return;
-              var days = [{date:d.date, nights:d.nights||[]}].concat(d.ahead||[]);
-              days.forEach(function(day){ (day.nights||[]).forEach(function(n){ if(!n.cancelled) items.push({date:day.date, venue:d.venue||v.name, slug:v.slug, n:n}); }); });
-            }).catch(function(){}).then(function(){ active--; finished++; prog(); if(finished>=total){ finish(); } else next(); });
-          })(vs[idx++]);
-        }
-      }
-      function finish(){
-        items.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.venue.localeCompare(b.venue)); });
-        ALL = items; try{ sessionStorage.setItem('bn_all', JSON.stringify({t:Date.now(), data:items})); }catch(e){}
-        paintAll();
-      }
-      next();
-    });
+  function kindName(k){ return k==='Bingo' ? 'Music Bingo' : (k||'Event'); }
+  function timeText(x){ var a=fmtTime(x.time), b=fmtTime(x.endTime); return a ? (b ? a+' – '+b : a) : ''; }
+  var _today = new Date(); var TODAY = key(_today.getFullYear(), _today.getMonth(), _today.getDate());
+  SEL = TODAY;
+
+  function load(){
+    db.collection('public_calendar').get().then(function(sn){
+      var all = [];
+      sn.forEach(function(d){ var it = (d.data()||{}).items || []; it.forEach(function(x){ if(x && x.date) all.push(x); }); });
+      all.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:String(a.time).localeCompare(String(b.time)); });
+      ITEMS = all; paint();
+    }).catch(function(){ document.getElementById('main').innerHTML = '<div class="msg">Couldn\'t load the calendar.<br>Check your connection and try again.</div>'; });
   }
-  function setKind(k){ ALL_KIND = k; paintAll(); }
-  function paintAll(){
-    var box = document.getElementById('allbox'); if(!box || !ALL) return;
-    var kinds = ['All','Bingo','Karaoke','Trivia'];
-    var h = '<div class="pills">'+kinds.map(function(k){ return '<button class="pill'+(k===ALL_KIND?' on':'')+'" onclick="setKind(\''+k+'\')">'+(k==='Bingo'?'Music Bingo':k)+'</button>'; }).join('')+'</div>';
-    var list = ALL.filter(function(x){ return ALL_KIND==='All' || x.n.kind===ALL_KIND; });
-    if(!list.length){ box.innerHTML = h+'<div class="msg">Nothing posted yet.<br>Check back soon.</div>'; return; }
-    var lastDate = '';
-    list.forEach(function(x){
-      if(x.date!==lastDate){ if(lastDate) h += '</div>'; h += '<div class="day"><div class="day-h">'+esc(niceDate(x.date))+'</div>'; lastDate = x.date; }
-      var n = x.n, det = [];
-      if(n.theme && n.kind!=='Bingo') det.push(esc(n.theme));
-      if(n.kind==='Bingo' && n.bingo && n.bingo.rounds && n.bingo.rounds.length) det.push(n.bingo.rounds.map(function(r,i){ return 'Round '+(i+1)+': '+esc(r.title); }).join('<br>'));
-      h += '<div class="ev"><div class="ev-n">'+esc(kindName(n))+(n.time?'<span>'+esc(n.time)+'</span>':'')+'</div>'
-        + '<button class="ev-v" onclick="pickVenue(\''+x.slug.replace(/'/g,"\\'")+'\')">'+esc(x.venue)+'</button>'
-        + (det.length?'<div class="ev-d">'+det.join('<br>')+'</div>':'') + '</div>';
-    });
-    box.innerHTML = h+'</div>';
+  function filtered(){
+    return ITEMS.filter(function(x){ return (!VENUE || x.venue===VENUE) && (!KIND || x.kind===KIND); });
   }
-  loadAll();
+  function opts(list, cur, all){
+    return '<option value="">'+all+'</option>'+list.map(function(v){ return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(v)+'</option>'; }).join('');
+  }
+  function uniq(f){ var o={}; ITEMS.forEach(function(x){ var v=f(x); if(v) o[v]=1; }); return Object.keys(o).sort(); }
+  function paint(){
+    var list = filtered(), by = {};
+    list.forEach(function(x){ (by[x.date] = by[x.date] || []).push(x); });
+    var y = VIEW.getFullYear(), m = VIEW.getMonth();
+    var first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate(), prevDays = new Date(y,m,0).getDate();
+    var h = '<div class="cal-filters"><select onchange="setVenue(this.value)">'+opts(uniq(function(x){return x.venue;}), VENUE, 'All venues')+'</select>'
+      + '<select onchange="setKind(this.value)">'
+      + '<option value="">All nights</option>'+uniq(function(x){return x.kind;}).map(function(k){ return '<option value="'+esc(k)+'"'+(k===KIND?' selected':'')+'>'+esc(kindName(k))+'</option>'; }).join('')
+      + '</select></div>';
+    h += '<div class="cal-nav"><button onclick="mv(-1)" aria-label="Previous month">&#8249;</button><div class="cal-title">'+MONTHS[m]+' '+y+'</div><button onclick="mv(1)" aria-label="Next month">&#8250;</button></div>';
+    h += '<div class="cal-wd">'+WD.map(function(w){ return '<div>'+w+'</div>'; }).join('')+'</div><div class="cal-grid">';
+    var cells = Math.ceil((first+days)/7)*7;
+    for(var i=0;i<cells;i++){
+      var dn, k, out = false;
+      if(i<first){ dn = prevDays-first+i+1; k = key(m?y:y-1, m?m-1:11, dn); out = true; }
+      else if(i>=first+days){ dn = i-first-days+1; k = key(m<11?y:y+1, m<11?m+1:0, dn); out = true; }
+      else { dn = i-first+1; k = key(y,m,dn); }
+      h += '<button class="cal-day'+(out?' out':'')+(by[k]?' has':'')+(k===TODAY?' today':'')+(k===SEL?' sel':'')+'" onclick="pickDay(\''+k+'\')"><span>'+dn+'</span></button>';
+    }
+    h += '</div><div id="dayList">'+dayList(by[SEL]||[])+'</div>';
+    document.getElementById('main').innerHTML = h;
+    window.__by = by;
+  }
+  function dayList(arr){
+    var h = '<div class="sel-head">'+esc(niceDate(SEL))+'</div>';
+    if(!arr.length) return h+'<div class="msg" style="margin:.6rem 0">Nothing scheduled this day.</div>';
+    return h + arr.map(function(x,i){
+      return '<button class="gig" onclick="openM('+i+')"><b>'+esc(x.bigName||kindName(x.kind))+'</b><i>'+esc([timeText(x), x.venue].filter(Boolean).join(' · '))+'</i></button>';
+    }).join('');
+  }
+  function mv(n){ VIEW = new Date(VIEW.getFullYear(), VIEW.getMonth()+n, 1); paint(); }
+  function pickDay(k){
+    SEL = k; var p = k.split('-'); VIEW = new Date(+p[0], +p[1]-1, 1); paint();
+    var l = document.getElementById('dayList'); if(l && l.scrollIntoView) l.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  function setVenue(v){ VENUE = v; paint(); }
+  function setKind(v){ KIND = v; paint(); }
+  function openM(i){
+    var x = (window.__by[SEL]||[])[i]; if(!x) return;
+    var where = esc(x.venue||'');
+    if(x.address || x.city){
+      var full = [x.address, x.city].filter(Boolean).join(', ');
+      where += '<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((x.venue||'')+' '+full)+'" target="_blank" rel="noopener">'+esc(full)+'</a>';
+    }
+    var h = '<h2>'+esc(kindName(x.kind))+'</h2>'+(x.bigName?'<div class="big">'+esc(x.bigName)+'</div>':'')
+      + '<div class="m-row"><small>When</small><div>'+esc(niceDate(x.date))+(timeText(x)?'<br>'+esc(timeText(x)):'')+'</div></div>'
+      + '<div class="m-row"><small>Where</small><div>'+where+'</div></div>'
+      + '<div class="m-row"><small>What</small><div>'+esc(kindName(x.kind))+(x.bigName?' &mdash; '+esc(x.bigName):'')+'</div></div>'
+      + '<div class="m-row"><small>Who</small><div>'+(x.host?'Hosted by '+esc(x.host):'Host to be announced')+'</div></div>'
+      + (x.venue?'<a class="btn" href="'+HERE+encodeURIComponent(slugOf(x.venue))+'">See this venue</a>':'')
+      + '<button class="btn" onclick="closeM()">Close</button>';
+    document.getElementById('mbox').innerHTML = h; document.getElementById('mbg').classList.add('on');
+  }
+  function closeM(){ document.getElementById('mbg').classList.remove('on'); }
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeM(); });
+  load();
 </script>
 </body>
 </html>
