@@ -92,6 +92,11 @@
   .gig:hover,.gig:active{background:rgba(201,169,110,.1)}
   .gig b{display:block;font-family:'Playfair Display',serif;font-weight:400;font-size:1.05rem;color:var(--gold)}
   .gig i{display:block;font-style:normal;font-size:.78rem;color:var(--text2);margin-top:.15rem}
+  .pills{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem;justify-content:center}
+  .tog{display:flex;gap:.4rem;margin:0 0 1rem}
+  .tog button{flex:1;background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:99px;padding:.5rem;font-family:inherit;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+  .tog button.on{background:rgba(201,169,110,.16);color:var(--gold);border-color:var(--gold)}
+  .lday{margin:1.1rem 0 .5rem;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text3)}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:1.2rem;z-index:50}
   .modal-bg.on{display:flex}
   .modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;max-width:420px;width:100%;padding:1.4rem 1.3rem;max-height:90vh;overflow:auto}
@@ -122,7 +127,7 @@
   firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
   var db = firebase.firestore();
   var HERE = 'here.html?v=';
-  var ITEMS = [], VIEW = new Date(), SEL = '', VENUE = '', KIND = '';
+  var ITEMS = [], VIEW = new Date(), SEL = '', VENUE = '', KIND = '', MODE = 'cal';
   VIEW = new Date(VIEW.getFullYear(), VIEW.getMonth(), 1);
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -150,8 +155,9 @@
       ITEMS = all; paint();
     }).catch(function(){ document.getElementById('main').innerHTML = '<div class="msg">Couldn\'t load the calendar.<br>Check your connection and try again.</div>'; });
   }
+  function cat(x){ var k=String(x.kind||'').toLowerCase(); return k.indexOf('bingo')>=0?'Bingo':k.indexOf('karaoke')>=0?'Karaoke':k.indexOf('trivia')>=0?'Trivia':'Events'; }
   function filtered(){
-    return ITEMS.filter(function(x){ return (!VENUE || x.venue===VENUE) && (!KIND || x.kind===KIND); });
+    return ITEMS.filter(function(x){ return (!VENUE || x.venue===VENUE) && (!KIND || cat(x)===KIND); });
   }
   function opts(list, cur, all){
     return '<option value="">'+all+'</option>'+list.map(function(v){ return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(v)+'</option>'; }).join('');
@@ -162,10 +168,11 @@
     list.forEach(function(x){ (by[x.date] = by[x.date] || []).push(x); });
     var y = VIEW.getFullYear(), m = VIEW.getMonth();
     var first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate(), prevDays = new Date(y,m,0).getDate();
-    var h = '<div class="cal-filters"><select onchange="setVenue(this.value)">'+opts(uniq(function(x){return x.venue;}), VENUE, 'All venues')+'</select>'
-      + '<select onchange="setKind(this.value)">'
-      + '<option value="">All nights</option>'+uniq(function(x){return x.kind;}).map(function(k){ return '<option value="'+esc(k)+'"'+(k===KIND?' selected':'')+'>'+esc(kindName(k))+'</option>'; }).join('')
-      + '</select></div>';
+    var KS = [['','All'],['Bingo','Music Bingo'],['Karaoke','Karaoke'],['Trivia','Trivia'],['Events','Events']];
+    var h = '<div class="pills">'+KS.map(function(k){ return '<button class="pill'+(k[0]===KIND?' on':'')+'" onclick="setKind(\''+k[0]+'\')">'+k[1]+'</button>'; }).join('')+'</div>'
+      + '<div class="cal-filters"><select onchange="setVenue(this.value)">'+opts(uniq(function(x){return x.venue;}), VENUE, 'All venues')+'</select></div>'
+      + '<div class="tog"><button class="'+(MODE==='cal'?'on':'')+'" onclick="setMode(\'cal\')">Calendar</button><button class="'+(MODE==='list'?'on':'')+'" onclick="setMode(\'list\')">List</button></div>';
+    if(MODE==='list'){ h += listView(list); document.getElementById('main').innerHTML = h; return; }
     h += '<div class="cal-nav"><button onclick="mv(-1)" aria-label="Previous month">&#8249;</button><div class="cal-title">'+MONTHS[m]+' '+y+'</div><button onclick="mv(1)" aria-label="Next month">&#8250;</button></div>';
     h += '<div class="cal-wd">'+WD.map(function(w){ return '<div>'+w+'</div>'; }).join('')+'</div><div class="cal-grid">';
     var cells = Math.ceil((first+days)/7)*7;
@@ -193,9 +200,22 @@
     var l = document.getElementById('dayList'); if(l && l.scrollIntoView) l.scrollIntoView({behavior:'smooth', block:'nearest'});
   }
   function setVenue(v){ VENUE = v; paint(); }
-  function setKind(v){ KIND = v; paint(); }
-  function openM(i){
-    var x = (window.__by[SEL]||[])[i]; if(!x) return;
+  function setKind(v){ KIND = v; if(v) MODE = 'list'; paint(); }
+  function setMode(v){ MODE = v; paint(); }
+  function listView(list){
+    var up = list.filter(function(x){ return x.date >= TODAY; });
+    window.__list = up;
+    if(!up.length) return '<div class="msg">Nothing coming up.<br>Check back soon.</div>';
+    var h = '', last = '';
+    up.forEach(function(x,i){
+      if(x.date!==last){ h += '<div class="lday">'+esc(niceDate(x.date))+'</div>'; last = x.date; }
+      h += '<button class="gig" onclick="openL('+i+')"><b>'+esc(x.bigName||kindName(x.kind))+'</b><i>'+esc([timeText(x), x.venue].filter(Boolean).join(' · '))+'</i></button>';
+    });
+    return h;
+  }
+  function openL(i){ var x=(window.__list||[])[i]; if(x) showM(x); }
+  function openM(i){ var x = (window.__by[SEL]||[])[i]; if(x) showM(x); }
+  function showM(x){
     var where = esc(x.venue||'');
     if(x.address || x.city){
       var full = [x.address, x.city].filter(Boolean).join(', ');
