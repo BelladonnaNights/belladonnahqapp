@@ -938,6 +938,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('evfeedback',this);evRenderAll()">Feedback<span id="evFbTabBadge" title="New guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('feedback',this);loadTriviaFeedback()">Trivia Feedback<span id="fbTabBadge" title="Questions with host notes waiting for review" style="display:none;margin-left:0.45rem;min-width:1.1rem;padding:0.05rem 0.4rem;border-radius:999px;background:var(--gold);color:#0a0a0a;font-size:0.6rem;font-weight:700;letter-spacing:0;vertical-align:middle;"></span></button>
     <button class="tab" onclick="showTab('screens',this)">Screens</button>
+    <button class="tab" onclick="showTab('prices',this)">Prices</button>
     <button class="tab" onclick="showTab('accounts',this)">Accounts</button>
   </div>
 </div>
@@ -1836,6 +1837,18 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 </div>
 
 <!-- ACCOUNTS -->
+<div class="panel" id="panel-prices">
+  <div class="section-header">
+    <div class="section-title">Prices</div>
+  </div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem">
+    <div style="flex:2;min-width:200px"><label class="form-label">Title</label><input type="text" class="form-input" id="prNewTitle"></div>
+    <div style="flex:1;min-width:140px"><label class="form-label">Price</label><input type="text" class="form-input" id="prNewPrice"></div>
+    <button class="btn-sm btn-gold" onclick="prAdd()">+ Add</button>
+  </div>
+  <div id="prList"></div>
+</div>
+
 <div class="panel" id="panel-accounts">
 <details class="st-wrap" id="staffTools" style="margin-bottom:1.5rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);">
   <summary style="cursor:pointer;padding:0.85rem 1.1rem;font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold2);">＋ Create an account by hand · Admin / Staff IDs · Limited access</summary>
@@ -2579,6 +2592,14 @@ function scrSave(){
     scrMsg('Saved ✓ — host laptops pick this up within about 3 minutes.');
   }).catch(e=>{scrMsg('Not saved: '+((e&&(e.code||e.message))||e),true);cloudSaveFailed(e);});
 }
+let _prices=[],_prLoaded=false;
+function prLoad(){if(!db)return;db.collection('hq_data').doc('prices').get().then(sn=>{try{_prices=sn.exists?JSON.parse(sn.data().value)||[]:[];}catch(e){_prices=[];}_prLoaded=true;prRender();}).catch(e=>{document.getElementById('prList').innerHTML='<div class="empty-state">Could not load prices: '+esc(e.message)+'</div>';});}
+function prSave(){return db.collection('hq_data').doc('prices').set({value:JSON.stringify(_prices)}).then(()=>hqToast('Saved.')).catch(e=>hqToast('Failed: '+e.message,true));}
+function prRender(){const el=document.getElementById('prList');if(!el)return;if(!_prices.length){el.innerHTML='<div class="empty-state">No prices yet. Add a title and a price above.</div>';return;}
+  el.innerHTML=_prices.map((x,i)=>'<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);padding:.5rem 0"><input type="text" class="form-input" style="flex:2;min-width:180px" value="'+escAttr(x.title||'')+'" onchange="prEdit('+i+',\'title\',this.value)"><input type="text" class="form-input" style="flex:1;min-width:120px" value="'+escAttr(x.price||'')+'" onchange="prEdit('+i+',\'price\',this.value)"><button class="btn-sm" onclick="prDel('+i+')">Delete</button></div>').join('');}
+function prAdd(){const t=document.getElementById('prNewTitle'),pr=document.getElementById('prNewPrice');if(!t.value.trim()&&!pr.value.trim())return;_prices.push({title:t.value.trim(),price:pr.value.trim()});t.value='';pr.value='';prRender();prSave();}
+function prEdit(i,k,v){if(_prices[i]){_prices[i][k]=v.trim();prSave();}}
+function prDel(i){if(!confirm('Delete this price?'))return;_prices.splice(i,1);prRender();prSave();}
 function showTab(id,el){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -2587,6 +2608,7 @@ function showTab(id,el){
   if(id==='team'&&window.teamOpen)window.teamOpen();
   if(id==='schedule'){populateSchedFilters();loadShiftsData().then(renderScheduleAll);}
   if(id==='accounts'){loadAccounts();loadAccessRequests();}
+  if(id==='prices')prLoad();
   if(id==='screens')scrOpen();
   if(id==='campaigns'&&window.campOpen)window.campOpen();
   if(id==='feedback')loadTriviaFeedback();
@@ -8357,7 +8379,7 @@ HARD RULES
 - Never invent prices, dates, availability or facts. If something is missing, say exactly what is missing.
 - Never log into a gig site or any account with a bot. Work only from emails, HQ data and public web pages.
 - Voice: gothic and regal but warm, confident, blunt, brief. No filler, no hedging.
-- LAST STEP OF EVERY RUN, even a quiet one or one that was blocked: write a run note. If you have a config doc, use setConfig with your doc and data {runNote:{body:"...",at:<ms>}} (Sable doc sable, Sigil doc sigil, Thorne doc warden, Jett doc coach, Vesper doc care, Iris doc curator, Sabine doc social, Ren doc ads). If you have no config doc (Raven, Quill, Mirror), addDraft {agent: your lowercase name, kind: the SAME kind you already use for your other drafts (Raven the kind of her cold emails, Quill "reply", Mirror "seo"), label:"Run note", body}. The door rejects any other kind or agent. Body line 1: one plain sentence of what you did or what blocked you. If you need something from Ahnna add "NEEDS YOU:" then one "- " line per ask saying exactly what to do and where. EVERY NEEDS YOU line must make sense on its own, because Ahnna reads it days later with none of your context. Write each one as: "- <the exact thing to do> | Who: <full name, role and business of every person involved, and who they are to us> | What it is: <the thing in plain words, for example a job offer, a reply, a request, a quote> | Found: <exactly where you found it: the email (sender, subject, date), the web address, the message or the Gazette item, plus the date you saw it> | What I already did: <what you checked or did, and why you did not handle it yourself, for example why it is not a lead> | First seen: <the date you first saw it, and say so if it is a repeat> | Why it needs you: <the reason, and any deadline>". Never write a line that only names a person, a job or a company with no context, and never assume she knows who someone is or what you are talking about. HQ shows it on your desk and on the Gazette.
+- LAST STEP OF EVERY RUN, even a quiet one or one that was blocked: write a run note. If you have a config doc, use setConfig with your doc and data {runNote:{body:"...",at:<ms>}} (Sable doc sable, Sigil doc sigil, Thorne doc warden, Jett doc coach, Vesper doc care, Iris doc curator, Sabine doc social, Ren doc ads). If you have no config doc (Raven, Quill, Mirror), addDraft {agent: your lowercase name, kind: the SAME kind you already use for your other drafts (Raven the kind of her cold emails, Quill "reply", Mirror "seo"), label:"Run note", body}. The door rejects any other kind or agent. Body line 1: one plain sentence of what you did or what blocked you. If you need something from Ahnna add "NEEDS YOU:" then one "- " line per ask saying exactly what to do and where. EVERY NEEDS YOU line must make sense on its own, because Ahnna reads it days later with none of your context. Write each one as: "- <the exact thing to do> | Who: <full name, role and business of every person involved, and who they are to us> | What it is: <the thing in plain words, for example a job offer, a reply, a request, a quote> | Found: <exactly where you found it: the mailbox it arrived in (for example ahnna@belladonnanights.com), then the email (sender, subject, date), the web address, the message or the Gazette item, plus the date you saw it> | What I already did: <what you checked or did, and why you did not handle it yourself, for example why it is not a lead> | First seen: <the date you first saw it, and say so if it is a repeat> | Why it needs you: <the reason, and any deadline>". Never write a line that only names a person, a job or a company with no context, and never assume she knows who someone is or what you are talking about. HQ shows it on your desk and on the Gazette.
 `;
 const INFO={
 raven:{
@@ -9320,15 +9342,17 @@ const ADMIN_MAIL='admin@belladonnanights.com';
 // Opens a Gmail compose window signed in as the admin account, with the To address, subject and text filled in.
 function gmailHref(m){return 'https://mail.google.com/mail/?authuser='+encodeURIComponent(ADMIN_MAIL)+'&view=cm&fs=1&tf=1&to='+encodeURIComponent(m.to||'')+'&su='+encodeURIComponent(m.subject||'')+'&body='+encodeURIComponent(m.body||'');}
 function mailHref(m){return 'mailto:'+encodeURIComponent(m.to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);}
+function DRAFT_KIND_NAME(k){return {reply:'Quote or reply',n1:'First nudge',n2:'Final nudge',review:'Review reply',thanks:'Thank-you',email:'Cold email',cold:'Cold email',email2:'Cold email (touch 2)',email3:'Cold email (touch 3)',dm:'Extra Instagram DM',colddm:'Instagram message',reviewask:'Review request',checkin:'Venue check-in',paperwork:'Paperwork reminder'}[k]||'Draft';}
 function briefData(){
   const d=D(),now=Date.now(),wk=now-7*DAY,today=isoDay(now);
   const need=[];
-  const add=(agentId,n,text,body)=>{if(n>0)need.push({a:agentId,text:text,body:body||''});};
+  const add=(agentId,n,text,body,items,where)=>{if(n>0)need.push({a:agentId,text:text,body:body||'',items:items||null,where:where||''});};
+  const dItems=arr=>arr.map(x=>({id:x.id,label:String(x.label||x.kind||'Draft'),kind:x.kind||'',agent:x.agent||'',preview:String(optsOf(x.body)[0]||'').replace(/\s+/g,' ').trim().slice(0,260)}));
   const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'\u2026':t;};
   const ago=ts=>{if(!ts)return 'never';const n=Math.floor((now-ts)/DAY);return n<=0?'today':n===1?'yesterday':n+' days ago';};
   const lt=l=>[l.client||'Someone',l.eventType,l.eventDate?fmtEv(l.eventDate):'',l.location].filter(Boolean).join(', ');
   const who=v=>[v.contactName,v.contact].filter(Boolean).join(' at ');
-  add('quill',d.qPending.length,plural(d.qPending.length,'quote or reply','quotes and replies')+' to approve',d.qPending.map(x=>cut(x.label||x.kind,60)).join('; ')+'. Read each one, tweak it, and approve.');
+  add('quill',d.qPending.length,plural(d.qPending.length,'quote or reply','quotes and replies')+' to approve',d.qPending.map(x=>cut(x.label||x.kind,60)).join('; ')+'. Read each one, tweak it, and approve.',dItems(d.qPending),"HQ > My Team > Quill's desk > Drafts waiting");
   add('quill',d.needDraft.length,plural(d.needDraft.length,'new lead needs','new leads need')+' a draft',d.needDraft.slice(0,4).map(lt).join('; ')+(d.needDraft.length>4?'; and '+(d.needDraft.length-4)+' more':'')+'. Nobody has answered them yet.');
   add('raven',d.missing.length,plural(d.missing.length,'lead is','leads are')+' missing a date or location',d.missing.slice(0,4).map(l=>(l.client||l.site||'A lead')+' has no '+[!l.eventDate?'date':'',!l.location?'location':''].filter(Boolean).join(' or ')).join('; ')+'. A quote needs both.');
   d.venDue.forEach(v=>{const n=otTouches(v).length;need.push({a:'raven',text:v.name+': '+(v.notNowUntil?'their not-now date has arrived':'touch '+(n+1)+' is due')+' (a new angle that fits the timing)',body:'Touches so far: '+n+' of 3'+(n?', last '+ago(otMs(otTouches(v)[n-1].date)):'')+'. No answer is fine. One touch every 4 months, an email or a DM.'+(who(v)?' Contact: '+who(v)+'.':'')+' Raven drafts it for you to review.'});});
@@ -9343,7 +9367,7 @@ function briefData(){
       need.push(it);
     }else need.push({a:'raven',text:(x.label||'Draft')+' is waiting to approve',body:cut(x.body,200)});
   });
-  add('vesper',d.vPending.length,plural(d.vPending.length,'nudge','nudges')+' to approve',d.vPending.map(x=>cut(x.label||x.kind,60)).join('; ')+'.');
+  add('vesper',d.vPending.length,plural(d.vPending.length,'nudge','nudges')+' to approve',d.vPending.map(x=>cut(x.label||x.kind,60)).join('; ')+'.',dItems(d.vPending),"HQ > My Team > Vesper's desk > Waiting to approve");
   add('vesper',d.vDue.length,plural(d.vDue.length,'quote is','quotes are')+' due a nudge',d.vDue.slice(0,4).map(x=>{const l=x.lead||x;return (l.client||l.site||'A lead')+(l.quotedPrice?' ('+l.quotedPrice+')':'')+', quoted '+ago(l.quotedAt);}).join('; ')+'.');
   add('sigil',d.careDue.length,plural(d.careDue.length,'venue check-in is','venue check-ins are')+' due',d.careDue.slice(0,5).map(v=>v.name+(v.lastCheckinAt?' (last check-in '+ago(v.lastCheckinAt)+')':' (never checked in)')).join('; ')+'. Check-ins are due every 3 months.');
   d.careRisk.forEach(v=>need.push({a:'vesper',text:v.name+' is marked at risk',body:cut(v.healthWhy||'No reason logged yet. Check recent host checkouts.',200)}));
@@ -9357,7 +9381,7 @@ function briefData(){
   d.inv.due.forEach(x=>need.push({a:'sigil',u:x.days<0,text:'Send '+x.name+' its invoice'+(x.days<0?' (overdue)':x.days===0?' today':' by '+fmtEv(x.due)),body:x.method+(x.amount?' · '+x.amount:'')+'. Tick it off on Sigil\'s desk once sent.'}));
   d.sg.dueSoon.forEach(x=>need.push({a:'sigil',text:x.name+(x.days<0?' is overdue':' is due in '+x.days+' days'),body:(x.due?'Due '+fmtEv(x.due)+'. ':'')+(x.price?'About '+sgFmt$(sgMoney(x.price)||0)+'. ':'')+(x.repeat?'Repeats '+((SG_REP.find(r=>r[0]===x.repeat)||[0,''])[1].toLowerCase())+'. ':'')+(x.fromEmail?'Pulled from email, so confirm the date. ':'')+'Sigil can draft the reminder.'}));
   add('sigil',d.sg.incomplete.length,plural(d.sg.incomplete.length,'person is','people are')+' missing paperwork',d.sg.incomplete.slice(0,5).map(p=>p.name+' needs '+p.miss.join(', ')).join('; ')+'.');
-  add('sigil',d.sPending.length,plural(d.sPending.length,'paperwork reminder','paperwork reminders')+' to approve',d.sPending.map(x=>cut(x.label,60)).join('; ')+'.');
+  add('sigil',d.sPending.length,plural(d.sPending.length,'paperwork reminder','paperwork reminders')+' to approve',d.sPending.map(x=>cut(x.label,60)).join('; ')+'.',dItems(d.sPending),"HQ > My Team > Sigil's desk > Reminders to approve");
   {const nl=(typeof evPipe!=='undefined'?evPipe:[]).filter(p=>p.viewed===false);if(nl.length)need.push({a:'raven',text:plural(nl.length,'new event lead','new event leads'),body:nl.slice(0,5).map(p=>['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.eventType||'(type not given)')+(p.eventDate?' on '+evDay(p.eventDate):', no date given')+(p.guests?', about '+p.guests+' guests':''),p.venueName||p.venueAddress?'Where: '+[p.venueName,p.venueAddress].filter(Boolean).join(', '):'',p.budget?'Quote: '+p.budget:''].filter(Boolean).join('\n')).join('\n\n')+(nl.length>5?'\n\n...and '+(nl.length-5)+' more.':''),foundBy:'Someone sent a quote from the Event Calculator on your website. HQ filed it under Events > Leads by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Leads (also listed at the top of Leadnote). Press Mark viewed when you have seen it.',go:'evleads'});}
   {const rn=(typeof evReq!=='undefined'?evReq:[]).filter(r=>(r.status||'new')==='new');if(rn.length)need.push({a:'raven',text:plural(rn.length,'new event request','new event requests'),body:rn.slice(0,5).map(evReqLines).join('\n\n')+(rn.length>5?'\n\n...and '+(rn.length-5)+' more in the Inbox.':''),foundBy:'Someone filled out the Book Us For Your Event form, or sent you a quote from the Event Calculator, on your website. It lands in HQ by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Inbox. Open the request there to call, text, email, tick the contract options, or press Add to Leads.',go:'evinbox'});}
   {const fn=(typeof evFb!=='undefined'?evFb:[]).filter(r=>(r.status||'new')==='new');if(fn.length)need.push({a:'vesper',text:plural(fn.length,'new guest feedback','new guest feedback'),body:fn.slice(0,5).map(evFbLines).join('\n\n')+(fn.length>5?'\n\n...and '+(fn.length-5)+' more.':''),foundBy:'A guest filled out the Tell Us How We Did form on your website. It lands in HQ by itself. Vesper only counts it and tells you.',where:'HQ > Events tab > Guest Feedback. Mark it reviewed there when you have read it.',go:'fbinbox'});}
@@ -9446,7 +9470,8 @@ function renderBrief(){
   const BY={quill:'Quill sharpens the pen',vesper:'Vesper keeps watch',raven:'Raven reports',sable:'Sable spots a trend',mirror:'Mirror reflects',sigil:'Sigil seals the deal',warden:'Thorne stocks up',coach:'Jett checks the roster',ledger:'Ledger counts the take',herald:'Iris curates',ember:'Sabine finds the words',marquee:'Ren counts the cost'};
   const DEPT=[
    {id:'lead',t:'The Lead Desk',s:'New business, and the people waiting on an answer',a:['raven','quill','ledger']},
-   {id:'venues',t:'Venues & Hosts',s:'Who we work with, and who works for us',a:['vesper','coach']},
+   {id:'venues',t:'Venues',s:'Check-ins and follow-ups with the places we play',a:['vesper'],f:n=>n.a!=='coach'&&!/host/i.test(n.text)},
+   {id:'hosts',t:'Hosts',s:'Recruiting, onboarding and looking after our hosts',a:['coach','vesper'],f:n=>n.a==='coach'||/host/i.test(n.text)},
    {id:'prep',t:'Gig Prep & Supplies',s:'What every night needs before the doors open',a:['warden']},
    {id:'paper',t:'Paperwork & Renewals',s:'The dull things that keep the lights on',a:['sigil']},
    {id:'presence',t:'Online Presence',s:'How the internet sees us',a:['mirror']},
@@ -9458,7 +9483,7 @@ function renderBrief(){
   const d0=new Date(),dt=d0.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   const doy=Math.floor((d0-new Date(d0.getFullYear(),0,0))/DAY);
   const sec=t=>'<div class="np-sec">'+esc(t)+'</div>';
-  const art=n=>(BINFO[n.key]={n:n,by:BY[n.a]||agent(n.a).name})&&'<div class="np-item" data-act="briefinfo" data-key="'+esc(n.key)+'" title="Click for more info. Use the box to check it off."><input type="checkbox" data-chg="bchk" data-key="'+esc(n.key)+'"'+(S.bchk[n.key]?' checked':'')+'><span><span class="np-hd">'+esc(n.text)+ini(n.a)+'</span>'+(n.body?'<span class="np-body">'+esc(n.body)+'</span>':'')+'<span class="np-by">'+esc(BY[n.a]||agent(n.a).name)+(n.rem?' &middot; your reminder':'')+' &middot; <a href="#" data-act="open" data-agent="'+esc(n.a)+'">open desk</a>'+(n.note?' &middot; <a href="#" data-act="notedone" data-id="'+esc(n.note)+'">got it</a>':'')+(n.ig?' &middot; <a href="'+esc(n.ig)+'" target="_blank" rel="noopener">open Instagram</a>':'')+(n.mail?' &middot; <a href="'+esc(gmailHref(n.mail))+'" target="_blank" rel="noopener"'+(n.mail.to?'':' title="No email address on file for this venue. Add one in the To box."')+'>open email'+(n.mail.to?'':' (add address)')+'</a>':'')+'</span></span></div>';
+  const art=n=>(BINFO[n.key]={n:n,by:BY[n.a]||agent(n.a).name})&&'<div class="np-item" data-act="briefinfo" data-key="'+esc(n.key)+'" title="Click for more info. Use the box to check it off."><input type="checkbox" data-chg="bchk" data-key="'+esc(n.key)+'"'+(S.bchk[n.key]?' checked':'')+'><span><span class="np-hd">'+esc(n.text)+ini(n.a)+'</span>'+(n.body?'<span class="np-body">'+esc(n.body)+'</span>':'')+'<span class="np-by">'+esc(BY[n.a]||agent(n.a).name)+(n.rem?' &middot; your reminder':'')+' &middot; <a href="#" data-act="open" data-agent="'+esc(n.a)+'" data-key="'+esc(n.key)+'">open desk</a>'+(n.note?' &middot; <a href="#" data-act="notedone" data-id="'+esc(n.note)+'">got it</a>':'')+(n.ig?' &middot; <a href="'+esc(n.ig)+'" target="_blank" rel="noopener">open Instagram</a>':'')+(n.mail?' &middot; <a href="'+esc(gmailHref(n.mail))+'" target="_blank" rel="noopener"'+(n.mail.to?'':' title="No email address on file for this venue. Add one in the To box."')+'>open email'+(n.mail.to?'':' (add address)')+'</a>':'')+'</span></span></div>';
   const urgent=todo.filter(n=>n.u),rest=todo.filter(n=>!n.u);
   let h='<details class="tm-det tm-brief np" data-k="brief"'+(open?' open':'')+'><summary>The Belladonna Gazette · '+esc(b.date)+' · '+(todo.length?'<b style="color:var(--gold)">'+todo.length+' to do</b>':'all clear')+'</summary><div class="in"><div class="np-paper">';
   h+='<div class="np-top"><span>Auburn, Washington</span><span>'+esc(dt)+'</span><span>Vol. I &middot; No. '+doy+' &middot; Free with every gig</span></div>';
@@ -9480,7 +9505,7 @@ function renderBrief(){
   const gsec_=(id,t,sub,inner,n,dflt)=>{gids.push(id);const o=S.open['g_'+id]!==undefined?S.open['g_'+id]:false;return '<div class="np-dept'+(o?'':' shut')+'"><div class="np-dh" data-act="gsec" data-id="'+id+'"><span>'+esc(t)+(n?' <em class="np-n">'+n+'</em>':'')+'</span><i>'+esc(sub)+'</i><b class="np-chev"></b></div><div class="np-sb">'+inner+'</div></div>';};
   let secs='';
   DEPT.forEach(dp=>{
-    const items=rest.filter(n=>dp.a.indexOf(n.a)>=0);items.forEach(n=>used.add(n.key));
+    const items=rest.filter(n=>dp.a.indexOf(n.a)>=0&&(!dp.f||dp.f(n)));items.forEach(n=>used.add(n.key));
     const ideas=dp.id==='town'?b.ideas:[];
     const ig=dp.id==='curator'?irisGazette():null;
     const rg=dp.id==='social'?renGazette():(dp.id==='lead'?sponsorGazette():null);
@@ -9790,6 +9815,7 @@ const TASKS=[
 Do not touch venues you did not just add except to draft.`},
  {name:'Inbox sweep',who:'Raven and Sigil',when:'Weekdays, 7:30 am and 3:00 pm',plain:'Reads the last day of your business email. Sorts new inquiries (parties, events, venues, host applicants, vendors), moves venues to yes or no when they answer, notes when a lead or a sponsor writes back (leads get a reply draft, sponsors show their answer on the Campaigns tab), and logs renewals and paperwork that need doing. Needs Google Workspace connected.',ids:['raven','sigil'],lib:true,
   body:`TASK: Inbox sweep. Read the last 24 hours of the business Gmail only.
+-2. SENT MAIL (do this before anything else). Also read Sent mail from the last 14 days in every Gmail account you can reach (admin@belladonnanights.com and ahnna@belladonnanights.com). If Ahnna already wrote to that person or thread, it is ANSWERED: do not write a NEEDS YOU line for it, do not addDraft a reply for it, and do not addLead again. Say "already answered by Ahnna on DATE" in the run note instead. If a pending reply draft or an older NEEDS YOU is about a thread she has since answered, name it in the run note as answered so she can check it off.
 -1. PAUSE CHECK. Read agent_config ads. If settings.leadsPaused is true, do not addLead and do not create new leads from emails (list them in the run note as "paused, not added" instead); everything else in this sweep (venue replies, paperwork, agreements) still runs. If settings.prospectsPaused is true, do not addVenue.
 0. New inquiries from people we have not written to: a party or event hire, wedding, corporate or private booking, a venue asking about services, a host applicant, a vendor or sponsor. Hire and venue inquiries: addLead (source "email", score Hot / Warm with a reason) and a Quill reply draft (kind "reply", leadId set). Host applicants: addDraft agent "vesper" kind "checkin" labelled "Host applicant: NAME" with their details so Ahnna can add them to Host Progress. Vendors and sponsors: one addDraft labelled "Look at when you can". Ignore marketing, spam and automated notices.
 1. Venue replies: match the sender to agent_venues by contact. If they said yes, updateVenue stage "yes". If no, stage "no" and noUntil 90 days out. If they asked a question, addDraft kind "reply" (agent quill, venueId set).
@@ -10094,6 +10120,7 @@ function openAgent(id){
   $('#tmDr').classList.add('open');$('#tmOv').classList.add('open');
   $('#tmDrB').scrollTop=0;
 }
+function focusDraft(agentId,id){S.open['c_dr'+id]=true;openAgent(agentId);setTimeout(()=>{const el=document.getElementById('dc-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='2px solid var(--gold,#c9a84c)';setTimeout(()=>{el.style.outline='';},2500);}},120);}
 function closeDrawer(){S.cur=null;$('#tmDr').classList.remove('open');$('#tmOv').classList.remove('open');}
 
 /* ── shared card pieces ── */
@@ -10140,7 +10167,7 @@ function unknownPrompt(f){
 function draftCard(dr,withPrice){
   const l=leadsById()[dr.leadId];const OP=optState('d'+dr.id,dr.body);
   const head=l?leadLine(l):'<b>'+esc(String(dr.label||'Draft').replace('Cold email (touch 1)','Cold email'))+'</b>';
-  return '<div class="tm-item'+(S.open['c_dr'+dr.id]?'':' folded')+'"><div class="t1 fold" data-act="fold" data-id="dr'+esc(dr.id)+'">'+head+'</div>'+
+  return '<div class="tm-item'+(S.open['c_dr'+dr.id]?'':' folded')+'" id="dc-'+esc(dr.id)+'"><div class="t1 fold" data-act="fold" data-id="dr'+esc(dr.id)+'">'+head+'</div>'+
     '<div class="t2">'+esc(dr.kind==='n1'?'First nudge':dr.kind==='n2'?'Final nudge':dr.kind==='review'?'Review reply':dr.kind==='thanks'?'Thank-you':dr.kind==='email'?'Cold email':dr.kind==='email2'?'Cold email (touch 2)':dr.kind==='email3'?'Cold email (touch 3)':dr.kind==='cold'?'Cold email':dr.kind==='dm'?'Extra Instagram DM':dr.kind==='colddm'?'Instagram message (touch)':dr.kind==='reviewask'?'Review request':dr.kind==='checkin'?'Venue check-in':dr.kind==='paperwork'?'Paperwork reminder':dr.kind==='seo'?'SEO fix':'Reply and quote')+' · drafted '+fmtDay(dr.createdAt)+'</div>'+
     optBar('d'+dr.id,OP.n,OP.i)+'<textarea class="tm-ta" style="margin-top:.6rem" data-did="'+esc(dr.id)+'">'+esc(OP.text||'')+'</textarea>'+pickBar('d'+dr.id,dr.picks,dr.redraft)+(dr.rewrite?'<div class="t2" style="color:var(--text3)">Rewrite requested '+esc(fmtDay(dr.rewrite.at))+'. '+(dr.agent==='raven'?'Raven writes four new versions on her next Lead run (weekdays 7 am)':'Quill writes four new versions on his next run')+', and the prompt was copied if you want it sooner.</div>':'')+
     '<div class="tm-row">'+(withPrice?'<input class="tm-in s" data-pid="'+esc(dr.id)+'" placeholder="Quoted $" value="'+esc(l&&l.quotedPrice||'')+'">':'')+
@@ -12106,7 +12133,7 @@ function sponsorGazette(){
   if(!live.length)return {html:'',n:0};
   const btn=(x,v,l)=>{const cur=(x.status||'new')===v;return '<button class="np-act'+(cur?' on':'')+'" data-act="sponsorset" data-id="'+esc(x.id)+'" data-v="'+(cur&&v==='pitched'?'new':v)+'">'+l+'</button>';};
   const card=x=>'<div class="np-card'+(x.status==='pitched'?' on':'')+'"><span class="np-date kind"><b>Sponsor</b></span><div class="np-cardt"><span class="np-hd">'+esc(x.business)+(x.status==='pitched'?' <em>(pitched)</em>':'')+ini('raven')+'</span>'+sponsorCardBody(x,true)+odk('raven')+'<span class="np-acts">'+btn(x,'pitched','Pitched')+btn(x,'signed','Signed')+btn(x,'skipped','Hide')+btn(x,'archived','Archive')+'</span></div></div>';
-  return {html:'<div class="np-sub">Possible sponsors from Raven <em>'+live.length+'</em></div><div class="np-cards">'+live.map(card).join('')+'</div>',n:live.length};
+  return {html:'<details class="np-sub-d"'+(window._spOpen?' open':'')+' ontoggle="window._spOpen=this.open"><summary class="np-sub" style="cursor:pointer">Possible sponsors from Raven <em>'+live.length+'</em></summary><div class="np-cards">'+live.map(card).join('')+'</div></details>',n:live.length};
 }
 function sponsorCard(x){
   const st=x.status||'new',b=(v,l,c)=>'<button class="tm-b'+(c?' '+c:'')+'" data-act="sponsorset" data-id="'+esc(x.id)+'" data-v="'+v+'">'+l+'</button>';
@@ -12363,7 +12390,7 @@ const A={
   hzto(t){S.hz.to=t.value;renderDrawer(true);},
   hztime(t){S.hz.time=t.value||'15:00';renderDrawer(true);},
   async hzcopy(){const e=$('#hz-prompt');toast(await copy(e?e.value:'')?'Copied. Paste it into ChatGPT.':'Copy failed.',false);},
-  open(t){openAgent(t.dataset.agent);},
+  open(t){const r=t.dataset.key&&BINFO[t.dataset.key],it=r&&r.n&&r.n.items&&r.n.items[0];if(it){focusDraft(t.dataset.agent,it.id);return;}openAgent(t.dataset.agent);},
   kgjump(t){S.rtab='outreach';openAgent('raven');},
   async gsec(t){const k='g_'+t.dataset.id,cur=S.open[k]!==undefined?S.open[k]:false;S.open[k]=!cur;renderBrief();},
   async gall(t){const v=t.dataset.v==='1';(S.gids||[]).forEach(id=>{S.open['g_'+id]=v;});renderBrief();},
@@ -12392,17 +12419,25 @@ const A={
   briefinfo(t){const k=t.dataset.key,r=BINFO[k];if(!r)return;const n=r.n,ag=agent(n.a),m=n.mail;
     const row=(l,v)=>v?'<div style="margin:.5rem 0"><div style="font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65">'+esc(l)+'</div><div style="white-space:pre-wrap;line-height:1.5">'+v+'</div></div>':'';
     let h='<div style="font-size:1.1rem;font-weight:700;margin-bottom:.4rem">'+esc(n.text)+'</div>';
-    h+=row('What it is',esc(n.body||'No more detail was written for this one.'));
+    if(n.items&&n.items.length){
+      h+='<div style="margin:.5rem 0;line-height:1.5">'+esc(n.body.replace(/\s*Read each one, tweak it, and approve\.$/,''))+'</div>'; 
+      h+=row('What to do','Open each one below. Read it, change the wording if you want, then press the check mark on the draft once you have sent it yourself. Nothing is ever sent for you.');
+      h+='<div style="font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-top:.7rem">The '+n.items.length+' waiting</div>'+n.items.map((it,i)=>'<div style="border:1px solid var(--border,#555);border-radius:8px;padding:.6rem .8rem;margin:.5rem 0"><div style="display:flex;gap:.6rem;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>'+(i+1)+'. '+esc(it.label)+'</b><div style="font-size:.72rem;opacity:.65">'+esc(DRAFT_KIND_NAME(it.kind))+'</div></div><button class="btn-sm btn-gold" data-bi="item" data-id="'+esc(it.id)+'">Open this one</button></div>'+(it.preview?'<div style="font-size:.8rem;margin-top:.4rem;opacity:.85">'+esc(it.preview)+(it.preview.length>=260?'\u2026':'')+'</div>':'')+'</div>').join('');
+    }else{
+      h+=row('What it is',esc(n.body||'No more detail was written for this one.'));
+      if(n.note&&!/Found:/i.test(n.body||''))h+=row('Where it came from','This came from '+esc(ag.name)+'\'s run note. '+esc(ag.name)+' did not write down which email account, sender or page it was found in, so it can not be traced from here. Open '+esc(ag.name)+'\'s desk and read the full run note. Her next run will write the source on every line.');
+    }
     if(m){h+=row('To',esc(m.to||'(no address on file)'))+row('Subject',esc(m.subject||''))+row('Full message',esc(m.body||''));}
     h+=row('Found by',esc(n.foundBy||r.by)+(n.rem?' (your own reminder)':''));
-    h+=row('Where to find it',(n.where?esc(n.where)+(n.go?' &middot; <a href="#" data-bi="go">take me there</a>':'')+'<br>':'')+esc(ag.name)+'\'s desk &middot; <a href="#" data-bi="desk">open desk</a>'+(m?' &middot; <a href="'+esc(gmailHref(m))+'" target="_blank" rel="noopener">open email</a>':'')+(n.ig?' &middot; <a href="'+esc(n.ig)+'" target="_blank" rel="noopener">open Instagram</a>':''));
+    h+=row('Where to find it',(n.items&&n.items.length&&n.where?esc(n.where)+'<br>':'')+(!n.items&&n.where?esc(n.where)+(n.go?' &middot; <a href="#" data-bi="go">take me there</a>':'')+'<br>':'')+(n.items?'':esc(ag.name)+'\'s desk &middot; ')+'<a href="#" data-bi="desk">open desk</a>'+(m?' &middot; <a href="'+esc(gmailHref(m))+'" target="_blank" rel="noopener">open email</a>':'')+(n.ig?' &middot; <a href="'+esc(n.ig)+'" target="_blank" rel="noopener">open Instagram</a>':''));
     if(n.u)h+=row('Priority','Front page. This one is urgent.');
     const cb=document.querySelector('#tmBrief input[data-key="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');
     const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem';
     ov.innerHTML='<div style="background:var(--surface,#1c1b1a);color:var(--text,#eee);border:1px solid var(--border,#555);border-radius:10px;max-width:620px;width:100%;max-height:85vh;overflow:auto;padding:1.2rem 1.3rem;box-shadow:0 10px 40px rgba(0,0,0,.6)">'+h+'<div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;flex-wrap:wrap">'+(cb?'<button class="btn-sm btn-gold" data-bi="chk">'+(cb.checked?'Uncheck it':'Check it off')+'</button>':'')+'<button class="btn-sm" data-bi="x">Close</button></div></div>';
     const close=()=>ov.remove();
     ov.addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(!b){if(e.target===ov)close();return;}
-      if(b.dataset.bi==='desk'){e.preventDefault();close();A.open({dataset:{agent:n.a}});return;}
+      if(b.dataset.bi==='item'){e.preventDefault();close();focusDraft(n.a,b.dataset.id);return;}
+      if(b.dataset.bi==='desk'){e.preventDefault();close();if(n.items&&n.items[0])focusDraft(n.a,n.items[0].id);else A.open({dataset:{agent:n.a}});return;}
       if(b.dataset.bi==='go'){e.preventDefault();close();if(n.go==='evinbox'){evGo('inbox');return;}if(n.go==='evleads'){evGo('leads');return;}if(n.go==='fbinbox'){evGo('feedback');return;}if(n.go==='weblead'){try{const dr=document.getElementById('tmDr');if(dr&&A.closedrawer)A.closedrawer();}catch(_){}
         const tb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('leadnote'/.test(x.getAttribute('onclick')||''));if(tb)tb.click();
         setTimeout(()=>{const bx=document.getElementById('webReqBox');if(bx)bx.scrollIntoView({behavior:'smooth',block:'start'});},300);}return;}
