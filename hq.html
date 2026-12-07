@@ -930,7 +930,8 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('team',this)">My Team</button>
     <button class="tab" onclick="showTab('hosts',this)">Hosts</button>
     <button class="tab" onclick="showTab('venues',this)">Venues</button>
-    <button class="tab" onclick="showTab('events',this);evRenderAll()">Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
+    <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
+    <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('schedule',this)">Schedule</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
@@ -1837,6 +1838,16 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 </div>
 
 <!-- ACCOUNTS -->
+<div class="panel" id="panel-venevents">
+  <div class="section-header"><div><div class="section-title" id="veTitle">Venue Events</div><div style="font-size:.78rem;color:var(--text3)">Every upcoming venue event, soonest first, and everything each one needs. Click one to open it. This is the same list as the Events tab in Clio, so checkmarks show in both places.</div></div></div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0">
+    <select class="form-input" id="veVen" style="width:auto;min-width:200px" onchange="veSetVen(this.value)"></select>
+    <span style="flex:1"></span>
+    <button class="btn-sm" onclick="veEditTasks()">Edit checklists</button>
+  </div>
+  <div id="veList"></div>
+</div>
+
 <div class="panel" id="panel-prices">
   <style>
   .pm{max-width:980px;margin:0 auto;padding:1.5rem 0 3rem}
@@ -2627,6 +2638,91 @@ function prDrop(e,to){e.preventDefault();e.currentTarget.style.borderTop='';cons
 function prShowDesc(i){if(_prices[i]){_prices[i].showDesc=true;prRender();}}
 function prMove(i,d){const j=i+d;if(j<0||j>=_prices.length)return;const t=_prices[i];_prices[i]=_prices[j];_prices[j]=t;prRender();prSave();}
 function prDel(i){if(!confirm('Delete this price?'))return;_prices.splice(i,1);prRender();prSave();}
+
+const EVENT_TASKS=[
+  {k:'flyer45',t:'Make event flyer: 4:5 (FB / Instagram post)',d:21,g:'Make event flyer'},
+  {k:'flyer169',t:'Make event flyer: 16:9 (FB Event banner)',d:21,g:'Make event flyer'},
+  {k:'fbevent',t:'Create FB Event page',d:21},
+  {k:'wixevent',t:'Create Wix Event',d:21},
+  {k:'wixcodes',t:'Create Wix Free Ticket Codes',d:20},
+  {k:'tickets',t:'Design event free tickets',d:18},
+  {k:'ad',t:'Create event ad',d:14},
+  {k:'disc',t:'Design and post 3 event-related posts in FB Event Discussion',d:14},
+  {k:'groups',t:'Post to all relatable Facebook groups',d:10},
+  {k:'budget',t:'Increase FB ad budget one week before',d:7},
+  {k:'print',t:'Design printable flyer',d:21},
+  {k:'hang',t:'Do flyer hang routes',d:14}
+];
+let _veP=[],_veLib={},_veOpenId={},_veVen='',_veOn=false;
+const veToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const veAdd=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const veDayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const veAway=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(veToday()+'T12:00:00'))/864e5);return n===0?'Today':n===1?'Tomorrow':n+' days away';};
+const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue event):\s*/i,'');
+const veVenueOf=p=>{const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
+function veSets(){const x=(_veLib.eventTasks||{}).sets;return (x&&Object.keys(x).length)?x:{default:{name:'Venue event',tasks:EVENT_TASKS}};}
+function veSetFor(p){const S=veSets();return S[p.evKind]||S[Object.keys(S)[0]];}
+function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).length;return [n,L.length];}
+function veEvents(){
+  const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
+  (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
+    if(!g.date||g.date<t||g.status==='cancelled'||!/event/i.test(g.kind||''))return;
+    const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
+    const nm=String(g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
+    out.push({id,date:g.date,time:'',type:'big',title:'Venue event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
+  });
+  return out.sort((a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1);
+}
+function veChecklist(p){
+  const t=veToday(),tk=p.tasks||{};let lastG='';
+  return veSetFor(p).tasks.map(x=>{
+    const due=veAdd(p.date,-x.d),done=!!tk[x.k];
+    const g=x.g&&x.g!==lastG?'<div style="margin:10px 0 2px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)">'+esc(x.g)+'</div>':'';lastG=x.g||'';
+    const label=x.g?x.t.replace(/^Make event flyer:\s*/,''):x.t;
+    return g+'<div style="display:flex;gap:.6rem;align-items:center;padding:.35rem .2rem;cursor:pointer;border-bottom:1px solid var(--border);'+(x.g?'margin-left:14px;':'')+(done?'opacity:.55;':'')+'" onclick="veTask(\''+escAttr(p.id)+'\',\''+escAttr(x.k)+'\')"><input type="checkbox" '+(done?'checked':'')+' style="pointer-events:none"><div style="flex:1;'+(done?'text-decoration:line-through;':'')+'">'+esc(label)+'</div><div style="font-size:.74rem;color:var(--text3);white-space:nowrap">'+(done?'Done':'Do by '+new Date(due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</div></div>';
+  }).join('');
+}
+function veRender(){
+  const el=document.getElementById('veList');if(!el)return;
+  const all=veEvents(),venues=[...new Set(all.map(veVenueOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(_veVen&&!venues.includes(_veVen))_veVen='';
+  const sel=document.getElementById('veVen');if(sel){sel.innerHTML='<option value="">All venues</option>'+venues.map(v=>'<option value="'+escAttr(v)+'"'+(v===_veVen?' selected':'')+'>'+esc(v)+'</option>').join('');}
+  const ti=document.getElementById('veTitle');if(ti)ti.textContent='Venue Events at '+(_veVen||'all venues');
+  const evs=_veVen?all.filter(p=>veVenueOf(p)===_veVen):all;
+  if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
+  el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
+    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+'</div><b>'+esc(veTitle(p))+'</b></div><div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
+      (open?'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div><div style="font-size:.78rem;color:var(--text3);margin-bottom:.5rem">Checklist: <select class="form-input" style="width:auto;display:inline-block;padding:.2rem .5rem" onchange="veKind(\''+escAttr(p.id)+'\',this.value)">'+Object.entries(veSets()).map(([k,v])=>'<option value="'+escAttr(k)+'"'+(veSetFor(p)===v?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>'+veChecklist(p):'')+'</div>';}).join('');
+}
+function veOpen(){veListen();veRender();}
+function veListen(){if(_veOn||!db)return;_veOn=true;
+  const err=e=>{const el=document.getElementById('veList');if(el)el.innerHTML='<div class="empty-state">Could not load venue events: '+esc(e.message)+'</div>';};
+  db.collection('socialPosts').where('type','==','big').onSnapshot(sn=>{_veP=sn.docs.map(d=>Object.assign({id:d.id},d.data()));veRender();},err);
+  db.collection('socialLibrary').onSnapshot(sn=>{_veLib={};sn.docs.forEach(d=>{_veLib[d.id]=d.data();});veRender();},err);}
+function veTog(id){_veOpenId[id]=!_veOpenId[id];veRender();}
+function veSetVen(v){_veVen=v;veRender();}
+function veSave(p,patch){const rest=Object.assign({},p,patch);delete rest.id;const clean=JSON.parse(JSON.stringify(rest));
+  const i=_veP.findIndex(x=>x.id===p.id);const np=Object.assign({id:p.id},clean);if(i>=0)_veP[i]=np;else _veP.push(np);veRender();
+  return db.collection('socialPosts').doc(p.id).set(clean).catch(e=>hqToast('Not saved: '+e.message,true));}
+function veTask(id,k){const p=veEvents().find(x=>x.id===id);if(!p)return;const tk=Object.assign({},p.tasks||{});if(tk[k])delete tk[k];else tk[k]=true;veSave(p,{tasks:tk});}
+function veKind(id,v){const p=veEvents().find(x=>x.id===id);if(p)veSave(p,{evKind:v});}
+let _tw=null,_twKey='';
+function veEditTasks(){_tw=JSON.parse(JSON.stringify(veSets()));_twKey=Object.keys(_tw)[0];veTwDraw();}
+function veTwDraw(){
+  let ov=document.getElementById('veTov');if(!ov){ov=document.createElement('div');ov.id='veTov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem';document.body.appendChild(ov);}
+  const set=_tw[_twKey];
+  ov.innerHTML='<div style="background:var(--surface,#1c1b1a);color:var(--text,#eee);border:1px solid var(--border,#555);max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:1.2rem 1.3rem"><h3 style="margin:0 0 .8rem">Event checklists</h3><div style="display:flex;gap:.6rem;flex-wrap:wrap"><div style="flex:1;min-width:180px"><label class="form-label">Checklist</label><select class="form-input" onchange="_twKey=this.value;veTwDraw()">'+Object.entries(_tw).map(([k,v])=>'<option value="'+escAttr(k)+'"'+(k===_twKey?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div><div style="flex:1;min-width:180px"><label class="form-label">Name</label><input class="form-input" value="'+escAttr(set.name)+'" oninput="_tw[_twKey].name=this.value"></div></div><div style="margin:.6rem 0;display:flex;gap:.5rem"><button class="btn-sm" onclick="veTwNew()">+ New checklist</button><button class="btn-sm" onclick="veTwDelSet()">Delete this checklist</button></div><div style="font-size:.75rem;color:var(--text3);margin-bottom:.4rem">Tasks, in order. Days before counts back from the event date.</div>'+
+   set.tasks.map((x,i)=>'<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-bottom:.4rem"><input class="form-input" style="flex:1;min-width:180px" value="'+escAttr(x.t)+'" oninput="_tw[_twKey].tasks['+i+'].t=this.value"><input class="form-input" style="width:130px" value="'+escAttr(x.g||'')+'" oninput="_tw[_twKey].tasks['+i+'].g=this.value.trim()"><input class="form-input" style="width:60px" value="'+x.d+'" title="Days before the event" oninput="_tw[_twKey].tasks['+i+'].d=Math.max(0,parseInt(this.value)||0)"><span style="font-size:.72rem;color:var(--text3)">days</span><button class="btn-sm" onclick="veTwMove('+i+',-1)">&uarr;</button><button class="btn-sm" onclick="veTwMove('+i+',1)">&darr;</button><button class="btn-sm" onclick="veTwDelTask('+i+')">&times;</button></div>').join('')+
+   '<div style="margin:.6rem 0"><button class="btn-sm" onclick="veTwAdd()">+ Add task</button></div><div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="btn-sm" onclick="document.getElementById(\'veTov\').remove()">Cancel</button><button class="btn-sm btn-gold" onclick="veTwSave()">Save checklists</button></div></div>';
+}
+function veTwAdd(){_tw[_twKey].tasks.push({k:'t'+Date.now().toString(36),t:'New task',d:14});veTwDraw();}
+function veTwDelTask(i){_tw[_twKey].tasks.splice(i,1);veTwDraw();}
+function veTwMove(i,d){const L=_tw[_twKey].tasks,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];veTwDraw();}
+function veTwNew(){const n=(prompt('Name for the new checklist')||'').trim();if(!n)return;const k='s'+Date.now().toString(36);_tw[k]={name:n,tasks:JSON.parse(JSON.stringify(_tw[_twKey].tasks))};_twKey=k;veTwDraw();}
+function veTwDelSet(){if(Object.keys(_tw).length<2){hqToast('Keep at least one checklist',true);return;}if(!confirm('Delete the checklist "'+_tw[_twKey].name+'"? Events using it switch to another checklist.'))return;delete _tw[_twKey];_twKey=Object.keys(_tw)[0];veTwDraw();}
+function veTwSave(){Object.values(_tw).forEach(v=>{v.tasks=v.tasks.filter(x=>String(x.t).trim());v.name=String(v.name).trim()||'Checklist';});
+  const doc=Object.assign({},_veLib.eventTasks||{},{sets:_tw});db.collection('socialLibrary').doc('eventTasks').set(JSON.parse(JSON.stringify(doc))).then(()=>{_veLib.eventTasks=doc;const o=document.getElementById('veTov');if(o)o.remove();veRender();hqToast('Saved.');}).catch(e=>hqToast('Not saved: '+e.message,true));}
+
 function showTab(id,el){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
@@ -2636,6 +2732,7 @@ function showTab(id,el){
   if(id==='schedule'){populateSchedFilters();loadShiftsData().then(renderScheduleAll);}
   if(id==='accounts'){loadAccounts();loadAccessRequests();}
   if(id==='prices')prLoad();
+  if(id==='venevents')veOpen();
   if(id==='screens')scrOpen();
   if(id==='campaigns'&&window.campOpen)window.campOpen();
   if(id==='feedback')loadTriviaFeedback();
@@ -9409,9 +9506,9 @@ function briefData(){
   d.sg.dueSoon.forEach(x=>need.push({a:'sigil',text:x.name+(x.days<0?' is overdue':' is due in '+x.days+' days'),body:(x.due?'Due '+fmtEv(x.due)+'. ':'')+(x.price?'About '+sgFmt$(sgMoney(x.price)||0)+'. ':'')+(x.repeat?'Repeats '+((SG_REP.find(r=>r[0]===x.repeat)||[0,''])[1].toLowerCase())+'. ':'')+(x.fromEmail?'Pulled from email, so confirm the date. ':'')+'Sigil can draft the reminder.'}));
   add('sigil',d.sg.incomplete.length,plural(d.sg.incomplete.length,'person is','people are')+' missing paperwork',d.sg.incomplete.slice(0,5).map(p=>p.name+' needs '+p.miss.join(', ')).join('; ')+'.');
   add('sigil',d.sPending.length,plural(d.sPending.length,'paperwork reminder','paperwork reminders')+' to approve',d.sPending.map(x=>cut(x.label,60)).join('; ')+'.',dItems(d.sPending),"HQ > My Team > Sigil's desk > Reminders to approve");
-  {const nl=(typeof evPipe!=='undefined'?evPipe:[]).filter(p=>p.viewed===false);if(nl.length)need.push({a:'raven',text:plural(nl.length,'new event lead','new event leads'),body:nl.slice(0,5).map(p=>['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.eventType||'(type not given)')+(p.eventDate?' on '+evDay(p.eventDate):', no date given')+(p.guests?', about '+p.guests+' guests':''),p.venueName||p.venueAddress?'Where: '+[p.venueName,p.venueAddress].filter(Boolean).join(', '):'',p.budget?'Quote: '+p.budget:''].filter(Boolean).join('\n')).join('\n\n')+(nl.length>5?'\n\n...and '+(nl.length-5)+' more.':''),foundBy:'Someone sent a quote from the Event Calculator on your website. HQ filed it under Events > Leads by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Leads (also listed at the top of Leadnote). Press Mark viewed when you have seen it.',go:'evleads'});}
-  {const rn=(typeof evReq!=='undefined'?evReq:[]).filter(r=>(r.status||'new')==='new');if(rn.length)need.push({a:'raven',text:plural(rn.length,'new event request','new event requests'),body:rn.slice(0,5).map(evReqLines).join('\n\n')+(rn.length>5?'\n\n...and '+(rn.length-5)+' more in the Inbox.':''),foundBy:'Someone filled out the Book Us For Your Event form, or sent you a quote from the Event Calculator, on your website. It lands in HQ by itself. Raven only counts it and tells you.',where:'HQ > Events tab > Inbox. Open the request there to call, text, email, tick the contract options, or press Add to Leads.',go:'evinbox'});}
-  {const fn=(typeof evFb!=='undefined'?evFb:[]).filter(r=>(r.status||'new')==='new');if(fn.length)need.push({a:'vesper',text:plural(fn.length,'new guest feedback','new guest feedback'),body:fn.slice(0,5).map(evFbLines).join('\n\n')+(fn.length>5?'\n\n...and '+(fn.length-5)+' more.':''),foundBy:'A guest filled out the Tell Us How We Did form on your website. It lands in HQ by itself. Vesper only counts it and tells you.',where:'HQ > Events tab > Guest Feedback. Mark it reviewed there when you have read it.',go:'fbinbox'});}
+  {const nl=(typeof evPipe!=='undefined'?evPipe:[]).filter(p=>p.viewed===false);if(nl.length)need.push({a:'raven',text:plural(nl.length,'new event lead','new event leads'),body:nl.slice(0,5).map(p=>['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.eventType||'(type not given)')+(p.eventDate?' on '+evDay(p.eventDate):', no date given')+(p.guests?', about '+p.guests+' guests':''),p.venueName||p.venueAddress?'Where: '+[p.venueName,p.venueAddress].filter(Boolean).join(', '):'',p.budget?'Quote: '+p.budget:''].filter(Boolean).join('\n')).join('\n\n')+(nl.length>5?'\n\n...and '+(nl.length-5)+' more.':''),foundBy:'Someone sent a quote from the Event Calculator on your website. HQ filed it under Events > Leads by itself. Raven only counts it and tells you.',where:'HQ > Private Events tab > Leads (also listed at the top of Leadnote). Press Mark viewed when you have seen it.',go:'evleads'});}
+  {const rn=(typeof evReq!=='undefined'?evReq:[]).filter(r=>(r.status||'new')==='new');if(rn.length)need.push({a:'raven',text:plural(rn.length,'new event request','new event requests'),body:rn.slice(0,5).map(evReqLines).join('\n\n')+(rn.length>5?'\n\n...and '+(rn.length-5)+' more in the Inbox.':''),foundBy:'Someone filled out the Book Us For Your Event form, or sent you a quote from the Event Calculator, on your website. It lands in HQ by itself. Raven only counts it and tells you.',where:'HQ > Private Events tab > Inbox. Open the request there to call, text, email, tick the contract options, or press Add to Leads.',go:'evinbox'});}
+  {const fn=(typeof evFb!=='undefined'?evFb:[]).filter(r=>(r.status||'new')==='new');if(fn.length)need.push({a:'vesper',text:plural(fn.length,'new guest feedback','new guest feedback'),body:fn.slice(0,5).map(evFbLines).join('\n\n')+(fn.length>5?'\n\n...and '+(fn.length-5)+' more.':''),foundBy:'A guest filled out the Tell Us How We Did form on your website. It lands in HQ by itself. Vesper only counts it and tells you.',where:'HQ > Feedback tab. Mark it reviewed there when you have read it.',go:'fbinbox'});}
   {const wn=(typeof webLeads!=='undefined'?webLeads:[]).filter(l=>(l.status||'new')==='new');if(wn.length){
     const one=l=>{const nt=Array.isArray(l.preferredNights)?l.preferredNights.join(', '):(l.preferredNights||'');const ph=l.phone?String(l.phone):'',em=l.email?String(l.email):'';
       return [ 'Venue: '+(l.venue||'(no venue name given)')+(l.city?' ('+l.city+')':''),
