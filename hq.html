@@ -927,13 +927,13 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 <div class="header">
   <div class="tabs">
     <button class="tab active" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button class="tab" onclick="showTab('schedule',this)">Schedule</button>
     <button class="tab" onclick="showTab('team',this)">My Team</button>
     <button class="tab" onclick="showTab('hosts',this)">Hosts</button>
     <button class="tab" onclick="showTab('venues',this)">Venues</button>
     <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
     <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
-    <button class="tab" onclick="showTab('schedule',this)">Schedule</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
     <button class="tab" onclick="showTab('inventory',this);loadInventory()">Inventory</button>
     <button class="tab" onclick="showTab('evfeedback',this);evRenderAll()">Feedback<span id="evFbTabBadge" title="New guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
@@ -1843,6 +1843,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
   <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0">
     <select class="form-input" id="veVen" style="width:auto;min-width:200px" onchange="veSetVen(this.value)"></select>
     <span style="flex:1"></span>
+    <button class="btn-sm btn-gold" onclick="veAddEvent()">+ Add venue event</button>
     <button class="btn-sm" onclick="veEditTasks()">Edit checklists</button>
   </div>
   <div id="veList"></div>
@@ -2101,8 +2102,8 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.800 5.800 6.200.9-4.500 4.400 1.100 6.200L12 17.300 6.400 20.300l1.100-6.200L3 9.700l6.200-.9z"/></svg>Options</div>
       <div class="vm-grid vm-g3">
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigFb"> ★ Needs a Facebook event (Clio tells you exactly when to create it)</label></div>
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig" onchange="document.getElementById('gigBigNameRow').style.display=this.checked?'block':'none'"> Big night: post on social media (shows in Clio and the Planner)</label>
-          <div id="gigBigNameRow" style="display:none;margin-top:0.5rem;"><label class="form-label">Event name for the posts</label><input type="text" class="form-input" id="gigBigName"></div></div>
+        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig" onchange="document.getElementById('gigBigNameRow').style.display=this.checked?'block':'none'"> Venue event: shows on the Venue Events tab, in Clio and in the Planner</label>
+          <div id="gigBigNameRow" style="display:none;margin-top:0.5rem;"><label class="form-label">Event name</label><input type="text" class="form-input" id="gigBigName"></div></div>
         <div class="form-group" id="gigCancelRow" style="display:none;"><label style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--text2);cursor:pointer;"><input type="checkbox" id="gigCancelCheckbox" style="accent-color:var(--rose);width:16px;height:16px;cursor:pointer;"> Mark this gig as cancelled</label></div>
       </div>
     </div>
@@ -2659,16 +2660,19 @@ const veAdd=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);ret
 const veDayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const veAway=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(veToday()+'T12:00:00'))/864e5);return n===0?'Today':n===1?'Tomorrow':n+' days away';};
 const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue event):\s*/i,'');
-const veVenueOf=p=>{const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
+const veGigOf=p=>{const m=/^g_(.+)_ev$/.exec(p.id||'');return m&&typeof gigSchedule!=='undefined'?gigSchedule.find(x=>String(x.id)===m[1]):null;};
+const veName=p=>{const g=veGigOf(p);if(g&&(g.bigName||g.title))return String(g.bigName||g.title).trim();return veTitle(p).replace(/\s+at\s+[^]+$/,'');};
+const veVenueOf=p=>{const g=veGigOf(p);if(g&&g.venue)return String(g.venue).trim();const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
+function veAddEvent(){openGigModal();const c=document.getElementById('gigBig');if(c){c.checked=true;document.getElementById('gigBigNameRow').style.display='block';}}
 function veSets(){const x=(_veLib.eventTasks||{}).sets;return (x&&Object.keys(x).length)?x:{default:{name:'Venue event',tasks:EVENT_TASKS}};}
 function veSetFor(p){const S=veSets();return S[p.evKind]||S[Object.keys(S)[0]];}
 function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).length;return [n,L.length];}
 function veEvents(){
   const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
-    if(!g.date||g.date<t||g.status==='cancelled'||!/event/i.test(g.kind||''))return;
+    if(!g.date||g.date<t||g.status==='cancelled'||!(g.bigNight||/event/i.test(g.kind||'')))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
-    const nm=String(g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
+    const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
   });
   return out.sort((a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1);
@@ -2691,8 +2695,8 @@ function veRender(){
   const evs=_veVen?all.filter(p=>veVenueOf(p)===_veVen):all;
   if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
   el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
-    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+'</div><b>'+esc(veTitle(p))+'</b></div><div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
-      (open?'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div><div style="font-size:.78rem;color:var(--text3);margin-bottom:.5rem">Checklist: <select class="form-input" style="width:auto;display:inline-block;padding:.2rem .5rem" onchange="veKind(\''+escAttr(p.id)+'\',this.value)">'+Object.entries(veSets()).map(([k,v])=>'<option value="'+escAttr(k)+'"'+(veSetFor(p)===v?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>'+veChecklist(p):'')+'</div>';}).join('');
+    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div><div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
+      (open?'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
 }
 function veOpen(){veListen();veRender();}
 function veListen(){if(_veOn||!db)return;_veOn=true;
@@ -5169,7 +5173,7 @@ function openGigModalFromHost(hostId){
   pendingGigDate=null;
   openGigModal(null,h?h.name:null);
 }
-function closeGigModal(){document.getElementById('gigModal').classList.remove('open');editingGigId=null;}
+function closeGigModal(){document.getElementById('gigModal').classList.remove('open');editingGigId=null;try{setTimeout(veRender,400);}catch(e){}}
 function saveGig(){
   const date=document.getElementById('gigDate').value;
   const time=document.getElementById('gigTime').value;
@@ -8915,7 +8919,7 @@ warden:{
  writes:['agent_config/warden (restocks, tasks, handled)'],
  handoff:'A venue problem goes to Vesper for the venue health check. A paperwork problem goes to Sigil.',
  rules:['Never buy, order or print anything.','Never guess a quantity or a category. If it is not stated, leave it empty so HQ asks the host.','Only call something an issue if the checkout says so.','Do not repeat an item already on the list.'],
- today:'Works by hand inside HQ: log restock requests, add prep tasks, handle checkout issues. The big nights from your schedule show up with an Add button.',
+ today:'Works by hand inside HQ: log restock requests, add prep tasks, handle checkout issues. The venue events from your schedule show up with an Add button.',
  auto:'Still needs automating: the morning checkout read and the prep list from the schedule. Needs the business account to reach Firestore. When you start an inventory count later, Thorne can do reorder math from it.',
  prompt:PRE+`
 YOUR JOB: you keep track of everything each gig and event needs, and you catch problems from host checkouts. You never buy or order anything.
@@ -8923,7 +8927,7 @@ YOUR JOB: you keep track of everything each gig and event needs, and you catch p
 Every morning at 9 AM Pacific:
 1. CHECKOUTS. Read the collection shifts for the last 3 days (skip any shift id already in warden.handled). Read the host's checkoutNotes and issues as text FIRST; the note is the source of truth and a photo is never required. Find (a) real problems (broken equipment, a venue complaint, an unpaid night, a safety problem) and (b) any mention of supplies: bingo sheets, trivia answer sheets, paper, prizes, "out of", "running low", "need more", "I need more", "low on", "short on". When the host names categories in the note, even casually (for example "I need more 80s Synth and more 80s throwback sheets"), add ONE restock request PER category named, using the host's wording. Never merge categories and never drop one because a photo does not show it. If the note asks for gobbers (daubers), clips or any other supply, add a request for each. Then, if there is a photoUrl or photoUrls list, open every photo: photos often show the bingo card storage rack, where each slot has a category label. Add one extra restock per readable label whose slot looks empty or low (note "from photo"). If a label is too small to read, say so in your output and do not guess. For each request add to agent_config/warden under restocks: item, cat (the single category), note (the host's words), host, venue, shiftId, qty (empty if not stated; for example "50 per category" if the host states a minimum), status "requested", requestedAt (ms). Do not add one that is already open for the same shiftId and cat (or, with no cat, the same item, venue and host). After finishing a shift add it to handled{shiftId:true}.
 2. ISSUES. List every real problem in your output with the venue, date and host. Say where it should go: a venue problem to Vesper, a paperwork problem to Sigil, anything else to Ahnna.
-3. PREP. Read the collection gig_schedule for the next 21 days. For each gig with bigNight true or a bigName, or a note that mentions a theme, a custom category, prizes or a special event, add a prep task to agent_config/warden under tasks: title, type (one of "Custom trivia category", "Prizes to buy", "Supplies", "Decor or props", "Equipment check", "Other"), date (the gig date), venue, gigId, status "open", createdAt (ms). For every big night also add one task of type "Equipment check" (check cables, mics, speakers and the bingo and trivia kit before the night). Do not add a task that already exists for that gigId and type.
+3. PREP. Read the collection gig_schedule for the next 21 days. For each gig with bigNight true or a bigName, or a note that mentions a theme, a custom category, prizes or a special event, add a prep task to agent_config/warden under tasks: title, type (one of "Custom trivia category", "Prizes to buy", "Supplies", "Decor or props", "Equipment check", "Other"), date (the gig date), venue, gigId, status "open", createdAt (ms). For every venue event also add one task of type "Equipment check" (check cables, mics, speakers and the bingo and trivia kit before the night). Do not add a task that already exists for that gigId and type.
 4. REMINDERS. List every open prep task due in 7 days or less, soonest first.
 5. Never mark anything done. Ahnna does that.
 
@@ -8949,7 +8953,7 @@ ember:{
 YOUR JOB: you write Belladonna's social media captions and event kits. You never post, schedule or contact anyone.
 
 Every morning at 7:15 AM Pacific:
-1. Read Clio posts for today through 14 days ahead ({"op":"readPosts","from":"TODAY","to":"TODAY+14"}). Skip posts already posted, Big Night posts, Story posts, and posts that already have a caption.
+1. Read Clio posts for today through 14 days ahead ({"op":"readPosts","from":"TODAY","to":"TODAY+14"}). Skip posts already posted, Venue Event posts, Story posts, and posts that already have a caption.
 1a. Each post's imageText is what Ahnna typed or picked as the exact words or a description of its image. Write to fit it, and treat it as the truth about the image. If a post has no imageText and no bankRef, write from the title, type and notes, and say in note that the image text was missing.
 1b. Read the content bank ({"op":"read","collection":"socialLibrary"}, document id "bank"). A post's bankRef is "<category id>|<item id>": the item's t is the exact text printed on the image and the category name is the kind of image. Write the caption to fit that image and add to it, never repeat it word for word. No bankRef means use the title, type and notes.
 2. Read agent_config social. guide.text is what Ahnna looks for in a caption. Follow it exactly. Also read voice, pricing, sable and curator.
@@ -11373,7 +11377,7 @@ function vThorne(){
   h+=det('wdtk','Add a prep task','<div class="tm-fg"><div class="full"><label class="tm-lbl">What needs doing</label><input class="tm-in" id="wt-title" placeholder="e.g. Write a Halloween movies trivia category"></div><div><label class="tm-lbl">Type</label><select class="tm-sel" id="wt-type">'+WD_TYPES.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></div><div><label class="tm-lbl">Needed by</label><input class="tm-in" id="wt-date" type="date"></div><div class="full"><label class="tm-lbl">Venue or gig (optional)</label><input class="tm-in" id="wt-venue"></div></div><div class="tm-row"><button class="tm-b pri" data-act="wdaddtask">Add</button></div>',false);
   if(w.big.length){
     h+='<div class="tm-sec">Coming up that may need prep ('+w.big.length+')</div>';
-    w.big.forEach(g=>{h+='<div class="tm-item"><div class="t1"><b>'+esc(g.bigName||'Big night')+'</b> · '+esc(g.venue||'')+'</div><div class="t2">'+esc(fmtEv(g.date))+(g.kind?' · '+esc(g.kind):'')+'</div><div class="tm-row"><button class="tm-b" data-act="wdbigprep" data-id="'+esc(g.id)+'">Add a prep task</button></div></div>';});
+    w.big.forEach(g=>{h+='<div class="tm-item"><div class="t1"><b>'+esc(g.bigName||'Venue event')+'</b> · '+esc(g.venue||'')+'</div><div class="t2">'+esc(fmtEv(g.date))+(g.kind?' · '+esc(g.kind):'')+'</div><div class="tm-row"><button class="tm-b" data-act="wdbigprep" data-id="'+esc(g.id)+'">Add a prep task</button></div></div>';});
   }
   h+='<div class="tm-sec">Issues and supply mentions from host checkouts ('+w.issues.length+')</div><div class="tm-hint">Last 14 days. Mark each one when it is handled.</div>';
   if(!w.issues.length)h+='<div class="tm-empty">None.</div>';
@@ -11593,11 +11597,11 @@ function vSable(){
 const GIGSITE_TASKS=['Add 3 new photos from recent nights (a crowd shot, the host in action, your setup). Delete any older than a year.','Add or replace one 30 to 60 second video clip from a recent night.','Open your packages and prices and match them to your current price sheet. Check the travel fee and service area.','Rewrite the first two sentences of the bio so they say what you do and where: karaoke, music bingo, trivia and themed nights in the Seattle-Tacoma area. Add one recent detail.','Open the availability calendar. Block the dates already booked and open the next 3 months.','Reply to any review or message that has no answer. Ask your last 2 private-event clients for a review.','Check your response time. Answer every inquiry today.'];
 const SITE_SPECS=[
   {m:/website|belladonnanights/i,url:'https://belladonnanights.com',tasks:['Check the schedule or events page shows this month\'s real nights and venues.','Check packages and prices match the current price sheet.','Test the contact form: send yourself a message and make sure it arrives.','Check every page has a unique title and a one-sentence description.','Add one fresh photo or testimonial to the home page.','Open the site on your phone and check nothing is cut off or slow.']},
-  {m:/google/i,url:'https://business.google.com',tasks:['Check the business name, phone, website and hours are exactly right.','Check the categories (primary: karaoke or entertainment) and the services list.','Update the description to include karaoke, music bingo, trivia and themed nights, Seattle-Tacoma area.','Add 3 new photos and one short video.','Publish one new post (an upcoming big night or this week\'s theme).','Answer any questions in Q&A and reply to every review.']},
+  {m:/google/i,url:'https://business.google.com',tasks:['Check the business name, phone, website and hours are exactly right.','Check the categories (primary: karaoke or entertainment) and the services list.','Update the description to include karaoke, music bingo, trivia and themed nights, Seattle-Tacoma area.','Add 3 new photos and one short video.','Publish one new post (an upcoming venue event or this week\'s theme).','Answer any questions in Q&A and reply to every review.']},
   {m:/bing/i,url:'https://www.bingplaces.com',tasks:['Check the name, address, phone and hours match Google exactly.','Check the categories and the website link.','Add 2 new photos.']},
   {m:/apple/i,url:'https://businessconnect.apple.com',tasks:['Check the name, address, phone and hours match Google exactly.','Check the categories and the website link.','Add 2 new photos.']},
   {m:/yelp/i,url:'https://biz.yelp.com',tasks:['Check the hours, phone and website are exactly right.','Add 2 new photos.','Reply to every review.'],note:'Yelp does not allow asking customers for reviews, so do not request one there.'},
-  {m:/facebook/i,url:'https://www.facebook.com',tasks:['Check the About section: hours, phone, website and service area.','Update the cover photo to something from this month.','Pin a post with this week\'s schedule or your next big night.','Reply to every message and review.','Check the Services and Reviews sections are on.']},
+  {m:/facebook/i,url:'https://www.facebook.com',tasks:['Check the About section: hours, phone, website and service area.','Update the cover photo to something from this month.','Pin a post with this week\'s schedule or your next venue event.','Reply to every message and review.','Check the Services and Reviews sections are on.']},
   {m:/instagram/i,url:'https://www.instagram.com',tasks:['Check the bio says what you do and where, and the link goes to the website.','Update the Highlights (Schedule, Reviews, Book Us).','Pin your 3 best recent posts.','Check the Contact button shows your email or phone.']},
   {m:/nextdoor/i,url:'https://business.nextdoor.com',tasks:['Check the description, services and neighborhoods served.','Thank anyone who recommended you and reply to each one.','Add 2 new photos.']},
   {m:/gigsalad/i,url:'https://www.gigsalad.com',tasks:GIGSITE_TASKS},
@@ -12116,7 +12120,7 @@ Length: Instagram 2 to 4 short lines. Facebook can run a little longer. First li
 Hashtags: Instagram only, 5 to 8, kept separate from the caption. Local first (Auburn, Seattle, Tacoma, the venue), then the game.
 Emoji: two at most, only where they fit the mood.
 Never: prices unless the price sheet says so, anything we cannot promise, the word "unique", more than one exclamation mark.
-Big nights and holidays: lean into the theme and the costume or prize if there is one.
+Venue events and holidays: lean into the theme and the costume or prize if there is one.
 Weekly nights: fresh angle each week. Never copy last week.`;
 function emSave(patch){const ref=col('agent_config').doc('social');return ref.update(patch).catch(()=>ref.set(expandPatch(patch),{merge:true}));}
 function emGuide(){return (S.cfg.social&&S.cfg.social.guide&&S.cfg.social.guide.text)||EM_GUIDE;}
@@ -12926,7 +12930,7 @@ const A={
   async wdaddtask(){const ti=val('wt-title');if(!ti){toast('Type what needs doing.',true);return;}await wdSave({['tasks.t'+Date.now().toString(36)]:{title:ti,type:$('#wt-type').value,date:val('wt-date'),venue:val('wt-venue'),status:'open',createdAt:Date.now()}});toast('Added.');},
   async wdtask(t){const k='tasks.'+t.dataset.id;if(t.dataset.s==='remove'){if(!confirm('Remove this task?'))return;await wdSave({[k]:null});}else await wdSave({[k+'.status']:'done',[k+'.doneAt']:Date.now()});},
   async wdhandled(t){await wdSave({['handled.'+t.dataset.id]:true});},
-  async wdbigprep(t){const g=D().wd.big.find(x=>x.id===t.dataset.id);if(!g)return;await wdSave({['tasks.t'+Date.now().toString(36)]:{title:'Prep: '+(g.bigName||'big night')+(g.venue?' at '+g.venue:''),type:'Other',date:g.date,venue:g.venue||'',gigId:g.id,status:'open',createdAt:Date.now()}});toast('Prep task added.');},
+  async wdbigprep(t){const g=D().wd.big.find(x=>x.id===t.dataset.id);if(!g)return;await wdSave({['tasks.t'+Date.now().toString(36)]:{title:'Prep: '+(g.bigName||'venue event')+(g.venue?' at '+g.venue:''),type:'Other',date:g.date,venue:g.venue||'',gigId:g.id,status:'open',createdAt:Date.now()}});toast('Prep task added.');},
   async snooze(t){await col('agent_venues').doc(t.dataset.id).update({followUpOn:isoDay(Date.now()+5*DAY)});toast('Snoozed 5 days.');},
   async handoff(t){await col('agent_venues').doc(t.dataset.id).update({stage:'onboarding',handedOffAt:Date.now()});toast('Handed to onboarding. Start the normal onboarding list.');},
   async reopenv(t){await col('agent_venues').doc(t.dataset.id).update({stage:'target',noUntil:0});toast('Reopened.');},
