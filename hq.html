@@ -4991,10 +4991,35 @@ function evLeadFromReq(r,isNew){
   const sv=Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),addr=r.venueAddress||r.location||'',tlItems=(r.quote&&r.quote.timeline&&Array.isArray(r.quote.timeline.items))?r.quote.timeline.items:[];
   return {name:(r.org||r.venueName||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',setupTime:r.setupTime||'',startTime:r.startTime||'',endTime:r.endTime||'',guests:r.guests||'',venueName:r.venueName||'',venueAddress:addr,location:addr,billingName:r.billingName||'',billingPhone:r.billingPhone||'',billingEmail:r.billingEmail||'',heardAbout:r.heardAbout||'',services:sv,budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),quote:r.quote||null,schedule:tlItems.map(x=>({name:x.name||'',start:x.start||'',end:x.end||''})),viewed:!isNew,webRequest:r,createdAt:evSv(),updatedAt:evSv()};
 }
+/* Same email = same person: a new request is merged into their open record instead of making a second one. */
+const evEm=x=>String(x||'').trim().toLowerCase();
+function evMatch(r){
+  const e=evEm(r.email);if(!e)return null;
+  return evPipe.find(p=>p.id!==r.id&&!['done','lost'].includes(p.stage||'lead')&&(evEm(p.email)===e||evEm(p.billingEmail)===e))||null;
+}
+async function evMergeInto(p,r){
+  const L=evLeadFromReq(r,true),skip=['name','createdAt','updatedAt','stage','source','webRequest','viewed','nextFollowUp','notes'],keep=['contactName','phone','email','billingName','billingPhone','billingEmail'];
+  const patch={};
+  Object.keys(L).forEach(k=>{
+    if(skip.includes(k))return;const v=L[k];
+    const has=Array.isArray(v)?v.length:(v&&typeof v==='object')?true:String(v||'').trim()!=='';
+    if(!has)return;
+    if(keep.includes(k)&&String(p[k]||'').trim())return;
+    patch[k]=v;
+  });
+  const when=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  if(r.notes||r.dateFlexible)patch.notes=(p.notes?p.notes+'\n\n':'')+'Added '+when+' from '+(r.sourceDetail==='calculator'?'the Event Calculator':'the inquiry form')+':\n'+(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||'');
+  patch.viewed=false;patch.holdStart=Date.now();patch.holdUntil='';patch.updatedAt=evSv();
+  patch.merged=(Array.isArray(p.merged)?p.merged:[]).concat([{at:Date.now(),from:r.sourceDetail||'form'}]);
+  await db.collection('eventPipeline').doc(p.id).update(patch);
+  await db.collection('eventRequests').doc(r.id).delete();
+  hqToast('Matched by email: added to '+(p.name||'existing lead')+'.');
+}
 async function evMoveReq(id,btn){
   const r=evReq.find(x=>x.id===id);if(!r)return;
   const nid=db.collection('eventPipeline').doc().id;
   try{
+    const m=evMatch(r);if(m){await evMergeInto(m,r);_evSent[id]='Merged into: '+(m.name||'existing lead');return;}
     await db.collection('eventPipeline').doc(nid).set(evLeadFromReq(r,false));
     await db.collection('eventRequests').doc(id).delete();
     _evSent[id]='Sent to Leads: '+(r.name||'new lead');hqToast('Added to Leads.');
@@ -5007,6 +5032,7 @@ async function evAutoLeads(){
     _evAuto[r.id]=1;
     try{
       const ref=db.collection('eventPipeline').doc(r.id);
+      const m=evMatch(r);if(m){await evMergeInto(m,r);continue;}
       await db.runTransaction(async tx=>{const sn=await tx.get(ref);if(!sn.exists)tx.set(ref,evLeadFromReq(r,true));});
       await db.collection('eventRequests').doc(r.id).delete();
     }catch(e){hqToast('Could not file a calculator quote under Leads: '+e.message,true);}
