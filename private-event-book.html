@@ -69,7 +69,7 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml,%3Csv
 <div class="gold-line"></div>
 <div class="eyebrow">Parties, events, weddings &amp; special occasions</div>
 <h1>Book Belladonna For Your Private Event</h1>
-<p class="sub">Want pricing now? <a href="event-calculator.html">Try the calculator</a></p>
+<p class="sub">Want pricing now? <a id="calcLink" href="event-calculator.html">Try the calculator</a></p>
 <div class="orn">&#10022; &#10022; &#10022;</div>
 <div id="formWrap" class="panel"><div class="sec-title">Tell us about your event</div>
 <form id="f" novalidate>
@@ -119,7 +119,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
   const g=id=>document.getElementById(id).value.trim();
   let bad=false;
   const chk=(k,ok)=>{const el=document.querySelector('[data-f="'+k+'"]');el.classList.toggle('has-err',!ok);if(!ok)bad=true;};
-  chk('name',!!g('name'));chk('phone',okPhone(g('phone')));chk('email',okEmail(g('email')));chk('evType',!!g('evType'));chk('evDate',!!g('evDate'));
+  chk('name',!!g('name'));chk('phone',okPhone(g('phone')));chk('email',okEmail(g('email')));chk('evType',!!g('evType'));chk('evDate',!!g('evDate')||document.getElementById('flex').checked);
   if(bad){const el=document.querySelector('.has-err input,.has-err select');if(el)el.focus();return;}
   const btn=document.getElementById('go');btn.disabled=true;btn.textContent='Sending...';document.getElementById('gerr').style.display='none';
   const services=[...document.querySelectorAll('#svc input:checked')].map(i=>i.value);
@@ -129,4 +129,17 @@ document.getElementById('f').addEventListener('submit',async e=>{
     document.getElementById('formWrap').style.display='none';document.getElementById('done').style.display='block';window.scrollTo(0,0);
   }catch(err){btn.disabled=false;btn.textContent='Send my request';document.getElementById('gerr').style.display='block';}
 });
+</script>
+<script>
+(function(){
+  const $=i=>document.getElementById(i);
+  ['name','org','phone','email'].forEach(k=>{const v=Q.get(k);if(v&&$(k))$(k).value=v;});
+  if(Q.get('date')&&$('evDate'))$('evDate').value=Q.get('date');
+  $('calcLink').addEventListener('click',function(){
+    const p=new URLSearchParams(),v=i=>($(i)&&$(i).value||'').trim();
+    if(v('name'))p.set('name',v('name'));if(v('email'))p.set('email',v('email'));if(v('phone'))p.set('phone',v('phone'));if(v('evDate'))p.set('date',v('evDate'));
+    if(v('evType'))p.set('type',v('evType')==='Wedding or shower'?'wedding':'private');
+    const q=p.toString();this.href='event-calculator.html'+(q?'?'+q:'');
+  });
+})();
 </script></body></html>
