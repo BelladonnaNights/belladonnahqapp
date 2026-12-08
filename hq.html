@@ -4758,8 +4758,9 @@ function renderScheduleSpreadsheet(){
   </tbody></table>`;
 }
 let scheduleExternalItemsFlat=[];
-function calGigColor(kind,cancelled){
+function calGigColor(kind,cancelled,isEvent){
   if(cancelled)return 'var(--rose)';
+  if(isEvent||/event/i.test(String(kind||'')))return '#AC797B';
   if(kind==='Trivia')return 'var(--live)';
   if(kind==='Karaoke')return 'var(--gold)';
   if(kind==='Bingo')return 'var(--cal-purple)';
@@ -4804,7 +4805,7 @@ function renderGigCalendar(){
       let entriesHtml='';
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
-        const c=calGigColor(g.kind,isCancelled);
+        const c=calGigColor(g.kind,isCancelled,g.bigNight);
         entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
