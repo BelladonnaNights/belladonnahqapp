@@ -2102,7 +2102,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.800 5.800 6.200.9-4.500 4.400 1.100 6.200L12 17.300 6.400 20.300l1.100-6.200L3 9.700l6.200-.9z"/></svg>Options</div>
       <div class="vm-grid vm-g3">
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigFb"> ★ Needs a Facebook event (Clio tells you exactly when to create it)</label></div>
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig" onchange="document.getElementById('gigBigNameRow').style.display=this.checked?'block':'none'"> Venue event: shows on the Venue Events tab, in Clio and in the Planner</label>
+        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig" onchange="document.getElementById('gigBigNameRow').style.display=this.checked?'block':'none'"> Venue Event: shows on the Venue Events tab, in Clio and in the Planner</label>
           <div id="gigBigNameRow" style="display:none;margin-top:0.5rem;"><label class="form-label">Event name</label><input type="text" class="form-input" id="gigBigName"></div></div>
         <div class="form-group" id="gigCancelRow" style="display:none;"><label style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--text2);cursor:pointer;"><input type="checkbox" id="gigCancelCheckbox" style="accent-color:var(--rose);width:16px;height:16px;cursor:pointer;"> Mark this gig as cancelled</label></div>
       </div>
@@ -2659,12 +2659,12 @@ const veToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMon
 const veAdd=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const veDayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const veAway=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(veToday()+'T12:00:00'))/864e5);return n===0?'Today':n===1?'Tomorrow':n+' days away';};
-const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue event):\s*/i,'');
+const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue Event):\s*/i,'');
 const veGigOf=p=>{const m=/^g_(.+)_ev$/.exec(p.id||'');return m&&typeof gigSchedule!=='undefined'?gigSchedule.find(x=>String(x.id)===m[1]):null;};
 const veName=p=>{const g=veGigOf(p);if(g&&(g.bigName||g.title))return String(g.bigName||g.title).trim();return veTitle(p).replace(/\s+at\s+[^]+$/,'');};
 const veVenueOf=p=>{const g=veGigOf(p);if(g&&g.venue)return String(g.venue).trim();const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
 function veAddEvent(){openGigModal();const c=document.getElementById('gigBig');if(c){c.checked=true;document.getElementById('gigBigNameRow').style.display='block';}}
-function veSets(){const x=(_veLib.eventTasks||{}).sets;return (x&&Object.keys(x).length)?x:{default:{name:'Venue event',tasks:EVENT_TASKS}};}
+function veSets(){const x=(_veLib.eventTasks||{}).sets;return (x&&Object.keys(x).length)?x:{default:{name:'Venue Event',tasks:EVENT_TASKS}};}
 function veSetFor(p){const S=veSets();return S[p.evKind]||S[Object.keys(S)[0]];}
 function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).length;return [n,L.length];}
 function veEvents(){
@@ -2673,7 +2673,7 @@ function veEvents(){
     if(!g.date||g.date<t||g.status==='cancelled'||!(g.bigNight||/event/i.test(g.kind||'')))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
-    out.push({id,date:g.date,time:'',type:'big',title:'Venue event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
+    out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
   });
   return out.sort((a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1);
 }
@@ -4260,7 +4260,7 @@ function venueEditorSlots(v){
   const m=vmxMasterFor(v);
   let list;
   if(m&&m.slots&&Object.keys(m.slots).length){
-    list=Object.entries(m.slots).filter(([k,sl])=>sl&&sl.kind&&sl.day&&sl.status!=='finished').map(([sid,sl])=>({id:sid,kind:sl.kind,day:sl.day,cadence:sl.cadence||'weekly',anchor:sl.anchor||'',time:sl.time||'',endTime:sl.endTime||'',price:sl.price||'',status:sl.status||'active'}));
+    list=Object.entries(m.slots).filter(([k,sl])=>sl&&sl.kind&&sl.day&&sl.status!=='finished').map(([sid,sl])=>({id:sid,kind:sl.kind,day:sl.day,cadence:sl.cadence||'weekly',anchor:sl.anchor||'',time:sl.time||'',endTime:sl.endTime||'',price:sl.price||'',host:sl.host||'',status:sl.status||'active'}));
   }else list=(v.gigSlots||[]).map(x=>Object.assign({status:'active'},x));
   // the same night listed twice (kind + weekday + frequency) shows once — keep the most complete one
   const best={};
@@ -4293,6 +4293,7 @@ async function vmxSaveHQSlots(v,rows){
       const e=vmxT24(r.endTime);if(e)n.endTime=e;else delete n.endTime;
       if(r.anchor)n.anchor=r.anchor;else delete n.anchor;
       if(r.price)n.price=r.price;else delete n.price;
+      if(r.host)n.host=r.host;else delete n.host;
       const key=VMX_KIND_PATH[n.kind==='Private Events'?'Events':n.kind];
       if(n.ref){
         const base=VMX_KIND_PATH[n.ref.kind]+'/'+n.ref.id+'/';
@@ -4378,6 +4379,7 @@ async function vmxPushTimesToGigs(v,rows,oldSlots){
         const d=new Date(g.date+'T12:00:00');d.setDate(d.getDate()+(dow-oldDow));const nd=dateToKey(d);
         if(nd>=today&&!gigSchedule.some(x=>x!==g&&x.date===nd&&normVenueName(x.venue)===vn&&plannerKindKey(x.kind)===key)){g.date=nd;ch=true;moved++;}
       }
+      {const oh=(o&&o.host)||'';if(r.host&&g.host!==r.host&&(!g.host||g.host==='Unassigned'||g.host===oh)){g.host=r.host;ch=true;}else if(!r.host&&oh&&g.host===oh){g.host='Unassigned';ch=true;}}
       if(ch)persistGig(g,false);
     });
     if(!t)continue;
@@ -4892,11 +4894,51 @@ function evHay(p){
   const sv=Array.isArray(p.services)?p.services.join(' '):(p.services||''),sc=Array.isArray(p.schedule)?p.schedule.map(x=>x.name).join(' '):'';
   return [p.name,p.contactName,p.phone,p.email,p.wed?Object.values(p.wed).join(' '):'',p.eventType,p.eventDate,p.guests,p.venueName,p.venueAddress,p.location,p.billingName,p.billingPhone,p.billingEmail,p.heardAbout,p.budget,p.notes,p.source,sv,sc].filter(Boolean).join(' ').toLowerCase();
 }
+/* ── deposit hold ── */
+function evHoldDaysAuto(p,startMs){
+  if(!p.eventDate)return 7;
+  const d=Math.round((new Date(p.eventDate+'T12:00:00').getTime()-startMs)/86400000);
+  return d>=60?14:d>=30?10:d>=14?7:3;
+}
+function evHold(p){
+  const stg=p.stage||'lead';
+  if(!['lead','quoted','agreement'].includes(stg))return null;
+  if(!p.quote&&stg==='lead')return null;
+  const start=Number(p.holdStart)||evTs(p.createdAt)||Date.now();
+  let until;
+  if(p.holdUntil)until=new Date(p.holdUntil+'T23:59:59').getTime();
+  else until=start+(Number(p.holdDays)||evHoldDaysAuto(p,start))*86400000;
+  const left=Math.ceil((until-Date.now())/86400000);
+  const iso=new Date(until).toISOString().slice(0,10);
+  return {until,left,iso,expired:left<0};
+}
+function evHoldTag(p){
+  const h=evHold(p);if(!h)return '';
+  if(h.expired)return ' <span class="sg-tag gold">hold expired</span>';
+  return ' <span class="sg-tag'+(h.left<=2?' gold':'')+'">deposit due '+(h.left===0?'today':'in '+h.left+' day'+(h.left===1?'':'s'))+'</span>';
+}
+function evHoldCtl(p){
+  const h=evHold(p);if(!h)return '';
+  return '<div style="margin-top:.4rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><b>Deposit hold until:</b><input type="date" class="form-input" style="width:auto;padding:.3rem .5rem" value="'+escAttr(h.iso)+'" onchange="evHoldSet(\''+p.id+'\',this.value)"><button class="btn-sm" onclick="evHoldExtend(\''+p.id+'\')">Extend 3 days</button>'+(p.email?'<button class="btn-sm btn-gold" onclick="evHoldMail(\''+p.id+'\')">Reminder email</button>':'')+'<span style="color:var(--text3);font-size:.72rem">'+(h.expired?'The hold has passed. Extend it, or move the lead to Lost.':h.left+' day'+(h.left===1?'':'s')+' left')+'</span></div>';
+}
+function evHoldSet(id,v){db.collection('eventPipeline').doc(id).update({holdUntil:v||'',updatedAt:evSv()}).then(()=>hqToast('Hold updated.')).catch(e=>hqToast('Failed: '+e.message,true));}
+function evHoldExtend(id){const p=evPipe.find(x=>x.id===id);if(!p)return;const h=evHold(p);const base=Math.max(h?h.until:Date.now(),Date.now());evHoldSet(id,new Date(base+3*86400000).toISOString().slice(0,10));}
+function evHoldMail(id){
+  const p=evPipe.find(x=>x.id===id);if(!p||!p.email)return;const h=evHold(p);
+  const first=(p.contactName||'').split(' ')[0]||'there';
+  const body='Hi '+first+',\n\nThank you for putting together an estimate with us'+(p.eventDate?' for your event on '+evDay(p.eventDate):'')+'. We are holding your date for you'+(h?' through '+evDay(h.iso):'')+'. To lock it in, we just need the booking retainer and your signed agreement.\n\nIf anything about the quote needs adjusting, tell me and I will update it right away. Do you have time this week to chat about it?\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
+  location.href='mailto:'+encodeURIComponent(p.email).replace('%40','@')+'?subject='+encodeURIComponent('Holding your date with Belladonna')+'&body='+encodeURIComponent(body);
+}
+function evHoldBanner(){
+  const L=evPipe.map(p=>({p:p,h:evHold(p)})).filter(x=>x.h&&x.h.left<=3).sort((a,b)=>a.h.until-b.h.until);
+  if(!L.length)return '';
+  return '<div style="border:1px solid var(--gold);padding:.8rem 1rem;margin-bottom:1rem;background:var(--surface)"><div class="section-title" style="color:var(--gold);margin:0 0 .4rem">Deposits to chase</div>'+L.map(x=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:.4rem 0;font-size:.8rem"><b>'+esc(x.p.name||'(no name)')+'</b><span style="color:var(--text3)">'+esc(x.p.eventType||'')+(x.p.eventDate?' · '+esc(evDay(x.p.eventDate)):'')+'</span>'+evHoldTag(x.p)+'<span style="margin-left:auto">'+(x.p.email?'<button class="btn-sm btn-gold" onclick="evHoldMail(\''+x.p.id+'\')">Reminder email</button> ':'')+'<button class="btn-sm" onclick="evHoldExtend(\''+x.p.id+'\')">Extend 3 days</button></span></div>').join('')+'</div>';
+}
 function evPipeBody(p){
   const sv=Array.isArray(p.services)?p.services.join(', '):(p.services||''),times=[p.setupTime?'setup '+p.setupTime:'',p.startTime?'starts '+p.startTime:'',p.endTime?'ends '+p.endTime:''].filter(Boolean).join(' · ');
   const bill=[p.billingName,p.billingPhone,p.billingEmail].filter(Boolean).join(', ');
   const sch=Array.isArray(p.schedule)&&p.schedule.length?'<div><b>Schedule:</b></div>'+p.schedule.map(x=>'<div style="padding-left:.9rem">'+esc(x.name)+(x.start?': '+esc(x.start)+(x.end?' – '+esc(x.end):''):'')+'</div>').join(''):'';
-  return evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Times',times)+evLine('Guests',p.guests)+evLine('Venue',p.venueName)+evLine('Venue address',p.venueAddress||p.location)+evLine('Billing contact',bill)+evLine('How they heard about us',p.heardAbout)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+sch+wedShow(p.wed)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p);
+  return evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Times',times)+evLine('Guests',p.guests)+evLine('Venue',p.venueName)+evLine('Venue address',p.venueAddress||p.location)+evLine('Billing contact',bill)+evLine('How they heard about us',p.heardAbout)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+evHoldCtl(p)+sch+wedShow(p.wed)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p);
 }
 function evPipeCards(k){
   const f=_evFilt[k]||{q:'',t:''},q=(f.q||'').toLowerCase().trim();
@@ -4904,10 +4946,10 @@ function evPipeCards(k){
   if(f.t)list=list.filter(p=>String(p.eventType||'').toLowerCase()===f.t.toLowerCase());
   if(q)list=list.filter(p=>evHay(p).includes(q));
   if(!list.length)return '<div class="empty-state">'+((q||f.t)?'Nothing matches.':'Nothing here yet.')+'</div>';
-  const today=evTodayIso();let h='';
+  const today=evTodayIso();let h=k==='leads'&&!q&&!f.t?evHoldBanner():'';
   evSortList(list,k).forEach(p=>{
     const st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1],due=p.nextFollowUp&&p.nextFollowUp<=today,isNew=p.viewed===false;
-    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
+    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
       '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
   });
   return h;
@@ -4921,7 +4963,7 @@ function evPipeHtml(k){
   const add={prospects:['+ Add Prospect','prospect'],leads:['+ Add Lead','lead'],booked:['+ Add Booked Event','booked'],past:null}[k];
   const info={prospects:'People and groups we should contact but haven\'t yet.',leads:'Event inquiries we are talking to, including every quote sent from the Event Calculator. Quote sent and Agreement sent stay in this list.',booked:'Events that are locked in.',past:'Finished and lost events.'}[k];
   const f=_evFilt[k]||{q:'',t:''};
-  const types=[...new Set(evPipe.filter(p=>EV_LISTS[k].includes(p.stage||'lead')).map(p=>String(p.eventType||'').trim()).filter(Boolean))].sort();
+  const _tm={};evPipe.filter(p=>EV_LISTS[k].includes(p.stage||'lead')).forEach(p=>{const t=String(p.eventType||'').trim();if(t&&!_tm[t.toLowerCase()])_tm[t.toLowerCase()]=t;});const types=Object.values(_tm).sort();
   let h='<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem"><span style="font-size:.7rem;color:var(--text3);flex:1;min-width:200px">'+info+' Change the stage on a card to move it to the right list. Nothing is ever on two lists.</span>'+(add?'<button class="btn-sm btn-gold" onclick="openEvModal(null,\''+add[1]+'\')">'+add[0]+'</button>':'')+'</div>'+evErrBox('eventPipeline')+
     '<div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem"><div style="flex:1;min-width:200px"><label class="form-label">Search</label><input type="search" class="form-input" id="evq_'+k+'" value="'+escAttr(f.q||'')+'" oninput="evFilt(\''+k+'\')"></div><div style="min-width:180px"><label class="form-label">Event type</label><select class="form-input" id="evt_'+k+'" onchange="evFilt(\''+k+'\')"><option value="">All types</option>'+types.map(t=>'<option value="'+escAttr(t)+'"'+((f.t||'').toLowerCase()===t.toLowerCase()?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div></div>';
   return h+'<div id="evl_'+k+'">'+evPipeCards(k)+'</div>';
@@ -4943,7 +4985,7 @@ function evReqSeen(id){db.collection('eventRequests').doc(id).update({status:'se
 function evReqDel(id){if(!confirm('Delete this request?'))return;db.collection('eventRequests').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evFbDone(id){db.collection('guestFeedback').doc(id).update({status:'reviewed',updatedAt:evSv()}).catch(e=>hqToast('Failed: '+e.message,true));}
 function evFbDel(id){if(!confirm('Delete this feedback?'))return;db.collection('guestFeedback').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
-function evSetStage(id,v){db.collection('eventPipeline').doc(id).update({stage:v,updatedAt:evSv()}).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
+function evSetStage(id,v){db.collection('eventPipeline').doc(id).update(Object.assign({stage:v,updatedAt:evSv()},v==='quoted'?{holdStart:Date.now(),holdUntil:''}:{})).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
 function evPipeDel(id){if(!confirm('Delete this event?'))return;db.collection('eventPipeline').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evLeadFromReq(r,isNew){
   const sv=Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),addr=r.venueAddress||r.location||'',tlItems=(r.quote&&r.quote.timeline&&Array.isArray(r.quote.timeline.items))?r.quote.timeline.items:[];
@@ -5018,7 +5060,7 @@ function evQuoteTotals(q){
   const total=sub>0&&sub<min?min:sub;
   return {sub,total,pct,trav,retainer:pct==null?null:Math.round(total*pct)/100,minApplied:sub>0&&sub<min,custom:!!(q.travel&&q.travel.custom)};
 }
-function evQuoteHead(q){return (q.eventType==='private'?'Private event':q.eventType==='wedding'?'Wedding':'Event')+(q.eventDate?' · '+evDay(q.eventDate):' · date not given')+(q.peak?' · peak weekend rates':'');}
+function evQuoteHead(q){return (q.eventType==='private'?'Private Event':q.eventType==='wedding'?'Wedding':'Event')+(q.eventDate?' · '+evDay(q.eventDate):' · date not given')+(q.peak?' · peak weekend rates':'');}
 function evQuoteHtml(coll,r){
   const q=r.quote;if(!q||!Array.isArray(q.items))return '';
   const t=evQuoteTotals(q),id=escAttr(r.id);
@@ -5105,7 +5147,7 @@ function deleteCalEvent(){
 function renderScheduleAll(){renderScheduleSpreadsheet();renderGigCalendar();}
 function gigOpts(list,cur,ph){
   const arr=list.slice();if(cur&&arr.indexOf(cur)<0)arr.push(cur);
-  return (ph?'<option value="">'+ph+'</option>':'')+arr.map(n=>`<option value="${escAttr(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+  return (ph?'<option value="">'+ph+'</option>':'')+arr.map(n=>`<option value="${escAttr(n)}"${n===cur?' selected':''}>${esc(n==='Events'?'Venue Event':n)}</option>`).join('');
 }
 function populateGigVenueChips(sel){
   selectedGigVenue=sel||'';
@@ -5247,7 +5289,7 @@ function resolveExternalDelete(scope,a){
     const existing=(a.kind==='Trivia'?plannerGigs:a.kind==='Karaoke'?plannerKaraokeGigs:plannerEventGigs)||{};
     Object.keys(existing[vid]||{}).forEach(dk=>{if(dk>=it.dk)ups[paths.g+'/'+vid+'/'+dk]=null;});
   }
-  rtdb.ref().update(ups).then(()=>toast(scope==='one'?'Gig deleted.':'This and all future gigs deleted.')).catch(e=>alert('Could not delete: '+e.message));
+  rtdb.ref().update(ups).then(()=>hqToast(scope==='one'?'Gig deleted.':'This and all future gigs deleted.')).catch(e=>alert('Could not delete: '+e.message));
   editingExternalGig=null;
   setTimeout(()=>{try{renderScheduleAll();renderDashboardWeek();}catch(e){}},500);
 }
@@ -7114,7 +7156,7 @@ function openRosterModal(id=null){
   locSel.innerHTML=locations.map(l=>`<option value="${l.code}">${l.label}</option>`).join('');
   locSel.value=(host&&host.locationId)?host.locationId:(currentLocationScope!=='ALL'?currentLocationScope:((locations[0]&&locations[0].code)||''));
   const vnames=getVenueNames();
-  document.getElementById('skillChips').innerHTML=SKILLS.map(s=>{const sel=host&&(host.skills||[]).includes(s);return`<div class="chip${sel?' selected-skill':''}" onclick="toggleChip(this,'skill')">${s}</div>`;}).join('');
+  document.getElementById('skillChips').innerHTML=SKILLS.map(s=>{const sel=host&&(host.skills||[]).includes(s);return`<div class="chip${sel?' selected-skill':''}" data-v="${s}" onclick="toggleChip(this,'skill')">${s==='Events'?'Venue Events':s}</div>`;}).join('');
   document.getElementById('venueChips').innerHTML=vnames.map(v=>{const sel=host&&(host.venues||[]).includes(v);return`<div class="chip${sel?' selected-venue':''}" onclick="toggleChip(this,'venue')">${v}</div>`;}).join('');
   populateRankChips(host?host.rankId:null);
   const tip=(host&&host.tip)||{enabled:false,photo:'',payments:[]};
@@ -7137,7 +7179,7 @@ function saveRoster(){
   const gatewayEmail=document.getElementById('rmGatewayEmail').value.trim().toLowerCase();
   const prof={};[['rmEmail','email'],['rmPhone','phone'],['rmDress','dress'],['rmInstagram','instagram'],['rmFacebook','facebook'],['rmTikTok','tiktok'],['rmNotes','notes']].forEach(([i,k])=>{const el=document.getElementById(i);prof[k]=el?el.value.trim():'';});
   const locationId=document.getElementById('rmLocation').value;
-  const skills=[...document.querySelectorAll('#skillChips .selected-skill')].map(el=>el.textContent);
+  const skills=[...document.querySelectorAll('#skillChips .selected-skill')].map(el=>el.dataset.v||el.textContent);
   const vs=[...document.querySelectorAll('#venueChips .selected-venue')].map(el=>el.textContent);
   const selRank=document.querySelector('#rankChips .selected-rank');
   const rankId=selRank?selRank.dataset.rankid:null;
@@ -7440,20 +7482,21 @@ function renderVenueGigSlotRows(slots){
   const lab=t=>`<div class="vm-slot-lbl">${t}</div>`;
   el.innerHTML=(slots||[]).map(s=>`
     <div class="tip-pay-row vm-slot" data-slotid="${s.id}">
-      <div>${lab('Type')}<select class="form-input vm-slot-kind">${['Karaoke','Bingo','Trivia','Events','Private Events'].map(k=>`<option value="${k}"${s.kind===k?' selected':''}>${k}</option>`).join('')}</select></div>
+      <div>${lab('Type')}<select class="form-input vm-slot-kind">${['Karaoke','Bingo','Trivia','Events','Private Events'].map(k=>`<option value="${k}"${s.kind===k?' selected':''}>${k==='Events'?'Venue Event':k}</option>`).join('')}</select></div>
       <div>${lab('Night')}<select class="form-input vm-slot-day">${VENUE_GIG_SLOT_DAYS.map(d=>`<option value="${d}"${s.day===d?' selected':''}>${d}</option>`).join('')}</select></div>
       <div>${lab('How often')}<select class="form-input vm-slot-cadence" onchange="this.closest('.tip-pay-row').querySelector('.vm-slot-anchor-wrap').style.display=this.value==='weekly'?'none':''">${[['weekly','Every week'],['biweekly','Every other week'],['monthly','Once a month'],['single','One time']].map(([k,l])=>`<option value="${k}"${(s.cadence||'weekly')===k?' selected':''}>${l}</option>`).join('')}</select></div>
       <div>${lab('Status')}<select class="form-input vm-slot-status">${[['active','Running'],['paused','Paused'],['finished','Finished (remove)']].map(([k,l])=>`<option value="${k}"${(s.status||'active')===k?' selected':''}>${l}</option>`).join('')}</select></div>
       <div class="vm-slot-anchor-wrap" style="${(s.cadence||'weekly')==='weekly'?'display:none':''}">${lab('Example date it runs')}<input type="date" class="form-input vm-slot-anchor" value="${s.anchor||''}"></div>
       <div>${lab('Start')}<input type="time" class="form-input vm-slot-time" value="${s.time||''}"></div>
       <div>${lab('End')}<input type="time" class="form-input vm-slot-endtime" value="${s.endTime||''}"></div>
+      <div>${lab('Assigned host')}<select class="form-input vm-slot-host">${['',...(roster||[]).map(h=>h.name)].concat(s.host&&!(roster||[]).some(h=>h.name===s.host)?[s.host]:[]).map(h=>`<option value="${String(h).replace(/"/g,'&quot;')}"${(s.host||'')===h?' selected':''}>${h||'Unassigned'}</option>`).join('')}</select></div>
       <div>${lab('Pay')}<input type="text" class="form-input vm-slot-price" placeholder="e.g. $150" value="${(s.price||'').toString().replace(/"/g,'&quot;')}"></div>
       <button class="vm-slot-del" type="button" title="Remove this night" onclick="this.closest('.tip-pay-row').remove();vmMarkDirty()">✕</button>
     </div>`).join('');
 }
 function addVenueGigSlotRow(){
   const rows=readVenueGigSlotRows();
-  rows.push({id:'new'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind:'Karaoke',day:'Monday',cadence:'weekly',anchor:'',time:'',endTime:'',price:'',status:'active'});
+  rows.push({id:'new'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind:'Karaoke',day:'Monday',cadence:'weekly',anchor:'',time:'',endTime:'',price:'',host:'',status:'active'});
   renderVenueGigSlotRows(rows);
 }
 function readVenueGigSlotRows(){
@@ -7466,6 +7509,7 @@ function readVenueGigSlotRows(){
     time:row.querySelector('.vm-slot-time').value,
     endTime:row.querySelector('.vm-slot-endtime').value,
     price:row.querySelector('.vm-slot-price').value.trim(),
+    host:row.querySelector('.vm-slot-host').value,
     status:row.querySelector('.vm-slot-status').value
   }));
 }
@@ -7524,7 +7568,7 @@ function openVenueModal(id=null){
   locSel.innerHTML=locations.map(l=>`<option value="${l.code}">${l.label}</option>`).join('');
   locSel.value=(venue&&venue.locationId)?venue.locationId:(currentLocationScope!=='ALL'?currentLocationScope:((locations[0]&&locations[0].code)||''));
   window._vmSlotSnap=JSON.stringify(readVenueGigSlotRows());
-  document.getElementById('gigChips').innerHTML=['Karaoke','Bingo','Trivia','Events','Private Events'].map(g=>{const sel=venue&&(venue.gigs||[]).includes(g);return`<div class="chip${sel?' selected-skill':''}" onclick="toggleChip(this,'skill')">${g}</div>`;}).join('');
+  document.getElementById('gigChips').innerHTML=['Karaoke','Bingo','Trivia','Events','Private Events'].map(g=>{const sel=venue&&(venue.gigs||[]).includes(g);return`<div class="chip${sel?' selected-skill':''}" data-v="${g}" onclick="toggleChip(this,'skill')">${g==='Events'?'Venue Events':g}</div>`;}).join('');
   renderChecklistInto('onboardChecklist-venueModal','venue',ONBOARD_CHECKLIST_ITEMS.venue);
   vmSetAdminOpen(false);
   try{const PI=(venue&&venue.prospectInfo)||{},LI=(venue&&venue.leadInfo)||{},LD=(venue&&leadForVenue(venue))||{};document.getElementById('vmXf').innerHTML=xfHtml('vmx',XF_VENUE);xfFill('vmx',XF_VENUE,[venue,PI,LI,LD]);pfFill(PF_V,[venue,PI,LI,LD],PF_V_NEW);}catch(e){}
@@ -7632,7 +7676,7 @@ function saveVenue(){
   try{if(window.obSaveCtx)window.obSaveCtx('vm');}catch(e){}
   const venueId=document.getElementById('vmVenueId').value.trim();
   const gatewayEmail=document.getElementById('vmGatewayEmail').value.trim().toLowerCase();
-  const gigs=[...document.querySelectorAll('#gigChips .selected-skill')].map(el=>el.textContent);
+  const gigs=[...document.querySelectorAll('#gigChips .selected-skill')].map(el=>el.dataset.v||el.textContent);
   const notes=document.getElementById('vmNotes').value.trim();
   const perks=document.getElementById('vmPerks').value.trim();
   const locationId=document.getElementById('vmLocation').value;
@@ -9194,7 +9238,7 @@ function leadBlock(l){
 const BRAND='Belladonna Audio Alchemies, a live entertainment company (karaoke, music bingo, trivia, themed nights) serving bars, venues and private events in the Seattle-Tacoma area, based in Auburn, WA';
 const PRICE_DEFAULT="BELLADONNA AUDIO ALCHEMIES: PRICE SHEET (private events and gig-site leads)\n\nSERVICE AREA\nWithin about 30 miles of Auburn, WA (Seattle, Tacoma, Kent, Federal Way, Renton, Puyallup, Bellevue, Everett-south).\nBeyond 30 miles: travel fee of $1.50 per mile past the 30-mile mark (round trip).\n\nWHAT EVERY BOOKING INCLUDES\nProfessional host, full sound system and wireless mics, setup and teardown, and our gothic-regal show polish.\nBingo cards, trivia sheets and song lists are printed and provided for up to 50 guests.\n\nPACKAGES\n\n1. KARAOKE NIGHT\n   3 hours: $425\n   4 hours: $525\n   Each extra hour: $100\n   Full catalog, host-run singer queue, optional themed song rounds.\n\n2. MUSIC BINGO\n   2 hours: $350\n   3 hours: $450\n   Custom to the crowd: decade, genre, artist or setlist-based (a tribute night or pre/post-show bingo works well).\n\n3. TRIVIA NIGHT\n   2 hours: $350\n   3 hours: $450\n   Custom rounds for the group: general, music, movies, TV, local, or a theme of their choice.\n\n4. COMBO NIGHT (Karaoke + Bingo or Karaoke + Trivia)\n   4 hours: $600\n   Best value for birthdays, fundraisers and company parties.\n\n5. THEMED SPECIALTY NIGHT\n   4 hours: $750\n   Host in costume, themed playlist and karaoke, custom bingo or trivia round, props and giveaways.\n   Examples: Back to the 90s, Halloween, Goth Prom, 80s Night, Holiday Spectacular.\n\nADD-ONS\nSecond host or co-host: $100\nCustom-written trivia or bingo for your group (names, inside jokes, your company): $75\nExtra wireless mic set or extra speaker for a large room: $50\nParty lighting and fog effects: $60\nPrinted cards and sheets beyond 50 guests: $1 per guest\n\nSURCHARGES\nFriday or Saturday evening: +$75\nMajor holidays (Halloween, New Year's Eve, Valentine's Day, Fourth of July): +$150\nCorporate or ticketed events: +$100\n\nBOOKING TERMS\nDeposit: 25% to hold the date. Balance due at the event.\nDeposit is refundable with 14 or more days notice. Date changes are free with 7 or more days notice.\nMinimum booking: 2 hours.\n\nBLACKOUT DATES\n[FILL IN: dates Belladonna cannot take private events, including your existing venue nights]\n\nQUOTING RULES FOR QUILL\n1. Lead with the single best-fit package, not the whole menu.\n2. Quote one all-in number: package price + any weekend, holiday, corporate or travel surcharge.\n3. If a stated budget is below the package price, offer a shorter option from the same package before discounting.\n4. Never discount or invent a price that is not on this sheet. If the request does not fit (very large event, multi-day, outside the service area by a lot), say Ahnna will follow up with a custom quote and flag it.\n5. If the date, location or guest count is missing, ask for it in the reply and quote a range if possible.\n6. Always include the deposit terms and offer to hold the date.";
 function pricing(){return (S.cfg.pricing&&S.cfg.pricing.text)||PRICE_DEFAULT;}
-const VOICE_GUIDE="BELLADONNA VOICE\n\nYou write for Belladonna Audio Alchemies, which operates publicly as Belladonna Nights: music bingo, trivia, karaoke, themed parties and interactive entertainment for bars, venues and private events in the Seattle-Tacoma area. Based in Auburn, WA.\n\nWHO WE ARE\nThe charming troublemaker with impeccable taste. The witty friend who talks everyone into going out on a Wednesday, the host who can work a room. Playful without being childish, sophisticated without being pretentious, provocative without being obnoxious. We turn a slow night into a night worth leaving the house for. We don't take ourselves too seriously, but we take entertaining people seriously. The look is gothic. The personality is not a Halloween costume.\n\nHOW WE SOUND\n- Conversational and human first. Write like a clever, slightly wicked person talking to friends at their favorite bar, or a warm, sharp colleague emailing a partner.\n- Short, punchy paragraphs with natural spoken rhythm. Mix short statements with the occasional bit of storytelling. Every sentence earns its place.\n- Witty, observant and confident. We invite, we never beg. No manufactured urgency.\n- Dry humor and gentle roasting. We tease the experience, never the person. Never punch down, never embarrass a guest.\n- Nostalgic and pop-culture savvy: the songs you forgot you loved, the lyrics you somehow still know.\n- Inclusive. Everyone is welcome to join the chaos.\n- Adult humor and tasteful innuendo only when the audience and venue suit it. Family-friendly events keep the wit and drop the innuendo and the drinking jokes.\n\nTWO REGISTERS, SAME PERSON\n1. Public voice (social posts, event promos, memes, trivia and bingo, karaoke): scroll-stopping, clever, shareable. Lead with personality, not promotion. Put the important details (who, what, when, where) in plainly.\n2. Direct voice (emails and messages to venue owners, clients, hosts, partners): warm, personable, plain-spoken. Open the way a person would (\"Hey Daniel!\"), get to the point fast, close with something real (\"Can't wait!\"). Professional by being clear and reliable, not stiff. Humor is lighter and self-effacing, never at the reader's expense.\n\nBY AUDIENCE\n- Venue and bar owners: warm and results-focused. Lead with what a good night does for their room. Specific, never vague.\n- Regulars and players: playful, inviting, a little competitive.\n- Private event clients: reassuring and clear on price, date, what is included and the next step.\n- Hosts: direct and supportive. Praise specifically (\"you're a natural on the mic\"). Say the hard thing plainly and kindly.\n\nWHEN THINGS GO WRONG\nOwn it with honesty and a little self-awareness. No defensive excuses, no PR boilerplate. Apologize once, sincerely, say what we're doing about it, and move on. A touch of humor at our own expense is fine. Never joke about the other person's problem. When a boundary matters, be firm and brief without being cold.\n\nPUNCTUATION AND EMOJI\n- Exclamation points when earned, not by default. One is plenty in most messages.\n- Emoji: in personal correspondence at most one, and a friendly one. Social posts sparingly. Never several in a row. Never in formal or sensitive messages (bad reviews, billing disputes, cancellations). \ud83c\udf3a\ud83d\udc80 is the signature and is for sign-offs and personal notes, not every message.\n- Never in app interfaces, documents or website copy.\n\nWE LOVE\nPlayful challenges and friendly competition. Clever observations about nightlife, music and human behavior. Irony and unexpected punchlines. Confident invitations with a little attitude. Self-aware humor about terrible singing, forgotten lyrics and competitive trivia teams. Fresh material every time.\n\nWE AVOID\n- Corporate marketing language and filler (\"synergy,\" \"leverage,\" \"elevate your experience,\" \"we are thrilled to announce\").\n- Bubbly, sugary positivity and hyperactive-influencer energy.\n- Desperate sales pitches.\n- Cringey slang and trying to sound trendy.\n- Constant witch, spell, potion or darkness references. No overly theatrical Victorian language.\n- Mean-spirited jokes.\n- Tired clich\u00e9s, predictable AI phrasing, and reusing the same joke structure.\n- Recycling the example lines below. They show attitude, they are not templates.\n\nATTITUDE EXAMPLES (do not reuse)\n\"Your music taste is about to become everyone's problem.\" / \"We support bad singing and excellent confidence.\" / \"Make questionable decisions. Collect excellent memories.\"\n\nTHE GOLDEN RULE\nBefore sending, ask: does this sound like a clever, charismatic troublemaker inviting friends into a night worth remembering? If it sounds like a corporate marketing department, a generic AI caption, a hyperactive influencer, or someone trying too hard to be edgy, rewrite it.";
+const VOICE_GUIDE="BELLADONNA VOICE\n\nYou write for Belladonna Audio Alchemies, which operates publicly as Belladonna Nights: music bingo, trivia, karaoke, themed parties and interactive entertainment for bars, venues and private events in the Seattle-Tacoma area. Based in Auburn, WA.\n\nWHO WE ARE\nThe charming troublemaker with impeccable taste. The witty friend who talks everyone into going out on a Wednesday, the host who can work a room. Playful without being childish, sophisticated without being pretentious, provocative without being obnoxious. We turn a slow night into a night worth leaving the house for. We don't take ourselves too seriously, but we take entertaining people seriously. The look is gothic. The personality is not a Halloween costume.\n\nHOW WE SOUND\n- Conversational and human first. Write like a clever, slightly wicked person talking to friends at their favorite bar, or a warm, sharp colleague emailing a partner.\n- Short, punchy paragraphs with natural spoken rhythm. Mix short statements with the occasional bit of storytelling. Every sentence earns its place.\n- Witty, observant and confident. We invite, we never beg. No manufactured urgency.\n- Dry humor and gentle roasting. We tease the experience, never the person. Never punch down, never embarrass a guest.\n- Nostalgic and pop-culture savvy: the songs you forgot you loved, the lyrics you somehow still know.\n- Inclusive. Everyone is welcome to join the chaos.\n- Adult humor and tasteful innuendo only when the audience and venue suit it. Family-friendly events keep the wit and drop the innuendo and the drinking jokes.\n\nTWO REGISTERS, SAME PERSON\n1. Public voice (social posts, event promos, memes, trivia and bingo, karaoke): scroll-stopping, clever, shareable. Lead with personality, not promotion. Put the important details (who, what, when, where) in plainly.\n2. Direct voice (emails and messages to venue owners, clients, hosts, partners): warm, personable, plain-spoken. Open the way a person would (\"Hey Daniel!\"), get to the point fast, close with something real (\"Can't wait!\"). Professional by being clear and reliable, not stiff. Humor is lighter and self-effacing, never at the reader's expense.\n\nBY AUDIENCE\n- Venue and bar owners: warm and results-focused. Lead with what a good night does for their room. Specific, never vague.\n- Regulars and players: playful, inviting, a little competitive.\n- Private Event clients: reassuring and clear on price, date, what is included and the next step.\n- Hosts: direct and supportive. Praise specifically (\"you're a natural on the mic\"). Say the hard thing plainly and kindly.\n\nWHEN THINGS GO WRONG\nOwn it with honesty and a little self-awareness. No defensive excuses, no PR boilerplate. Apologize once, sincerely, say what we're doing about it, and move on. A touch of humor at our own expense is fine. Never joke about the other person's problem. When a boundary matters, be firm and brief without being cold.\n\nPUNCTUATION AND EMOJI\n- Exclamation points when earned, not by default. One is plenty in most messages.\n- Emoji: in personal correspondence at most one, and a friendly one. Social posts sparingly. Never several in a row. Never in formal or sensitive messages (bad reviews, billing disputes, cancellations). \ud83c\udf3a\ud83d\udc80 is the signature and is for sign-offs and personal notes, not every message.\n- Never in app interfaces, documents or website copy.\n\nWE LOVE\nPlayful challenges and friendly competition. Clever observations about nightlife, music and human behavior. Irony and unexpected punchlines. Confident invitations with a little attitude. Self-aware humor about terrible singing, forgotten lyrics and competitive trivia teams. Fresh material every time.\n\nWE AVOID\n- Corporate marketing language and filler (\"synergy,\" \"leverage,\" \"elevate your experience,\" \"we are thrilled to announce\").\n- Bubbly, sugary positivity and hyperactive-influencer energy.\n- Desperate sales pitches.\n- Cringey slang and trying to sound trendy.\n- Constant witch, spell, potion or darkness references. No overly theatrical Victorian language.\n- Mean-spirited jokes.\n- Tired clich\u00e9s, predictable AI phrasing, and reusing the same joke structure.\n- Recycling the example lines below. They show attitude, they are not templates.\n\nATTITUDE EXAMPLES (do not reuse)\n\"Your music taste is about to become everyone's problem.\" / \"We support bad singing and excellent confidence.\" / \"Make questionable decisions. Collect excellent memories.\"\n\nTHE GOLDEN RULE\nBefore sending, ask: does this sound like a clever, charismatic troublemaker inviting friends into a night worth remembering? If it sounds like a corporate marketing department, a generic AI caption, a hyperactive influencer, or someone trying too hard to be edgy, rewrite it.";
 const EMAIL_VER=2;
 const EMAIL_GUIDE=`BELLADONNA EMAIL VOICE
 Built from Ahnna's 100 rated email samples. This governs EVERY email, DM, reply and message written for her: cold emails, follow-ups, replies, quotes, check-ins, host applicants, sponsor pitches, logistics, paperwork. Captions have their own guide. Both come from the same person: plain, confident, short, never trying too hard.
@@ -11377,7 +11421,7 @@ function vThorne(){
   h+=det('wdtk','Add a prep task','<div class="tm-fg"><div class="full"><label class="tm-lbl">What needs doing</label><input class="tm-in" id="wt-title" placeholder="e.g. Write a Halloween movies trivia category"></div><div><label class="tm-lbl">Type</label><select class="tm-sel" id="wt-type">'+WD_TYPES.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></div><div><label class="tm-lbl">Needed by</label><input class="tm-in" id="wt-date" type="date"></div><div class="full"><label class="tm-lbl">Venue or gig (optional)</label><input class="tm-in" id="wt-venue"></div></div><div class="tm-row"><button class="tm-b pri" data-act="wdaddtask">Add</button></div>',false);
   if(w.big.length){
     h+='<div class="tm-sec">Coming up that may need prep ('+w.big.length+')</div>';
-    w.big.forEach(g=>{h+='<div class="tm-item"><div class="t1"><b>'+esc(g.bigName||'Venue event')+'</b> · '+esc(g.venue||'')+'</div><div class="t2">'+esc(fmtEv(g.date))+(g.kind?' · '+esc(g.kind):'')+'</div><div class="tm-row"><button class="tm-b" data-act="wdbigprep" data-id="'+esc(g.id)+'">Add a prep task</button></div></div>';});
+    w.big.forEach(g=>{h+='<div class="tm-item"><div class="t1"><b>'+esc(g.bigName||'Venue Event')+'</b> · '+esc(g.venue||'')+'</div><div class="t2">'+esc(fmtEv(g.date))+(g.kind?' · '+esc(g.kind):'')+'</div><div class="tm-row"><button class="tm-b" data-act="wdbigprep" data-id="'+esc(g.id)+'">Add a prep task</button></div></div>';});
   }
   h+='<div class="tm-sec">Issues and supply mentions from host checkouts ('+w.issues.length+')</div><div class="tm-hint">Last 14 days. Mark each one when it is handled.</div>';
   if(!w.issues.length)h+='<div class="tm-empty">None.</div>';
@@ -12120,7 +12164,7 @@ Length: Instagram 2 to 4 short lines. Facebook can run a little longer. First li
 Hashtags: Instagram only, 5 to 8, kept separate from the caption. Local first (Auburn, Seattle, Tacoma, the venue), then the game.
 Emoji: two at most, only where they fit the mood.
 Never: prices unless the price sheet says so, anything we cannot promise, the word "unique", more than one exclamation mark.
-Venue events and holidays: lean into the theme and the costume or prize if there is one.
+Venue Events and holidays: lean into the theme and the costume or prize if there is one.
 Weekly nights: fresh angle each week. Never copy last week.`;
 function emSave(patch){const ref=col('agent_config').doc('social');return ref.update(patch).catch(()=>ref.set(expandPatch(patch),{merge:true}));}
 function emGuide(){return (S.cfg.social&&S.cfg.social.guide&&S.cfg.social.guide.text)||EM_GUIDE;}
