@@ -2111,10 +2111,11 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>What this event needs</div>
       <div class="vm-grid vm-g3">
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedBingo" onchange="gigNeedsSync()"> Bingo</label><div id="gigBingoWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigBingoRounds"></div></div>
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedTrivia" onchange="gigNeedsSync()"> Trivia</label><div id="gigTriviaWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigTriviaRounds"></div></div>
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedKaraoke"> Karaoke list</label></div>
+        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedBingo" onchange="gigNeedsSync()"> Bingo</label><div id="gigBingoWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigBingoRounds" oninput="gigPicksRender()"></div></div>
+        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedTrivia" onchange="gigNeedsSync()"> Trivia</label><div id="gigTriviaWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigTriviaRounds" oninput="gigPicksRender()"></div></div>
+        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedKaraoke" onchange="gigNeedsSync()"> Karaoke list</label></div>
       </div>
+      <div id="gigPicksBox"></div>
     </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>Notes</div><div class="form-group"><textarea class="form-textarea" id="gigNotes" style="min-height:80px;"></textarea></div></div>
     <div class="modal-actions vm-actions">
@@ -2747,12 +2748,37 @@ function veNameBox(p){
   const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
   return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>'+veNeedsLine(p,g);
 }
-function gigPicksTxt(s){const f=a=>(a||[]).filter(x=>x&&x.name).map(x=>x.name).join(', ');const o=[];if(f(s.bingoPicks))o.push('Bingo: '+f(s.bingoPicks));if(f(s.triviaPicks))o.push('Trivia: '+f(s.triviaPicks));if(s.karaokePick&&s.karaokePick.name)o.push('Karaoke: '+s.karaokePick.name);return o.join(' \u00B7 ');}
-function veNeedsLine(p,g){
-  const s=g||p,id=escAttr(p.id);
-  const one=(k,label,on,r)=>'<label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'');
-  return '<div style="margin:.6rem 0 0;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>'+one('bingo','Bingo',!!s.needBingo,s.bingoRounds||1)+one('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1)+one('karaoke','Karaoke list',!!s.needKaraoke,null)+'</div>'+(gigPicksTxt(s)?'<div style="margin:.3rem 0 0;font-size:.8rem;color:#AC797B" onclick="event.stopPropagation()">Assigned in the Vault: '+esc(gigPicksTxt(s))+'</div>':'');
+let hqPickO=null,hqPickP=null;
+function hqLoadPicks(){
+  if(hqPickP)return hqPickP;
+  const nm=(a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base',numeric:true});
+  const rd=async n=>{try{return (await db.collection(n).get()).docs.map(d=>({id:d.id,name:d.data().name||'',a:!!d.data().archived})).filter(x=>x.name&&!x.a).sort(nm);}catch(e){return [];}};
+  hqPickP=(async()=>{
+    let k=[];try{if(rtdb){const v=(await rtdb.ref('trivia/categories').once('value')).val()||{};k=Object.entries(v).filter(([id,c])=>c&&c.plannerTier==='karaoke'&&!c.archived).map(([id,c])=>({id,name:c.name||c.title||''})).filter(x=>x.name).sort(nm);}}catch(e){}
+    hqPickO={trivia:await rd('triviaCategories'),bingo:await rd('bingoLists'),karaoke:k};
+    try{renderScheduleAll();}catch(e){}try{veRender();}catch(e){}
+    return hqPickO;})();
+  return hqPickP;
 }
+function hqPickName(kind,p){if(!p)return '';const it=((hqPickO||{})[kind]||[]).find(x=>x.id===p.id);return it?it.name:(p.name||'');}
+function hqPickOptHtml(kind,cur){const items=(hqPickO||{})[kind]||[],has=cur&&cur.id&&items.some(x=>x.id===cur.id);
+  return '<option value="">Not picked yet</option>'+(cur&&cur.id&&!has?'<option value="'+escAttr(cur.id)+'" selected>'+esc(cur.name||cur.id)+'</option>':'')+items.map(x=>'<option value="'+escAttr(x.id)+'"'+(cur&&cur.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');}
+function gigPicksTxt(s){const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));return o.join(' · ');}
+function veNeedsLine(p,g){
+  hqLoadPicks();
+  const s=g||p,id=escAttr(p.id);
+  const head=(k,label,on,r)=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.4rem"><label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'')+'</div>';
+  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0 0 1.4rem"><span style="width:90px">'+label+' '+(i+1)+'</span><select class="form-input" style="flex:1" onchange="veNeedPick(\''+id+'\',\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
+  const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>';
+  h+=head('bingo','Bingo',!!s.needBingo,s.bingoRounds||1);if(s.needBingo)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round',i,(s.bingoPicks||[])[i]||null);
+  h+=head('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1);if(s.needTrivia)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round',i,(s.triviaPicks||[])[i]||null);
+  h+=head('karaoke','Karaoke list',!!s.needKaraoke,null);if(s.needKaraoke)h+=row('karaoke','Karaoke list',0,s.karaokePick||null).replace(/ 1<\/span>/,'</span>');
+  return h+'</div>';
+}
+function veNeedPick(id,kind,i,val){const p=veEvents().find(x=>x.id===id);if(!p)return;const s=veGigOf(p)||p;
+  const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;
+  if(kind==='karaoke'){veNeedPatch(p,{karaokePick:pk});return;}
+  const key=kind==='bingo'?'bingoPicks':'triviaPicks',n=Math.max(1,(kind==='bingo'?s.bingoRounds:s.triviaRounds)||1),arr=Array.from({length:n},(_,k)=>(s[key]||[])[k]||null);arr[i]=pk;veNeedPatch(p,{[key]:arr});}
 function veNeedPatch(p,patch){const g=veGigOf(p);if(g){Object.assign(g,patch);persistGig(g,false);try{renderScheduleAll();}catch(e){}veRender();hqToast('Saved.');}else veSave(p,patch);}
 function veNeedSet(id,k,on){const p=veEvents().find(x=>x.id===id);if(!p)return;const K=k==='bingo'?'Bingo':k==='trivia'?'Trivia':'Karaoke',patch={['need'+K]:!!on};if(k!=='karaoke')patch[k+'Rounds']=on?1:0;veNeedPatch(p,patch);}
 function veNeedRounds(id,k,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,{[k+'Rounds']:Math.max(1,parseInt(v)||1)});}
@@ -2763,7 +2789,7 @@ function veRename(id,v){
   if(g){g.bigName=v;persistGig(g,false);hqToast('Event name saved.');veRender();return;}
   const ven=veVenueOf(p);veSave(p,{title:'Venue Event: '+(v||'Event')+(ven?' at '+ven:'')});hqToast('Event name saved.');
 }
-function veOpen(){veListen();veRender();}
+function veOpen(){veListen();veRender();hqLoadPicks();}
 function veListen(){if(_veOn||!db)return;_veOn=true;
   const err=e=>{const el=document.getElementById('veList');if(el)el.innerHTML='<div class="empty-state">Could not load venue events: '+esc(e.message)+'</div>';};
   db.collection('socialPosts').where('type','==','big').onSnapshot(sn=>{_veP=sn.docs.map(d=>Object.assign({id:d.id},d.data()));veRender();},err);
@@ -4742,7 +4768,7 @@ function createGigEntry(base,repeatMode,count,existing){
     if(isMonthly)d.setMonth(d.getMonth()+w);
     else d.setDate(d.getDate()+w*(isBiweekly?14:7));
     const dateStr=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const entry={id:Date.now().toString()+'_'+w+'_'+Math.random().toString(36).slice(2,6),date:dateStr,timeLocked:!!base.timeLocked,time:base.time||'',endTime:base.endTime||'',kind:base.kind||'',venue:base.venue,host:base.host||'Unassigned',status:'scheduled',notes:base.notes||'',bigNight:!!base.bigNight,fbEvent:!!base.fbEvent,bigName:base.bigName||'',needBingo:!!base.needBingo,bingoRounds:base.bingoRounds||0,needTrivia:!!base.needTrivia,triviaRounds:base.triviaRounds||0,needKaraoke:!!base.needKaraoke,seriesId,cadence,cadenceAnchor:cadence?base.date:''};
+    const entry={id:Date.now().toString()+'_'+w+'_'+Math.random().toString(36).slice(2,6),date:dateStr,timeLocked:!!base.timeLocked,time:base.time||'',endTime:base.endTime||'',kind:base.kind||'',venue:base.venue,host:base.host||'Unassigned',status:'scheduled',notes:base.notes||'',bigNight:!!base.bigNight,fbEvent:!!base.fbEvent,bigName:base.bigName||'',needBingo:!!base.needBingo,bingoRounds:base.bingoRounds||0,needTrivia:!!base.needTrivia,triviaRounds:base.triviaRounds||0,needKaraoke:!!base.needKaraoke,bingoPicks:base.bingoPicks||[],triviaPicks:base.triviaPicks||[],karaokePick:base.karaokePick||null,seriesId,cadence,cadenceAnchor:cadence?base.date:''};
     gigSchedule.push(entry);
     persistGig(entry,false);
   }
@@ -5284,7 +5310,7 @@ function openGigModal(id,presetHost){
   document.getElementById('gigEndTime').value=g?g.endTime||'':'';
   document.getElementById('gigNotes').value=g?g.notes||'':'';
   document.getElementById('gigBig').checked=!!(g&&g.bigNight);document.getElementById('gigFb').checked=!!(g&&g.fbEvent);document.getElementById('gigBigName').value=g?g.bigName||'':'';
-  document.getElementById('gigNeedBingo').checked=!!(g&&g.needBingo);document.getElementById('gigBingoRounds').value=g&&g.needBingo?(g.bingoRounds||1):'';document.getElementById('gigNeedTrivia').checked=!!(g&&g.needTrivia);document.getElementById('gigTriviaRounds').value=g&&g.needTrivia?(g.triviaRounds||1):'';document.getElementById('gigNeedKaraoke').checked=!!(g&&g.needKaraoke);gigNeedsSync();
+  document.getElementById('gigNeedBingo').checked=!!(g&&g.needBingo);document.getElementById('gigBingoRounds').value=g&&g.needBingo?(g.bingoRounds||1):'';document.getElementById('gigNeedTrivia').checked=!!(g&&g.needTrivia);document.getElementById('gigTriviaRounds').value=g&&g.needTrivia?(g.triviaRounds||1):'';document.getElementById('gigNeedKaraoke').checked=!!(g&&g.needKaraoke);gigPicksCtx={bingoPicks:(g&&g.bingoPicks)||[],triviaPicks:(g&&g.triviaPicks)||[],karaokePick:(g&&g.karaokePick)||null};gigNeedsSync();hqLoadPicks().then(gigPicksRender);
   populateGigKindChips(g?g.kind:null);
   populateGigVenueChips(g?g.venue:null);
   populateGigHostChips(g?g.host:(presetHost||null));
@@ -5298,8 +5324,17 @@ function openGigModal(id,presetHost){
   pendingGigDate=null;
   document.getElementById('gigModal').classList.add('open');
 }
-function gigNeedsSync(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked;document.getElementById('gigBingoWrap').style.display=b?'block':'none';document.getElementById('gigTriviaWrap').style.display=t?'block':'none';if(b&&!document.getElementById('gigBingoRounds').value)document.getElementById('gigBingoRounds').value=1;if(t&&!document.getElementById('gigTriviaRounds').value)document.getElementById('gigTriviaRounds').value=1;}
-function gigNeedsRead(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked;return{needBingo:b,bingoRounds:b?Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1):0,needTrivia:t,triviaRounds:t?Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1):0,needKaraoke:document.getElementById('gigNeedKaraoke').checked};}
+function gigNeedsSync(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked;document.getElementById('gigBingoWrap').style.display=b?'block':'none';document.getElementById('gigTriviaWrap').style.display=t?'block':'none';if(b&&!document.getElementById('gigBingoRounds').value)document.getElementById('gigBingoRounds').value=1;if(t&&!document.getElementById('gigTriviaRounds').value)document.getElementById('gigTriviaRounds').value=1;gigPicksRender();}
+function gigNeedsRead(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked,k=document.getElementById('gigNeedKaraoke').checked,nb=b?Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1):0,nt=t?Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1):0;
+  const fit=(a,n)=>Array.from({length:n},(_,i)=>(a||[])[i]||null);
+  return{needBingo:b,bingoRounds:nb,needTrivia:t,triviaRounds:nt,needKaraoke:k,bingoPicks:fit(gigPicksCtx.bingoPicks,nb),triviaPicks:fit(gigPicksCtx.triviaPicks,nt),karaokePick:k?(gigPicksCtx.karaokePick||null):null};}
+let gigPicksCtx={bingoPicks:[],triviaPicks:[],karaokePick:null};
+function gigPicksRender(){const box=document.getElementById('gigPicksBox');if(!box)return;
+  const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked,k=document.getElementById('gigNeedKaraoke').checked,nb=Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1),nt=Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1);
+  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem"><span style="width:100px;font-size:.8rem;color:var(--text2)">'+label+'</span><select class="form-input" style="flex:1" onchange="gigPick(\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
+  let h='';if(b)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round '+(i+1),i,gigPicksCtx.bingoPicks[i]);if(t)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round '+(i+1),i,gigPicksCtx.triviaPicks[i]);if(k)h+=row('karaoke','Karaoke list',0,gigPicksCtx.karaokePick);
+  box.innerHTML=h;hqLoadPicks();}
+function gigPick(kind,i,val){const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;if(kind==='karaoke'){gigPicksCtx.karaokePick=pk;return;}const key=kind==='bingo'?'bingoPicks':'triviaPicks';const a=(gigPicksCtx[key]||[]).slice();while(a.length<=i)a.push(null);a[i]=pk;gigPicksCtx[key]=a;}
 function openGigModalOnDate(dateStr){pendingGigDate=dateStr;openGigModal(null);}
 // From a Host Roster card's "+ Assign Gig" — opens a brand-new gig with this
 // host already selected; pick the venue/date/kind as usual and save. Goes
