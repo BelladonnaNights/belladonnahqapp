@@ -2708,26 +2708,29 @@ function veChecklist(p){
   }).join('');
 }
 let _veSubOpen={};
-const VE_SUBS={disc:{label:'Post titles',n:3},groups:{label:'Group titles',n:1}};
-function veSubList(p,k){const l=(p.subs||{})[k];return Array.isArray(l)&&l.length?l:Array(VE_SUBS[k].n).fill('');}
+const VE_SUBS={disc:{label:'Post titles',n:3,from:14,to:2},groups:{label:'Group titles',n:3,from:10,to:2}};
+function veSubList(p,k){const n=VE_SUBS[k].n,l=Array.isArray((p.subs||{})[k])?(p.subs[k]).slice():[];while(l.length<n)l.push('');return l;}
+function veSubDone(p,k){const L=veSubList(p,k),d=((p.subsDone||{})[k])||[];return L.map((_,i)=>d[i]===true?'done':(d[i]||''));}
+function veSubDue(p,k,i,n){const c=VE_SUBS[k],off=n<2?c.from:c.from-Math.round(i*(c.from-c.to)/(n-1));return veAdd(p.date,-off);}
 function veRow(p,x,row){
   const cfg=VE_SUBS[x.k];if(!cfg)return row;
-  const L=veSubList(p,x.k),open=!!_veSubOpen[p.id+x.k],filled=L.filter(v=>String(v).trim()).length,id=escAttr(p.id);
-  let h='<div style="margin:.15rem 0 .35rem 14px"><div style="cursor:pointer;font-size:.74rem;color:var(--gold);padding:.2rem .2rem" onclick="veSubTog(\''+id+'\',\''+x.k+'\')">'+(open?'▾ ':'▸ ')+cfg.label+' <span style="color:var(--text3)">('+filled+' entered, '+L.filter((v,i)=>String(v).trim()&&veSubDone(p,x.k)[i]).length+' posted)</span></div>';
+  const L=veSubList(p,x.k),D=veSubDone(p,x.k),open=!!_veSubOpen[p.id+x.k],filled=L.filter(v=>String(v).trim()).length,id=escAttr(p.id),t=veToday();
+  let h='<div style="margin:.15rem 0 .35rem 14px"><div style="cursor:pointer;font-size:.74rem;color:var(--gold);padding:.2rem .2rem" onclick="veSubTog(\''+id+'\',\''+x.k+'\')">'+(open?'\u25BE ':'\u25B8 ')+cfg.label+' <span style="color:var(--text3)">('+filled+' entered, '+L.filter((v,i)=>String(v).trim()&&D[i]).length+' posted)</span></div>';
   if(open){
-    const D=veSubDone(p,x.k);
-    h+=L.map((v,i)=>'<div style="display:flex;gap:.4rem;align-items:center;margin:.25rem 0 0 1rem"><input type="checkbox" title="Posted" '+(D[i]?'checked':'')+' style="width:18px;height:18px;accent-color:var(--gold);cursor:pointer" onchange="veSubChk(\''+id+'\',\''+x.k+'\','+i+',this.checked)"><input type="text" class="form-input" style="flex:1;'+(D[i]?'text-decoration:line-through;opacity:.6;':'')+'" value="'+escAttr(v)+'" onchange="veSubSet(\''+id+'\',\''+x.k+'\','+i+',this.value)"><button type="button" class="btn-sm" onclick="veSubDel(\''+id+'\',\''+x.k+'\','+i+')">×</button></div>').join('');
+    h+=L.map((v,i)=>{const due=veSubDue(p,x.k,i,L.length),late=!D[i]&&due<t,dv=/^\d{4}-/.test(D[i])?D[i]:'';
+      const left=D[i]?'<span style="width:78px;flex:none;font-size:.72rem;color:var(--text3)">Posted</span>':'<span style="width:78px;flex:none;font-size:.72rem;'+(late?'color:#c0584f;font-weight:700':'color:var(--text3)')+'">Due '+new Date(due+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</span>';
+      return '<div style="display:flex;gap:.4rem;align-items:center;margin:.25rem 0 0 1rem">'+left+'<input type="checkbox" title="Posted" '+(D[i]?'checked':'')+' style="width:18px;height:18px;accent-color:var(--gold);cursor:pointer" onchange="veSubChk(\''+id+'\',\''+x.k+'\','+i+',this.checked)"><input type="text" class="form-input" style="flex:1;'+(D[i]?'text-decoration:line-through;opacity:.6;':'')+'" value="'+escAttr(v)+'" onchange="veSubSet(\''+id+'\',\''+x.k+'\','+i+',this.value)"><input type="date" class="form-input" title="Date posted" style="width:auto" value="'+escAttr(dv)+'" onchange="veSubDate(\''+id+'\',\''+x.k+'\','+i+',this.value)"><button type="button" class="btn-sm" onclick="veSubDel(\''+id+'\',\''+x.k+'\','+i+')">\u00D7</button></div>';}).join('');
     h+='<div style="margin:.35rem 0 0 1rem"><button type="button" class="btn-sm" onclick="veSubAdd(\''+id+'\',\''+x.k+'\')">+ Add another</button></div>';
   }
   return row+h+'</div>';
 }
 function veSubTog(id,k){_veSubOpen[id+k]=!_veSubOpen[id+k];veRender();}
-function veSubDone(p,k){const L=veSubList(p,k),d=((p.subsDone||{})[k])||[];return L.map((_,i)=>!!d[i]);}
-function veSubSave(id,k,fn){const p=veEvents().find(x=>x.id===id);if(!p)return;const L=veSubList(p,k).slice(),D=veSubDone(p,k);fn(L,D);veSave(p,{subs:Object.assign({},p.subs||{},{[k]:L}),subsDone:Object.assign({},p.subsDone||{},{[k]:D})});}
-function veSubChk(id,k,i,v){veSubSave(id,k,(L,D)=>{D[i]=!!v;});}
+function veSubSave(id,k,fn){const p=veEvents().find(x=>x.id===id);if(!p)return;const L=veSubList(p,k),D=veSubDone(p,k).map(v=>v==='done'?true:v);fn(L,D);veSave(p,{subs:Object.assign({},p.subs||{},{[k]:L}),subsDone:Object.assign({},p.subsDone||{},{[k]:D})});}
+function veSubChk(id,k,i,v){veSubSave(id,k,(L,D)=>{D[i]=v?veToday():'';});}
+function veSubDate(id,k,i,v){veSubSave(id,k,(L,D)=>{D[i]=v||'';});}
 function veSubSet(id,k,i,v){veSubSave(id,k,L=>{L[i]=v.trim();});}
-function veSubAdd(id,k){_veSubOpen[id+k]=true;veSubSave(id,k,(L,D)=>{L.push('');D.push(false);});}
-function veSubDel(id,k,i){veSubSave(id,k,(L,D)=>{L.splice(i,1);D.splice(i,1);if(!L.length){L.push('');D.push(false);}});}
+function veSubAdd(id,k){_veSubOpen[id+k]=true;veSubSave(id,k,(L,D)=>{L.push('');D.push('');});}
+function veSubDel(id,k,i){veSubSave(id,k,(L,D)=>{if(L.length<=VE_SUBS[k].n){L[i]='';D[i]='';}else{L.splice(i,1);D.splice(i,1);}});}
 function veRender(){
   const el=document.getElementById('veList');if(!el)return;
   const all=veEvents(),venues=[...new Set(all.map(veVenueOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -2742,11 +2745,17 @@ function veRender(){
 }
 function veNameBox(p){
   const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
-  return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>'+veNeedsLine(g);
+  return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>'+veNeedsLine(p,g);
 }
-function veNeedsLine(g){if(!g)return '';const a=[];if(g.needBingo)a.push('Bingo, '+(g.bingoRounds||1)+' round'+((g.bingoRounds||1)>1?'s':''));if(g.needTrivia)a.push('Trivia, '+(g.triviaRounds||1)+' round'+((g.triviaRounds||1)>1?'s':''));if(g.needKaraoke)a.push('Karaoke list');
-  return '<div style="margin:.5rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()">Needs: '+(a.length?esc(a.join(' \u00B7 ')):'nothing set')+' <button type="button" class="btn-sm" style="margin-left:.5rem" onclick="openGigModal(\''+escAttr(g.id)+'\')">Edit</button></div>';
+function veNeedsLine(p,g){
+  const s=g||p,id=escAttr(p.id);
+  const one=(k,label,on,r)=>'<label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'');
+  return '<div style="margin:.6rem 0 0;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>'+one('bingo','Bingo',!!s.needBingo,s.bingoRounds||1)+one('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1)+one('karaoke','Karaoke list',!!s.needKaraoke,null)+'</div>';
 }
+function veNeedPatch(p,patch){const g=veGigOf(p);if(g){Object.assign(g,patch);persistGig(g,false);try{renderScheduleAll();}catch(e){}veRender();hqToast('Saved.');}else veSave(p,patch);}
+function veNeedSet(id,k,on){const p=veEvents().find(x=>x.id===id);if(!p)return;const K=k==='bingo'?'Bingo':k==='trivia'?'Trivia':'Karaoke',patch={['need'+K]:!!on};if(k!=='karaoke')patch[k+'Rounds']=on?1:0;veNeedPatch(p,patch);}
+function veNeedRounds(id,k,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,{[k+'Rounds']:Math.max(1,parseInt(v)||1)});}
+
 function veRename(id,v){
   v=String(v||'').trim();const p=veEvents().find(x=>x.id===id);if(!p)return;
   const g=veGigOf(p);
