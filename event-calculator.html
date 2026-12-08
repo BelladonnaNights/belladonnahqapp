@@ -1,131 +1,1652 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- private-event-book.html (was event-book.html) -->
-<title>Book Belladonna For Your Private Event</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belladonna Entertainment — Event Calculator</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;1,400;1,500&display=swap');
-*{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#080808;--panel:#111;--field:#181818;--edge:rgba(255,255,255,.11);--gold:#c9a84c;--gold-soft:#e8c96a;--text:#f0ede8;--muted:#b0a898;--dim:#817b71;--shine:linear-gradient(135deg,#c9a84c 0%,#f5df90 45%,#c9a84c 70%,#e2b84a 100%)}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:15px/1.6 'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
-button,input,select,textarea{font:inherit}button{cursor:pointer}
-.topbar{height:64px;border-bottom:1px solid var(--edge);display:flex;align-items:center;background:#0b0b0b}
-.navinner{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100% - 32px,940px);margin:auto}
-.tbrand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
-.brandmark{width:32px;height:32px;display:grid;place-items:center;color:var(--gold);border:1px solid rgba(201,168,76,.45);border-radius:50%;font-size:18px}
-.brandwords{display:flex;gap:8px;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.065em}.brandwords span:last-child{color:var(--gold)}
-.navlink{font-size:12px;color:var(--muted);text-decoration:none}.navlink:hover{color:var(--gold-soft)}
-.wrap{width:min(100% - 32px,640px);margin:0 auto;padding:1.6rem 0 3rem}
-.brand{display:none}
-.gold-line{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.32),transparent);margin:1.4rem 0}
-h1{font:600 clamp(26px,6vw,38px)/1.2 'Cinzel',serif;letter-spacing:.015em;text-align:center}
-.sub{color:var(--muted);text-align:center;margin-top:.9rem;font-size:15px;line-height:1.8}
-.eyebrow{font:600 10px/1.4 'Cinzel',serif;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;text-align:center;margin-bottom:.8rem}
-.orn{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.32),transparent);margin:1.6rem 0;font-size:0;color:transparent}
-.panel{background:var(--panel);border:1px solid rgba(201,168,76,.25);border-radius:14px;padding:1.6rem 1.4rem;margin-bottom:1rem}
-.sec-title{font:600 12px 'Cinzel',serif;letter-spacing:.075em;color:var(--gold-soft);margin-bottom:.9rem}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;text-align:center;text-decoration:none;font:600 12px 'Cinzel',serif;letter-spacing:.06em;border-radius:8px;padding:13px 23px;min-height:52px;border:1px solid rgba(201,168,76,.35);color:var(--gold-soft);background:rgba(201,168,76,.045);transition:.18s}
-.btn:hover{background:rgba(201,168,76,.1)}
-.btn.solid{background:var(--shine);color:#17120a;border:1px solid #d5b362}
-.btn.solid:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.btn:disabled{opacity:.55;cursor:default;transform:none}
-.form-label{font:600 11px 'Cinzel',serif;letter-spacing:.08em;color:#c8c0b2;display:block;margin-bottom:.5rem}
-.form-input,.form-textarea{width:100%;min-width:0;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:var(--field);color:var(--text);outline:none;padding:12px 13px;font-size:15px;min-height:48px;transition:border-color .15s}
-.form-input:focus{border-color:rgba(201,168,76,.68);box-shadow:0 0 0 2px rgba(201,168,76,.07)}
-.fg{margin-bottom:1.1rem}
-.err{color:#e0705f;font-size:.8rem;margin-top:.35rem;display:none}
-.has-err .form-input{border-color:#e0705f}.has-err .err{display:block}
-.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
-.social{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:1rem}
-.social a{font:600 11px 'Cinzel',serif;letter-spacing:.08em;color:var(--muted);text-decoration:none;padding:.6rem 1rem}
-.social a:hover{color:var(--gold)}
-.foot{text-align:center;color:var(--dim);font-size:12px;margin-top:1.2rem}
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;600;700&family=Josefin+Sans:wght@200;300;400;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:120%;scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+#summary,#addr,#mainOpts{scroll-margin-top:90px;}
+:root{
+  --bg:#000000;--surface:#0d0d0d;--surface2:#141414;--surface3:#1a1a1a;--surface4:#212121;
+  --border:rgba(180,150,100,0.16);--border2:rgba(180,150,100,0.34);--border-gold:rgba(201,169,110,0.4);
+  --gold:#c9a96e;--gold2:#e0bc7e;--gold-dim:rgba(201,169,110,0.12);
+  --purple:#a68a5c;--purple2:#8f7550;--purple3:#5c4b32;--purple-dim:rgba(180,150,100,0.1);
+  --rose:#b0505a;--teal:#5a8a78;--live:#3a9a5a;--live-dim:rgba(58,154,90,0.12);
+  --text:#f0ece0;--text2:#b8ad98;--text3:#8a8272;--text4:#4a4638;
+  --purple-btn:#c9a96e;
+  --violet:#AC797B;--violet-dim:rgba(172,121,123,0.1);--violet-border:rgba(172,121,123,0.35);
+}
+:root[data-theme="light"]{
+  --bg:#faf6ef;--surface:#ffffff;--surface2:#f4eee3;--surface3:#ece4d6;--surface4:#e2d8c6;
+  --border:rgba(120,90,40,0.2);--border2:rgba(120,90,40,0.38);--border-gold:rgba(138,106,47,0.55);
+  --gold:#8a6a2f;--gold2:#6f5320;--gold-dim:rgba(138,106,47,0.12);
+  --text:#1f1c16;--text2:#4a4439;--text3:#6b6355;--text4:#a79e8c;
+}
+:root[data-theme="light"] input[type=date]{color-scheme:light;}
+:root[data-theme="light"] .overlay{background:rgba(250,246,239,0.96);}
+html{background:var(--bg);}
+/* public page: Josefin Sans body (staff admin pop-up uses DM Sans) */
+body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-weight:300;font-size:1rem;line-height:1.5;min-height:100vh;letter-spacing:0.04em;overflow-x:hidden;}
 
-select.form-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c9a84c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-position:right 14px center;background-repeat:no-repeat;padding-right:40px}
-.form-textarea{resize:vertical;min-height:110px}
-.chips{display:flex;flex-wrap:wrap;gap:.5rem}
-.chip{position:relative}
-.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
-.chip span{display:grid;place-items:center;min-width:62px;height:44px;padding:0 .8rem;border:1px solid rgba(255,255,255,.18);border-radius:7px;color:var(--muted);background:var(--field);font-size:13px;transition:.15s}
-.chip input:checked+span{background:rgba(201,168,76,.14);border-color:var(--gold);color:var(--gold-soft)}
-.chip input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
-.chip span:hover{border-color:rgba(201,168,76,.5)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
-.step{background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:1rem 1.1rem}
-.stepnum{font:24px 'Bebas Neue',sans-serif;color:var(--gold);letter-spacing:.04em}
-.steptitle{font-size:14px;font-weight:600}
-@media(max-width:640px){.steps{grid-template-columns:1fr}}
-.tog{display:flex;gap:.5rem;margin-bottom:1.2rem}.tog button{flex:1;min-height:48px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:var(--field);color:var(--muted);font:600 11px 'Cinzel',serif;letter-spacing:.06em;padding:0 .8rem}.tog button.on{background:var(--shine);color:#17120a;border-color:#d5b362}
-.soc-ico{display:flex;gap:.9rem;align-items:center;justify-content:center}.soc-ico a{color:var(--gold);display:inline-flex;padding:4px}.soc-ico a:hover{color:var(--gold-soft)}
-.navright{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.navright .soc-ico{justify-content:flex-end}
-.navlink{font:600 10px 'Cinzel',serif!important;letter-spacing:.14em;text-transform:uppercase}
-.foot{font:600 11px 'Cinzel',serif!important;letter-spacing:.14em;text-transform:uppercase}.foot a{color:var(--muted);text-decoration:none}.foot a:hover{color:var(--gold-soft)}.footsoc{margin-top:1.4rem}
-.brandwords{gap:5px!important}.brandmark{border:none!important;border-radius:0!important;width:36px!important;height:36px!important}.brandmark img{width:100%;height:100%;object-fit:contain}
-.chips.sq .chip span{min-width:48px}.chk{display:flex;gap:.6rem;align-items:center;color:var(--muted);font-size:14px}.chk input{width:20px;height:20px;accent-color:#c9a84c}
-</style></head><body>
-<header class="topbar"><div class="navinner"><a class="tbrand" href="https://www.belladonnanights.com/"><span class="brandmark"><img src="logo.png" alt="Belladonna" onerror="this.parentNode.innerHTML='&#10022;'"></span><span class="brandwords"><span>Belladonna</span><span>Nights</span></span></a><div class="navright"><span class="soc-ico"><a href="https://www.facebook.com/belladonnaentertainment/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V13h2.8v8h3.1z"/></svg></a><a href="https://www.instagram.com/belladonna.nights/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a></span><a class="navlink" href="https://www.belladonnanights.com/">Visit website</a></div></div></header>
-<div class="wrap">
-<div class="brand"></div>
-<div class="gold-line"></div>
-<div class="eyebrow">Parties, events, weddings &amp; special occasions</div>
-<h1>Book Belladonna For Your Private Event</h1>
-<div class="orn">&#10022; &#10022; &#10022;</div>
-<div id="formWrap" class="panel"><div class="sec-title">Tell us about your event</div>
-<form id="f" novalidate>
-<div class="hp" aria-hidden="true"><label>Website<input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
-<div class="fg" data-f="name"><label class="form-label" for="name">Your name *</label><input class="form-input" id="name" autocomplete="name"><div class="err">Please add your name.</div></div>
-<div class="fg"><label class="form-label" for="org">Company or group <span style="opacity:.6">(if it applies)</span></label><input class="form-input" id="org" autocomplete="organization"></div>
-<div class="fg" data-f="phone"><label class="form-label" for="phone">Phone *</label><input class="form-input" id="phone" type="tel" autocomplete="tel"><div class="err">Please enter a phone number with area code.</div></div>
-<div class="fg" data-f="email"><label class="form-label" for="email">Email *</label><input class="form-input" id="email" type="email" autocomplete="email"><div class="err">Please enter a valid email address.</div></div>
-<div class="fg" data-f="evType"><label class="form-label" for="evType">Type of event *</label><select class="form-input" id="evType"><option value=""></option><option>Birthday party</option><option>Corporate or team event</option><option>Wedding or shower</option><option>Fundraiser</option><option>Holiday party</option><option>Community or school event</option><option>Other</option></select><div class="err">Please pick the type of event.</div></div>
-<div class="fg" data-f="evDate"><label class="form-label" for="evDate">Event date *</label><input class="form-input" id="evDate" type="date"><div class="err">Please pick a date.</div><label class="chk" style="margin-top:.6rem"><input type="checkbox" id="flex"> My date is flexible</label></div>
-<div class="fg"><label class="form-label" for="evTime">Start time</label><input class="form-input" id="evTime" type="time"></div>
-<div class="fg"><label class="form-label" for="guests">Expected guests</label><input class="form-input" id="guests" inputmode="numeric"></div>
-<div class="fg"><label class="form-label" for="where">Where is it? <span style="opacity:.6">(venue name and city)</span></label><input class="form-input" id="where"></div>
-<div class="fg"><label class="form-label">What would you like?</label><div class="chips" id="svc"></div></div>
-<div class="fg"><label class="form-label" for="budget">Budget</label><select class="form-input" id="budget"><option value=""></option><option>Under $300</option><option>$300 to $600</option><option>$600 to $1,000</option><option>$1,000 and up</option><option>Not sure yet</option></select></div>
-<div class="fg"><label class="form-label" for="notes">Anything else we should know?</label><textarea class="form-textarea" id="notes"></textarea></div>
-<button class="btn solid" id="go" type="submit">Send my request</button>
-<div class="err" id="gerr" style="text-align:center;margin-top:.8rem">Something went wrong sending that. Please try again.</div>
-</form></div>
-<div id="done" class="panel" style="display:none;text-align:center"><div class="sec-title">Thank you</div>
-<h1 style="font-size:1.3rem">Thank you.</h1><p class="sub">We got your event request and we'll be in touch soon to talk it through.</p>
-<div class="footsoc"><span class="soc-ico"><a href="https://www.facebook.com/belladonnaentertainment/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V13h2.8v8h3.1z"/></svg></a><a href="https://www.instagram.com/belladonna.nights/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a></span></div></div>
+/* ── HEADER ── */
+.site-header{background:var(--bg);padding:1.1rem 1.5rem 1.3rem;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:200;}
+.site-header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent);}
+.header-left{display:flex;align-items:center;gap:14px;}
+.logo-img{width:46px;height:46px;object-fit:contain;}
+.wordmark{display:flex;flex-direction:column;line-height:1.1;}
+.wordmark-one{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;font-weight:400;letter-spacing:0.06em;color:var(--text);text-transform:uppercase;}
+.wordmark-two{font-family:'Cinzel',serif;font-size:0.66rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);}
+.nav-tab{font-family:'Cinzel',serif;font-size:0.66rem;letter-spacing:0.13em;text-transform:uppercase;color:var(--text3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;padding:0.75rem 1.1rem;transition:all 0.2s;}
+.nav-tab:hover{color:var(--gold);border-bottom-color:var(--gold);}
 
-<div class="orn">&#10022; &#10022; &#10022;</div>
-<div class="footsoc"><span class="soc-ico"><a href="https://www.facebook.com/belladonnaentertainment/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V13h2.8v8h3.1z"/></svg></a><a href="https://www.instagram.com/belladonna.nights/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a></span></div>
-<div class="foot"><a href="https://www.belladonnanights.com/">www.belladonnanights.com</a></div>
+/* ── FOOTER ── */
+.foot{max-width:1680px;margin:-3.5rem auto 0;padding:0 clamp(1rem,3vw,2.5rem) 5.5rem;display:flex;justify-content:flex-end;}
+.adminlink{background:none;border:none;font-family:'Cinzel',serif;font-size:0.58rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text4);cursor:pointer;padding:0.6rem 0.4rem;}
+.adminlink:hover{color:var(--gold);}
+/* ── PAGE ── */
+.page{max-width:1680px;margin:0 auto;padding:2.5rem clamp(1rem,3vw,2.5rem) 6rem;}
+.intro{text-align:center;margin-bottom:2.2rem;}
+.eyebrow{font-size:0.6rem;letter-spacing:0.42em;text-transform:uppercase;color:var(--text3);margin-bottom:0.7rem;}
+.title{font-family:'Bebas Neue',sans-serif;font-size:3.4rem;font-weight:400;letter-spacing:0.06em;text-transform:uppercase;color:var(--text);line-height:1;margin-bottom:0.7rem;}
+.sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text3);letter-spacing:0.01em;max-width:560px;margin:0 auto 1.6rem;}
+.divider{display:flex;align-items:center;gap:1rem;margin:0 auto;max-width:420px;}
+.divider-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border-gold),transparent);}
+.divider-orn{color:var(--gold);font-size:0.8rem;}
+
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr) 380px;gap:2rem;align-items:start;}
+.layout > *{min-width:0;}
+.plan{position:sticky;top:108px;background:var(--surface);border:1px solid var(--border2);border-top:3px solid var(--gold);padding:1.4rem;}
+.plan-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;text-align:center;}
+.plan-orn{display:flex;align-items:center;gap:0.7rem;margin:0.9rem 0 1rem;}
+.plan-orn span:not(.o){flex:1;height:1px;background:var(--border-gold);}
+.plan-orn .o{color:var(--gold);font-size:0.7rem;}
+.plan-text{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--text2);line-height:1.5;letter-spacing:0.01em;margin-bottom:1.2rem;}
+.plan-steps{display:flex;flex-direction:column;gap:1.1rem;border-top:1px solid var(--border);padding-top:1.2rem;}
+.pstep{display:flex;gap:0.9rem;align-items:flex-start;}
+.pnum{flex:none;width:30px;height:30px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:var(--gold);}
+.pstep b{display:block;font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text);font-weight:600;margin-bottom:0.2rem;}
+.pstep span.d{display:block;font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);line-height:1.35;letter-spacing:0.01em;}
+@media (max-width:1200px){
+  .layout{grid-template-columns:minmax(0,1fr) 340px;}
+  .plan{position:static;grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:0 2rem;align-items:center;}
+  .plan-title,.plan-orn{grid-column:1;}
+  .plan-title{text-align:left;}
+  .plan-text{grid-column:1;margin-bottom:0;}
+  .plan-steps{grid-column:2;grid-row:1 / span 3;flex-direction:row;border-top:0;padding-top:0;gap:1.2rem;}
+  .pstep{flex:1;min-width:0;}
+}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;}.site-header{padding:0.9rem 1rem 1.1rem;}.title{font-size:2.5rem;}
+  .plan{display:block;}
+  .plan-title{text-align:center;}
+  .plan-text{margin-bottom:1.2rem;}
+  .plan-steps{flex-direction:column;border-top:1px solid var(--border);padding-top:1.2rem;}
+}
+
+.sec-head{display:flex;align-items:center;gap:1rem;margin:0 0 0.9rem;}
+.sec-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.sec-line{flex:1;height:1px;background:var(--border2);}
+.section{margin-bottom:1.75rem;}
+
+/* ── EVENT TYPE SELECTOR ── */
+.etype{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2.25rem;}
+@media (max-width:560px){.etype{grid-template-columns:1fr;}}
+.etype-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:0.3rem;padding:1.6rem 1rem;border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:center;transition:all 0.2s;}
+.etype-opt input{position:absolute;opacity:0;pointer-events:none;}
+.etype-opt:hover{border-color:var(--border2);background:var(--surface2);}
+.etype-opt.on{border-color:var(--gold);background:var(--gold-dim);}
+.etype-opt:has(input:focus-visible){outline:2px solid var(--gold2);outline-offset:2px;}
+.etype-name{font-family:'Bebas Neue',sans-serif;font-size:2.3rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text);line-height:1.05;}
+.etype-opt.on .etype-name{color:var(--gold);}
+.etype-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);letter-spacing:0.01em;}
+
+/* ── OPTION ROWS ── */
+.opt{border:1px solid var(--border);background:var(--surface);margin-bottom:0.7rem;transition:all 0.2s;}
+.opt:hover{border-color:var(--border2);}
+.opt.on{border-color:var(--gold);background:var(--surface2);box-shadow:inset 3px 0 0 var(--gold);}
+.opt-main{display:flex;gap:0.9rem;align-items:flex-start;padding:0.95rem 1.1rem;cursor:pointer;position:relative;}
+.opt-main input{position:absolute;opacity:0;pointer-events:none;}
+.box{width:20px;height:20px;flex:0 0 20px;margin-top:3px;border:1px solid var(--gold);display:grid;place-items:center;transition:all 0.15s;}
+.box::after{content:'✓';color:var(--bg);font-size:0.8rem;font-weight:700;opacity:0;}
+.opt-main input:checked + .box{background:var(--gold);}
+.opt-main input:checked + .box::after{opacity:1;}
+.opt-main input:focus-visible + .box{outline:2px solid var(--gold2);outline-offset:2px;}
+.opt-text{flex:1;display:flex;flex-direction:column;gap:0.25rem;min-width:0;}
+.opt-name{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text);font-weight:600;}
+.opt-desc{font-size:0.88rem;color:var(--text2);white-space:pre-line;line-height:1.55;}
+.opt-price{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:600;color:var(--gold);text-align:right;white-space:nowrap;line-height:1.1;padding-left:1rem;border-left:1px solid var(--border);}
+.opt-price small{display:block;font-family:'EB Garamond',serif;font-style:italic;font-weight:400;font-size:0.85rem;color:var(--text3);white-space:normal;max-width:130px;margin-left:auto;letter-spacing:0.01em;line-height:1.25;}
+.opt-qty{display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;padding:0 1.1rem 0.95rem 3.2rem;}
+.opt-qty[hidden]{display:none;}
+.qlabel{font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);letter-spacing:0.01em;}
+.stepper{display:inline-flex;border:1px solid var(--border2);}
+.stepper button{background:var(--surface2);color:var(--gold);border:0;width:34px;font-size:1.1rem;cursor:pointer;transition:background 0.2s;}
+.stepper button:hover{background:var(--gold-dim);}
+.stepper input{width:54px;text-align:center;background:var(--surface2);color:var(--text);border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);font-family:'Josefin Sans',sans-serif;font-size:0.95rem;padding:0.35rem 0;-moz-appearance:textfield;outline:none;}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.opt-sub{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:600;color:var(--gold);}
+
+/* ── DROPDOWN PANELS ── */
+details.panel{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);margin-bottom:1rem;}
+details.panel[open]{border-color:var(--border2);border-left-color:var(--gold);}
+details.panel > summary{cursor:pointer;list-style:none;padding:0.95rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);transition:background 0.2s;}
+details.panel > summary:hover{background:var(--surface2);}
+details.panel > summary::-webkit-details-marker{display:none;}
+details.panel > summary::after{content:'▾';transition:transform 0.2s;color:var(--purple2);}
+details.panel[open] > summary::after{transform:rotate(180deg);}
+details.panel > summary:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px;}
+.panel-hint{font-family:'EB Garamond',serif;text-transform:none;letter-spacing:0.01em;font-style:italic;font-size:0.95rem;color:var(--text3);margin-left:auto;margin-right:0.5rem;}
+.panel-body{padding:0 1.2rem 1.1rem;}
+.panel-body .opt{background:var(--bg);}
+.panel-body .opt.on{background:var(--surface2);}
+
+/* ── INPUTS / BUTTONS ── */
+input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.85rem;font-size:0.92rem;font-family:'Josefin Sans',sans-serif;letter-spacing:0.04em;outline:none;transition:border-color 0.2s;border-radius:0;}
+textarea{resize:vertical;min-height:70px;white-space:pre-wrap;}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);}
+select{-webkit-appearance:none;appearance:none;cursor:pointer;}
+.flabel{display:block;font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);margin-bottom:0.4rem;font-weight:400;}
+.btn{font-family:'Cinzel',serif;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;font-weight:600;background:var(--gold-dim);color:var(--gold);border:1px solid var(--border-gold);border-radius:8px;padding:0.7rem 1.2rem;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.btn:hover{background:rgba(201,168,76,0.2);}
+.btn:disabled{opacity:0.5;cursor:default;}
+.btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
+.btn.ghost{background:transparent;}
+.btn.ghost:hover{background:var(--gold-dim);}
+.btn.danger{background:transparent;color:var(--violet);border-color:var(--violet);}
+.btn.danger:hover{background:var(--purple-dim);}
+.btn.small{padding:0.4rem 0.9rem;font-size:0.6rem;border-radius:999px;}
+
+/* ── TRAVEL ── */
+.addr-row{display:flex;gap:0.6rem;}
+@media (max-width:520px){.addr-row{flex-direction:column;}}
+.travel-note{font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);margin-top:0.5rem;letter-spacing:0.01em;}
+.travel-out{margin-top:0.9rem;}
+.tbox{border:1px solid var(--border2);padding:0.9rem 1rem;background:var(--surface);font-size:0.95rem;line-height:1.55;}
+.tbox.warn{border-color:var(--violet-border);border-left:3px solid var(--violet);}
+.tbox.ok{border-color:var(--border-gold);border-left:3px solid var(--gold);}
+.tbox .tmain{color:var(--text);}
+.tbox ul{margin:0.6rem 0 0 1.1rem;color:var(--text2);font-size:0.9rem;}
+.tbox .matched{margin-top:0.6rem;font-size:0.78rem;color:var(--text3);}
+.policy-list{list-style:none;}
+.policy-list li{padding:0.6rem 0;border-top:1px solid var(--border);color:var(--text2);font-size:0.92rem;white-space:pre-line;}
+.policy-list li:first-child{border-top:0;}
+.policy-list b{color:var(--text);font-weight:600;}
+
+/* ── SUMMARY ── */
+.summary{position:sticky;top:108px;background:var(--surface);border:1px solid var(--border2);border-top:3px solid var(--gold);padding:1.4rem;}
+.sum-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px solid var(--border);}
+.sum-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);padding:0.4rem 0 0.8rem;letter-spacing:0.01em;}
+.sum-line{display:flex;justify-content:space-between;gap:1rem;padding:0.4rem 0;font-size:0.95rem;}
+.sum-line .l{color:var(--text);}
+.sum-line .l small{display:block;color:var(--text3);font-size:0.78rem;}
+.sum-line .r{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;color:var(--text);white-space:nowrap;}
+.sum-line.muted .l,.sum-line.muted .r{color:var(--text2);}
+.sum-rule{height:1px;background:var(--border);margin:0.6rem 0;}
+.sum-total{display:flex;justify-content:space-between;align-items:baseline;padding:0.5rem 0;}
+.sum-total .l{font-size:0.6rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--text3);}
+.sum-total .r{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300;color:var(--gold);line-height:1;}
+.retainer{background:var(--bg);border:1px solid var(--border-gold);padding:0.8rem 1rem;margin-top:0.6rem;}
+.retainer .sum-line{padding:0.2rem 0;}
+.retainer .r.big{color:var(--gold2);font-size:1.3rem;}
+.sum-note{font-family:'EB Garamond',serif;font-size:0.95rem;color:var(--text2);font-style:italic;margin-top:0.8rem;line-height:1.4;white-space:pre-line;letter-spacing:0.01em;}
+.sum-note.warn{color:var(--violet);font-style:normal;font-family:'Josefin Sans',sans-serif;font-size:0.85rem;}
+.atcost{margin-top:0.9rem;padding-top:0.8rem;border-top:1px solid var(--border);}
+.atcost .flabel{margin-bottom:0.4rem;}
+.atcost ul{list-style:none;font-size:0.88rem;color:var(--text2);}
+.atcost li{padding:0.15rem 0;}
+.atcost li::before{content:'◆ ';color:var(--gold);font-size:0.6rem;vertical-align:middle;}
+.sum-actions{margin-top:1.1rem;display:flex;flex-wrap:wrap;gap:0.6rem;}
+.sum-actions .btn{flex:1 1 100%;}
+.rq-msg{margin-top:0.8rem;font-size:0.92rem;color:var(--text2);min-height:1.3em;}
+.rq-msg.err{color:var(--violet);}
+.rq-msg.good{color:var(--gold2);}
+.rq-h{font-family:'Cinzel',serif;font-size:0.74rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin:1.4rem 0 .7rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);}
+.rq-h span{font-family:'EB Garamond',serif;font-style:italic;text-transform:none;letter-spacing:.02em;color:var(--text3);font-size:.95rem;}
+.rq-h:first-of-type{margin-top:.4rem;}
+.rq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.4rem;align-items:end;}
+.rq-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.rq-grid .wide{grid-column:1/-1;}
+.rq-grid input,.rq-grid textarea{width:100%;display:block;}
+.rq-grid .flabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:760px){.rq-grid,.rq-grid.c3{grid-template-columns:1fr;}.rq-grid .flabel{white-space:normal;}}
+.rq-note{font-family:'EB Garamond',serif;font-style:italic;font-size:0.98rem;color:var(--text3);margin-bottom:1rem;letter-spacing:0.01em;}
+.disclaimer{font-family:'EB Garamond',serif;font-size:0.9rem;color:var(--text3);margin-top:0.9rem;font-style:italic;white-space:pre-line;letter-spacing:0.01em;}
+
+.mbar{display:none;}
+@media (max-width:900px){
+  .summary{position:static;}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:150;justify-content:space-between;align-items:center;padding:0.7rem 1rem;background:var(--bg);border-top:1px solid var(--border2);font-family:'Cinzel',serif;font-size:0.66rem;letter-spacing:0.13em;text-transform:uppercase;color:var(--text3);}
+  .mbar b{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:600;margin-left:0.4rem;letter-spacing:0.02em;}
+  .mbar a{color:var(--gold);text-decoration:none;}
+}
+
+/* ── ADMIN POP-UPS (staff tool: DM Sans) ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:500;display:none;overflow-y:auto;padding:2rem 1rem;font-family:'DM Sans',sans-serif;}
+.overlay input,.overlay select,.overlay textarea{font-family:'DM Sans',sans-serif;}
+.overlay.open{display:block;}
+.modal{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--border2);border-top:3px solid var(--gold);padding:1.6rem;}
+.modal.narrow{max-width:380px;margin-top:12vh;}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;gap:1rem;}
+.modal-title{font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.9rem;margin-bottom:1rem;}
+.grid2 .wide{grid-column:1 / -1;}
+.admin-h{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);margin:1.4rem 0 0.8rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+details.aitem{border:1px solid var(--border2);border-radius:8px;margin-bottom:0.5rem;background:var(--bg);}
+details.aitem[open]{border-color:var(--border-gold);}
+details.aitem > summary{cursor:pointer;list-style:none;padding:0.7rem 1rem;display:flex;justify-content:space-between;gap:1rem;font-family:'Cinzel',serif;font-size:0.74rem;letter-spacing:0.08em;color:var(--text);}
+details.aitem > summary::-webkit-details-marker{display:none;}
+details.aitem > summary .s{color:var(--gold);white-space:nowrap;}
+details.aitem > summary .off{color:var(--text3);font-style:italic;}
+.aitem-body{padding:0.4rem 1rem 1rem;}
+.aitem-actions{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.3rem;}
+.chk{display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;color:var(--text2);}
+.chk input{width:auto;accent-color:var(--gold);}
+.admin-foot{position:sticky;bottom:0;background:var(--surface);padding-top:1rem;margin-top:1rem;border-top:1px solid var(--border2);display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;}
+.status{font-size:0.9rem;color:var(--text2);}
+.status.err{color:var(--violet);}
+.status.good{color:var(--gold2);}
+.pw-msg{color:var(--violet);font-size:0.88rem;min-height:1.3em;margin-top:0.5rem;}
+.load-note{background:var(--violet-dim);border:1px solid var(--violet-border);border-left:3px solid var(--violet);padding:0.75rem 1rem;font-size:0.82rem;color:var(--violet);margin:0 auto 1.5rem;max-width:620px;line-height:1.6;text-align:center;}
+
+.etype-hint{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--violet);border:1px solid var(--violet-border);border-left:3px solid var(--violet);padding:0.7rem 1rem;margin:-1.3rem 0 2rem;letter-spacing:0.01em;}
+#eventDate.need{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet-border);}
+.edate-wrap .gfield{width:170px;}
+.etype-hint[hidden]{display:none;}
+input[type=date]{color-scheme:dark;}
+.edate-wrap{display:flex;align-items:flex-end;gap:1.2rem;flex-wrap:wrap;margin:-0.8rem 0 2.25rem;}
+.edate-wrap .edate-field{width:230px;}
+.edate-wrap .edate-note{flex:1;min-width:220px;font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);letter-spacing:0.01em;padding-bottom:0.45rem;}
+.locked{opacity:0.35;pointer-events:none;}
+
+/* ── ADMIN LAYOUT ── */
+.overlay input[type=number]{-moz-appearance:textfield;}
+.overlay input[type=number]::-webkit-outer-spin-button,.overlay input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.modal.wide{max-width:940px;}
+.asec{margin-bottom:1.8rem;}
+.asec-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:0.7rem;border-bottom:1px solid var(--border2);}
+.asec-title{font-family:'Cinzel',serif;font-size:0.95rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.ahint{font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;color:var(--text3);margin:0.7rem 0 1rem;letter-spacing:0.01em;}
+.acols,.arow{display:grid;grid-template-columns:minmax(0,1fr) 124px 124px 52px 96px;gap:0.7rem;align-items:center;}
+.acols{padding:0 0.8rem;margin-bottom:0.5rem;}
+.acols .flabel{margin:0;}
+.agroup{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--text3);margin:1.3rem 0 0.55rem;}
+.arow-wrap{border:1px solid var(--border2);border-radius:8px;margin-bottom:0.5rem;background:var(--bg);}
+.arow-wrap.open{border-color:var(--border-gold);}
+.arow-wrap.off{opacity:0.6;}
+.arow-wrap.retrow{background:var(--surface2);border-color:var(--border-gold);}
+.arow{padding:0.7rem 0.8rem;}
+.arow > .btn{width:100%;padding:0.5rem 0;font-size:0.6rem;letter-spacing:0.14em;text-align:center;white-space:nowrap;box-sizing:border-box;}
+.aset-body .grid2,.adet .grid2{align-items:end;}
+.acell .ameta{display:block;margin-top:0.3rem;font-size:0.72rem;color:var(--text3);letter-spacing:0.04em;}
+.rname{font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text);font-weight:600;}
+.pf{position:relative;display:block;}
+.pf i{position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--text3);font-style:normal;pointer-events:none;font-size:0.88rem;}
+.pf input{padding-left:1.55rem;}
+.pf.suf i{left:auto;right:0.75rem;}
+.pf.suf input{padding-left:0.85rem;padding-right:1.7rem;}
+.ccell{display:flex;justify-content:center;}
+.ccell input{width:18px;height:18px;accent-color:var(--gold);cursor:pointer;}
+.adet{padding:0.9rem 0.8rem 1rem;border-top:1px solid var(--border);}
+.asetd{border:1px solid var(--border2);border-radius:8px;margin-bottom:0.6rem;background:var(--bg);}
+.asetd[open]{border-color:var(--border-gold);}
+.asetd > summary{cursor:pointer;list-style:none;padding:0.9rem 1rem;display:flex;justify-content:space-between;align-items:center;font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.asetd > summary::-webkit-details-marker{display:none;}
+.asetd > summary::after{content:'▾';color:var(--purple2);transition:transform 0.2s;}
+.asetd[open] > summary::after{transform:rotate(180deg);}
+.aset-body{padding:0.3rem 1rem 1rem;}
+@media (max-width:700px){
+  .acols{display:none;}
+  .arow{grid-template-columns:1fr 1fr;}
+  .acell.name{grid-column:1 / -1;}
+  .acell[data-label]::before{content:attr(data-label);display:block;font-size:0.55rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;}
+  .ccell{justify-content:flex-start;}
+}
+@media (max-width:700px){
+  input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{font-size:16px;min-height:44px;}
+  .stepper button{min-width:44px;min-height:44px;}
+  .box{width:24px;height:24px;flex-basis:24px;}
+  .nav-tab{padding:0.6rem 0.5rem;}
+  .btn{min-height:44px;}
+  .foot{margin-top:-3rem;padding-bottom:5.5rem;}
+}
+@media (max-width:560px){
+  .title{font-size:2.1rem;}
+  .wordmark-one{font-size:1.5rem;}
+  .logo-img{width:38px;height:38px;}
+  .opt-main{flex-wrap:wrap;padding:0.85rem;}
+  .opt-text{flex:1 1 calc(100% - 3rem);}
+  .opt-price{width:100%;text-align:left;border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:0.5rem;}
+  .opt-price small{max-width:none;margin-left:0;display:inline;margin-left:0.5rem;}
+  .opt-qty{padding:0 0.85rem 0.85rem;}
+  .edate-wrap .edate-field,.edate-wrap .gfield{width:100%;flex:1 1 140px;}
+  .summary,.plan{padding:1.1rem;}
+  .sum-total .r{font-size:2.3rem;}
+  .modal{padding:1rem;}
+  .asec-head{flex-wrap:wrap;}
+}
+
+/* ═══ STEP LAYOUT (accordion) ═══ */
+.hdr-r{display:flex;align-items:center;gap:1.2rem;}
+.hdr-est{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);white-space:nowrap;}
+.hdr-est b{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:600;color:var(--gold);letter-spacing:0.02em;margin-left:0.3rem;}
+.shell{max-width:1680px;margin:0 auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:2rem;padding:2rem clamp(1rem,3vw,2.5rem) 0;align-items:start;}
+.shell .page{max-width:none;margin:0;padding:0 0 2rem;min-width:0;}
+.steps{position:sticky;top:100px;display:flex;flex-direction:column;gap:0.3rem;padding:0.6rem 0;}
+.steps::before{content:'';position:absolute;left:20px;top:34px;bottom:34px;border-left:1px solid var(--border-gold);}
+.sbtn{position:relative;z-index:1;display:flex;align-items:center;gap:0.9rem;background:none;border:0;cursor:pointer;color:var(--text2);text-align:left;padding:0.65rem 0.2rem;font-family:'Cinzel',serif;font-size:0.74rem;letter-spacing:0.14em;text-transform:uppercase;line-height:1.25;}
+.sbtn:hover{color:var(--gold);}
+.sbtn .sn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--gold);background:var(--bg);}
+.sbtn.cur .sn{background:var(--gold);color:var(--bg);}
+.sbtn.done .sn{font-size:0;}
+.sbtn.done .sn::before{content:'✓';font-size:1.05rem;font-family:'Josefin Sans',sans-serif;}
+.sbtn em{display:block;font-family:'EB Garamond',serif;font-style:italic;text-transform:none;letter-spacing:0.01em;font-size:0.85rem;color:var(--text3);}
+
+.step{border:1px solid var(--border2);background:var(--surface);margin-bottom:1rem;scroll-margin-top:92px;}
+.step.open{border-color:var(--border-gold);}
+.step-h{width:100%;display:flex;align-items:center;gap:1rem;background:none;border:0;color:var(--text);cursor:pointer;padding:1rem 1.3rem;text-align:left;font:inherit;min-height:58px;}
+.step-h:hover .stl{color:var(--gold2);}
+.step-h .sn{flex:none;width:32px;height:32px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;}
+.step-h .stl{font-family:'Cinzel',serif;font-size:0.92rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.opt-tag{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);font-size:1rem;letter-spacing:0.01em;text-transform:none;font-weight:400;}
+.step-h .sd{margin-left:auto;font-family:'EB Garamond',serif;font-style:italic;color:var(--text2);font-size:1.02rem;text-align:right;}
+.chev{flex:none;width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg);margin:-4px 0.3rem 0 0.3rem;transition:transform 0.2s;}
+.step.open .chev{transform:rotate(-135deg);margin-top:4px;}
+.step-b{display:none;padding:0.6rem 1.3rem 1.6rem;border-top:1px solid var(--border);}
+.step.open .step-b{display:block;}
+
+.inq-banner{display:flex;gap:1.2rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:1.1rem 0 .4rem;padding:1rem 1.2rem;border:1px solid var(--border-gold);border-left:3px solid var(--gold);background:var(--gold-dim);font-family:'EB Garamond',serif;font-size:1.1rem;color:var(--text2);line-height:1.45;}
+.inq-banner > div{flex:1;min-width:240px;}
+.inq-banner b{color:var(--gold);font-weight:600;}
+.inq-banner .btn{text-decoration:none;white-space:normal;text-align:center;}
+.s1-title{font-family:'Cinzel',serif;font-size:1.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);margin:1.1rem 0 0.4rem;line-height:1.2;}
+.s1-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1.1rem;color:var(--text3);margin-bottom:1.4rem;}
+.etype{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.6rem;}
+.etype .etype-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;text-align:center;padding:1.7rem 1rem;border:1px solid var(--border2);background:var(--bg);cursor:pointer;transition:all 0.2s;position:relative;}
+.etype .etype-opt:hover{border-color:var(--gold);}
+.etype .etype-opt.on{border-color:var(--gold);background:var(--surface2);box-shadow:inset 0 0 0 1px var(--gold);}
+.etype .etype-opt input{position:absolute;opacity:0;pointer-events:none;}
+.etype .etype-opt:focus-within{outline:2px solid var(--gold2);outline-offset:2px;}
+.etype-ic svg,.svc-ic svg,.tl-lab svg,.feat-i svg{stroke:var(--gold);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.etype-ic svg{width:60px;height:60px;}
+.etype .etype-name{font-family:'Cinzel',serif;font-size:1.15rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text);font-weight:600;}
+.etype .etype-sub{font-family:'EB Garamond',serif;font-style:italic;font-size:1.02rem;color:var(--text2);max-width:300px;}
+.edate-wrap{margin:0 0 1.2rem;}
+.etype-hint{margin:0 0 1.4rem;}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;border-top:1px solid var(--border);padding-top:1.3rem;margin-top:0.4rem;}
+.feat-i{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.5rem;font-family:'EB Garamond',serif;font-size:1rem;color:var(--text2);}
+.feat-i svg{width:34px;height:34px;}
+
+.gate{position:relative;}
+.gate > .locked{opacity:0.35;}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:1rem;margin-top:1rem;}
+.svc{border:1px solid var(--border2);background:var(--bg);padding:1.3rem 1rem 1.1rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.55rem;transition:border-color 0.2s;}
+.svc.on{border-color:var(--gold);background:var(--surface2);box-shadow:inset 0 3px 0 var(--gold);}
+.svc-ic svg{width:48px;height:48px;}
+.svc-name{font-family:'Cinzel',serif;font-size:0.88rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;line-height:1.3;color:var(--text);}
+.svc-desc{font-size:0.9rem;color:var(--text2);line-height:1.5;white-space:pre-line;flex:1;}
+.svc-price{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;color:var(--gold);line-height:1.15;}
+.svc-price small{display:block;font-family:'EB Garamond',serif;font-style:italic;font-weight:400;font-size:0.92rem;color:var(--text3);}
+.svc-unit{font-size:0.8rem;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;min-width:3.2em;}
+.svc-act{display:flex;align-items:center;justify-content:center;gap:0.7rem;flex-wrap:wrap;margin-top:0.3rem;}
+.svc-q2{display:flex;align-items:center;gap:0.5rem;font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);}
+.svc-add{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;background:var(--gold);color:var(--bg);border:1px solid var(--gold);border-radius:8px;padding:0.6rem 1.2rem;cursor:pointer;min-height:40px;white-space:nowrap;transition:all 0.2s;}
+.svc-add:hover{background:var(--gold2);border-color:var(--gold2);}
+.svc.on .svc-add{background:transparent;color:var(--gold);}
+.svc-sub{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:600;color:var(--gold);min-height:1.4em;}
+
+.sumbox{margin-top:1rem;}
+.sumbox .sum-title{display:none;}
+.sumbox{max-width:620px;}
+
+.cart{position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--bg);border-top:1px solid var(--border-gold);display:flex;align-items:center;gap:1.1rem;padding:0.7rem clamp(1rem,3vw,2.5rem);}
+.cart-t{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);white-space:nowrap;}
+.cart-chips{flex:1;display:flex;gap:0.5rem;overflow-x:auto;min-width:0;padding:0.2rem 0;}
+.chip{flex:none;display:inline-flex;gap:0.5rem;align-items:center;border:1px solid var(--border-gold);background:var(--surface);padding:0.3rem 0.3rem 0.3rem 0.7rem;font-size:0.82rem;color:var(--text);}
+.chip b{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-weight:600;}
+.chip button{background:none;border:0;color:var(--text3);cursor:pointer;font-size:1.1rem;padding:0 0.45rem;min-height:28px;}
+.chip button:hover{color:var(--gold);}
+.cart-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);font-size:1rem;align-self:center;}
+.cart-r{display:flex;align-items:center;gap:1rem;white-space:nowrap;}
+.cart-r > span{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);}
+.cart-r b{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--gold);margin-left:0.4rem;letter-spacing:0.02em;}
+.foot{margin-top:0;padding-bottom:6.5rem;}
+
+/* timeline */
+.tl-intro{font-family:'EB Garamond',serif;font-style:italic;font-size:1.05rem;color:var(--text2);margin:1rem 0 0.8rem;}
+.tl-top{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin:0.6rem 0 1rem;}
+.tl-top > div:not(.tl-hrs){width:150px;}
+.tl-hrs{font-family:'EB Garamond',serif;font-style:italic;color:var(--text2);padding-bottom:0.7rem;font-size:1.05rem;}
+.tl-list .tm{display:inline-flex;align-items:center;gap:.4rem}
+.tl-tin{width:auto;min-width:0;padding:.3rem .45rem;font-size:.9rem}
+.tl-scroll{overflow-x:auto;border:1px solid var(--border);background:var(--bg);padding:0.7rem;}
+.tl-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);padding:1rem 0.4rem;font-size:1.05rem;}
+.tl-hr{display:flex;align-items:flex-end;margin-bottom:0.3rem;}
+.tl-lab{flex:none;width:170px;position:sticky;left:0;z-index:3;background:var(--bg);padding-right:0.6rem;display:flex;align-items:center;gap:0.5rem;font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);}
+.tl-lab svg{width:24px;height:24px;flex:none;}
+.tl-lab span.n{flex:1;min-width:0;line-height:1.2;}
+.tl-lab button{background:none;border:0;color:var(--text3);cursor:pointer;font-size:1.1rem;min-width:28px;min-height:28px;}
+.tl-lab button:hover{color:var(--gold);}
+.tl-hours{position:relative;height:1.4rem;flex:none;}
+.tl-hours span{position:absolute;top:0;transform:translateX(-50%);font-size:0.72rem;color:var(--text3);white-space:nowrap;}
+.tl-hours span:first-child{transform:none;}
+.tl-row{display:flex;align-items:center;margin-bottom:0.5rem;}
+.tl-track{position:relative;height:46px;flex:none;background-image:repeating-linear-gradient(90deg,var(--border) 0,var(--border) 1px,transparent 1px,transparent var(--step));border-bottom:1px solid var(--border);}
+.tl-bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0 0.5rem;color:var(--bg);font-size:0.76rem;font-weight:600;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;white-space:nowrap;letter-spacing:0.02em;}
+.tl-bar.drag{cursor:grabbing;box-shadow:0 0 0 2px var(--gold2);}
+.tl-bar:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
+.c0{background:var(--gold);}.c1{background:var(--violet);}.c2{background:var(--teal);}.c3{background:var(--text3);}
+.tl-add{margin-top:1rem;position:relative;}
+.tl-menu{margin-top:0.5rem;border:1px solid var(--border-gold);background:var(--surface2);max-width:440px;}
+.tl-menu[hidden]{display:none;}
+.tl-menu button{display:flex;justify-content:space-between;gap:1rem;width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);padding:0.75rem 1rem;text-align:left;cursor:pointer;font:inherit;min-height:44px;}
+.tl-menu button:last-child{border-bottom:0;}
+.tl-menu button:hover{background:var(--gold-dim);}
+.tl-menu b{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;}
+.tl-list{margin-top:1.2rem;}
+.tl-lh{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.3rem;}
+.tl-li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:0.9rem;align-items:center;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.95rem;}
+.tl-li .dot{width:12px;height:12px;border-radius:50%;}
+.tl-li .tm{color:var(--text2);}
+.tl-li .am{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:600;color:var(--gold);}
+
+@media (max-width:1000px){
+  .shell{grid-template-columns:1fr;gap:1rem;padding-top:1rem;}
+  .steps{position:static;flex-direction:row;overflow-x:auto;gap:0.2rem;padding:0.2rem 0 0.6rem;border-bottom:1px solid var(--border);}
+  .steps::before{display:none;}
+  .sbtn{flex:none;padding:0.4rem 0.6rem;gap:0.5rem;font-size:0.62rem;letter-spacing:0.1em;min-height:44px;}
+  .sbtn .sn{width:30px;height:30px;font-size:1.05rem;}
+  .sbtn em{display:none;}
+}
+@media (max-width:700px){
+  .hdr-est .hl{display:none;}
+  .hdr-r{gap:0.6rem;}
+  .step-h{padding:0.85rem 0.9rem;gap:0.7rem;}
+  .step-h .stl{font-size:0.8rem;letter-spacing:0.14em;}
+  .step-h .sd{display:none;}
+  .step-b{padding:0.4rem 0.9rem 1.3rem;}
+  .s1-title{font-size:1.35rem;}
+  .etype{grid-template-columns:1fr;gap:0.8rem;}
+  .etype .etype-opt{padding:1.2rem 0.8rem;}
+  .etype-ic svg{width:48px;height:48px;}
+  .cart{gap:0.6rem;padding:0.6rem 0.8rem;}
+  .cart-t{display:none;}
+  .cart-chips{display:none;}
+  .cart-r{width:100%;justify-content:space-between;}
+  .cart-r > span{font-size:0.62rem;}
+  .cart-r b{font-size:1.5rem;}
+  .tl-lab{width:118px;font-size:0.6rem;}
+  .tl-lab svg{display:none;}
+  .tl-li{grid-template-columns:12px minmax(0,1fr) auto;}
+  .tl-li .tm{grid-column:2 / -1;grid-row:2;}
+  .foot{padding-bottom:6rem;}
+  .tl-top > div:not(.tl-hrs){width:calc(50% - 0.5rem);}
+}
+input[type=time]{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.85rem;font-size:0.92rem;font-family:'Josefin Sans',sans-serif;color-scheme:dark;border-radius:0;outline:none;min-height:44px;}
+input[type=time]:focus{border-color:var(--gold);}
+:root[data-theme="light"] input[type=time]{color-scheme:light;}
+.nav-tab{white-space:nowrap;}
+@media (max-width:700px){.nav-tab{font-size:0.6rem;padding:0.5rem 0.3rem;}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-left">
+    <img src="logo.png" alt="Belladonna" class="logo-img" onerror="this.style.display='none'">
+    <div class="wordmark">
+      <span class="wordmark-one">Belladonna</span>
+      <span class="wordmark-two">Event Calculator</span>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <span class="hdr-est"><span class="hl">Your estimate:</span> <b id="hTotal">$0</b></span>
+    <button class="nav-tab" id="themeBtn" type="button">Light mode</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+  <main class="page">
+    <div id="loadNote" class="load-note" hidden></div>
+
+    <section class="step open" id="st1">
+      <button class="step-h" type="button" aria-controls="sb1"><span class="sn">1</span><span class="stl">Event details</span><span class="sd" id="sd1"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb1">
+        <div class="inq-banner"><div><b>Feeling like this is a lot?</b> That is completely okay. Send us a quick inquiry now, with no prices or choices to make, and we will walk you through the pricing when you are ready.</div><a class="btn" id="inqLink" href="private-event-book.html">Send a quick inquiry instead</a></div>
+        <div class="s1-title">What are we celebrating?</div>
+        <p class="s1-sub">Tell us about your event so we can tailor your options and pricing.</p>
+        <div class="etype" id="etype" role="radiogroup" aria-label="Event type"></div>
+        <div class="edate-wrap">
+          <div class="edate-field"><label class="flabel" for="eventDate">Event date (required)</label><input type="date" id="eventDate"></div>
+          <div class="edate-field gfield"><label class="flabel" for="guestCount">Approximate guests</label><input type="number" min="0" id="guestCount" inputmode="numeric"></div>
+          <div class="edate-note" id="edateNote"></div>
+        </div>
+        <div class="etype-hint" id="etypeHint" hidden></div>
+        <div class="feat" id="feat"></div>
+      </div>
+    </section>
+
+    <section class="step" id="st2">
+      <button class="step-h" type="button" aria-controls="sb2"><span class="sn">2</span><span class="stl">Services</span><span class="sd" id="sd2"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb2"><div class="gate"><div id="mainOpts"></div></div></div>
+    </section>
+
+    <section class="step" id="st3">
+      <button class="step-h" type="button" aria-controls="sb3"><span class="sn">3</span><span class="stl">Add-ons &amp; additional services</span><span class="sd" id="addonHint"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb3"><div class="gate"><div id="addonOpts"></div></div></div>
+    </section>
+
+    <section class="step" id="st4">
+      <button class="step-h" type="button" aria-controls="sb4"><span class="sn">4</span><span class="stl">Location &amp; travel</span><span class="sd" id="sd4"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb4">
+        <label class="flabel" for="venueName" style="margin-top:1rem">Venue name</label>
+        <input type="text" id="venueName" autocomplete="off" style="margin-bottom:.8rem">
+        <label class="flabel" for="addr">Venue address</label>
+        <div class="addr-row">
+          <input type="text" id="addr" autocomplete="street-address">
+          <button class="btn" id="chkTravel" type="button">Check travel</button>
+        </div>
+        <div class="travel-note" id="travelNote"></div>
+        <div class="travel-out" id="travelOut" aria-live="polite"></div>
+        <div id="loc2Wrap" style="margin-top:1rem">
+          <button class="btn ghost" id="loc2Add" type="button">+ Add second location</button>
+          <div id="loc2Box" hidden style="margin-top:.8rem">
+            <label class="flabel" for="addr2">Second location (ceremony, cocktail hour or reception address)</label>
+            <div class="addr-row"><input type="text" id="addr2" autocomplete="off"><button class="btn ghost" id="loc2Rm" type="button">Remove</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="st5">
+      <button class="step-h" type="button" aria-controls="sb5"><span class="sn">5</span><span class="stl">Plan your timeline <span class="opt-tag">(optional)</span></span><span class="sd" id="sd5"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb5">
+        <p class="tl-intro">Map out how your entertainment fits together. This is optional and just helps us plan your night. Drag a bar to move it.</p>
+        <div class="tl-top">
+          <div><label class="flabel" for="setupTime">Setup time</label><input type="time" id="setupTime"></div>
+          <div><label class="flabel" for="tlStart">Event starts</label><input type="time" id="tlStart" value="17:00"></div>
+          <div><label class="flabel" for="tlEnd">Event ends</label><input type="time" id="tlEnd" value="22:00"></div>
+          <div class="tl-hrs" id="tlHrs"></div>
+          <div><label class="flabel" for="tlZoom">Zoom</label><select id="tlZoom"><option value="1">1 hour</option><option value="2">30 minutes</option></select></div>
+        </div>
+        <div class="tl-scroll" id="tlGrid"></div>
+        <div class="tl-add"><button class="btn ghost" id="tlAdd" type="button">+ Add activity</button><div class="tl-menu" id="tlMenu" hidden></div></div>
+        <div class="tl-list" id="tlList"></div>
+      </div>
+    </section>
+
+    <section class="step" id="st6">
+      <button class="step-h" type="button" aria-controls="sb6"><span class="sn">6</span><span class="stl">Review &amp; estimate</span><span class="sd" id="sd6"></span><i class="chev"></i></button>
+      <div class="step-b" id="sb6">
+        <div class="sumbox" id="summary" aria-live="polite"></div>
+
+        <details class="panel" id="policyPanel">
+          <summary>Fees &amp; policies</summary>
+          <div class="panel-body"><ul class="policy-list" id="policyList"></ul></div>
+        </details>
+
+        <details class="panel" id="requestPanel">
+          <summary>Request this quote</summary>
+          <div class="panel-body">
+            <div class="rq-note">Send your selections to Belladonna and we will follow up with your contract.</div>
+            <div class="rq-note">Prefer to talk first? <a href="private-event-book.html" class="inqA" style="color:var(--gold)">Send an inquiry</a></div>
+            <div class="rq-h">Your details</div>
+            <div class="rq-grid">
+              <div><label class="flabel" for="rqName">Your name</label><input type="text" id="rqName" autocomplete="name"></div>
+              <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
+              <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
+              <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
+            </div>
+            <div class="rq-h">Billing contact <span>(if different from you)</span></div>
+            <div class="rq-grid c3">
+              <div><label class="flabel" for="rqBillName">Name</label><input type="text" id="rqBillName" autocomplete="off"></div>
+              <div><label class="flabel" for="rqBillPhone">Phone</label><input type="text" id="rqBillPhone" autocomplete="off" inputmode="tel"></div>
+              <div><label class="flabel" for="rqBillEmail">Email</label><input type="text" id="rqBillEmail" autocomplete="off" inputmode="email"></div>
+            </div>
+            <div class="rq-h">A little more</div>
+            <div class="rq-grid">
+              <div class="wide"><label class="flabel" for="rqHeard">How did you hear about us?</label><input type="text" id="rqHeard" autocomplete="off"></div>
+              <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
+            </div>
+            <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+            <button class="btn" id="rqSend" type="button">Send my quote request</button>
+            <div class="rq-msg" id="rqMsg" aria-live="polite"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
 </div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script>
-firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
-const db=firebase.firestore(),TS=firebase.firestore.FieldValue.serverTimestamp;
-const Q=new URLSearchParams(location.search);
-const SRC=(Q.get('src')||'direct').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,30)||'direct';
-(function(){var t=(Q.get('type')||'').toLowerCase();if(t==='wedding'){var e=document.getElementById('evType');if(e)e.value='Wedding or shower';}})();
-const SRCQ=Q.get('src')?('src='+encodeURIComponent(SRC)):'';
-function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v);}catch(e){return null;}}
-const okPhone=v=>String(v||'').replace(/\D/g,'').length>=10;
-const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim());
-</script>
-<script>
-const SVC=['Karaoke','Music Bingo','Trivia','Themed Night','Belladonna Games Night','DJ / MC','Not sure'];
-document.getElementById('svc').innerHTML=SVC.map(n=>'<label class="chip"><input type="checkbox" value="'+n+'"><span>'+n+'</span></label>').join('');
-document.getElementById('f').addEventListener('submit',async e=>{
-  e.preventDefault();
-  if(document.getElementById('website').value)return;
-  const g=id=>document.getElementById(id).value.trim();
-  let bad=false;
-  const chk=(k,ok)=>{const el=document.querySelector('[data-f="'+k+'"]');el.classList.toggle('has-err',!ok);if(!ok)bad=true;};
-  chk('name',!!g('name'));chk('phone',okPhone(g('phone')));chk('email',okEmail(g('email')));chk('evType',!!g('evType'));chk('evDate',!!g('evDate'));
-  if(bad){const el=document.querySelector('.has-err input,.has-err select');if(el)el.focus();return;}
-  const btn=document.getElementById('go');btn.disabled=true;btn.textContent='Sending...';document.getElementById('gerr').style.display='none';
-  const services=[...document.querySelectorAll('#svc input:checked')].map(i=>i.value);
-  const data={name:g('name'),org:g('org'),phone:g('phone'),email:g('email'),eventType:g('evType'),eventDate:g('evDate'),dateFlexible:document.getElementById('flex').checked,startTime:g('evTime'),guests:g('guests'),location:g('where'),services:services,budget:g('budget'),notes:g('notes'),source:'event-form',sourceDetail:SRC,status:'new',createdAt:TS()};
-  try{
-    await db.collection('eventRequests').add(data);
-    document.getElementById('formWrap').style.display='none';document.getElementById('done').style.display='block';window.scrollTo(0,0);
-  }catch(err){btn.disabled=false;btn.textContent='Send my request';document.getElementById('gerr').style.display='block';}
+
+<footer class="foot"><button class="adminlink" id="adminBtn" type="button">Admin</button></footer>
+
+<div class="cart" id="cart">
+  <span class="cart-t">Your event (<span id="cartN">0</span>)</span>
+  <div class="cart-chips" id="cartChips"></div>
+  <div class="cart-r"><span>Estimated total <b id="cartTotal">$0</b></span><button class="svc-add" id="cartGo" type="button">Get estimate →</button></div>
+</div>
+
+<!-- ADMIN: password -->
+<div class="overlay" id="pwOverlay">
+  <div class="modal narrow">
+    <div class="modal-head"><span class="modal-title">Admin</span><button class="btn ghost small" type="button" data-close="pwOverlay">Close</button></div>
+    <label class="flabel" for="pwInput">Password</label>
+    <input type="password" id="pwInput" autocomplete="current-password">
+    <div class="pw-msg" id="pwMsg"></div>
+    <button class="btn" id="pwGo" type="button" style="margin-top:0.6rem;width:100%">Unlock</button>
+  </div>
+</div>
+
+<!-- ADMIN: editor -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal wide">
+    <div class="modal-head"><span class="modal-title">Calculator admin</span><button class="btn ghost small" type="button" data-close="adminOverlay">Close</button></div>
+    <div id="adminBody"></div>
+    <div class="admin-foot">
+      <button class="btn" id="saveBtn" type="button">Save</button>
+      <span class="status" id="saveStatus"></span>
+      <button class="btn danger small" id="resetBtn" type="button" style="margin-left:auto">Reset to defaults</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",
+  authDomain: "belladonna-hq.firebaseapp.com",
+  projectId: "belladonna-hq",
+  storageBucket: "belladonna-hq.firebasestorage.app",
+  messagingSenderId: "1021873183587",
+  appId: "1:1021873183587:web:def283bb7b5ca48e4f9156"
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+const DOC_REF = doc(db, 'pricingCalculator', 'settings');
+const ADMIN_PASSWORD = '2584';
+
+/* ───────── DEFAULTS ───────── */
+const DEFAULT_SETTINGS = {
+  retainerPctWedding: 30,
+  retainerPctPrivate: 50,
+  peakPctWedding: 20,
+  peakPctPrivate: 20,
+  minBookingWedding: 300,
+  minBookingPrivate: 300,
+  includedMiles: 25,
+  perMileRate: 1.5,
+  customQuoteMiles: 60,
+  originLabel: 'Puyallup, WA',
+  originLat: 47.1854,
+  originLng: -122.2929,
+  setupNote: 'Standard setup, soundcheck and teardown are included and take place outside your contracted entertainment hours.',
+  atCost: ['Parking, tolls & ferry fees: billed at cost', 'Overnight accommodations: billed at cost, if required'],
+  disclaimer: 'Discounts may be applied for concurrent services. This calculator gives an estimate. Your final quote and booking agreement will confirm everything.'
+};
+
+const DEFAULT_ITEMS = [
+  { id:'dj', section:'main', row:1, peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, maxQty:4, defaultQty:4,
+    desc:'Includes up to 4 hours. Professional PA audio system, two (2) wireless microphones, curated playlist playback with smooth crossfading throughout the event, and standard setup/teardown. Includes basic event announcements (cake cutting, welcoming guests, etc.).' },
+  { id:'ext_hours', section:'main', row:1, type:'qty', unit:'hour', active:true, name:'Pre-Booked Extended Hours', price:125, minQty:1, defaultQty:1,
+    desc:'Additional performance hours scheduled and agreed upon in writing prior to the event date, beyond the initial 4-hour package. Unscheduled day-of extended hours are billed at $150/hour.' },
+  { id:'mc_full', section:'main', row:2, type:'flat', active:true, name:'MC & Timeline Management', price:300,
+    desc:'Active management of the event timeline, vendor communication, coordination of scheduled activities, speeches, formalities and event transitions.' },
+  { id:'rehearsal', section:'main', row:2, type:'qty', unit:'hour', active:true, name:'Rehearsal Hosting', price:125, minQty:2, defaultQty:2,
+    desc:'$250 flat (up to 2 hours; $125/hr thereafter). On-site sound check, walk-through of ceremony/reception timeline, and music cue coordination.' },
+  { id:'personnel', section:'main', row:3, type:'qty', unit:'hour', multUnit:'staff member', active:true, name:'Additional Event Personnel', price:75, minQty:3, defaultQty:3,
+    desc:'Additional hosts, audio operators, or event support staff required for simultaneous services, multiple locations, or complex logistics. 3-hour minimum.' },
+
+  { id:'lighting', section:'addon', row:1, type:'flat', active:true, name:'Lighting Package', price:250,
+    desc:'Multi-fixture DMX dance-floor lighting system on T-bar stand (wash lights, sound-activated party effects, and setup/programming included).' },
+  { id:'audio_setup', section:'addon', row:1, type:'qty', unit:'setup', startingAt:true, active:true, name:'Additional Audio Setup', price:100, minQty:1, defaultQty:1,
+    desc:'Separate or supplementary PA audio system and microphone setup for additional ceremony, cocktail hour, or secondary locations (pricing dependent upon equipment and technical requirements). Per location.' },
+  { id:'mics', section:'addon', row:1, type:'flat', active:true, name:'Additional wireless microphones (2)', price:50,
+    desc:'Add two more wireless microphones to the two included with Music & Audio Services.' },
+  { id:'karaoke_addon', section:'addon', row:2, type:'flat', active:true, name:'Karaoke Add-On (Up to 2 Hours)', price:400,
+    desc:'Hosted karaoke segment during contracted event hours, including performer lyrics monitor on stand, digital song library, QR/digital singer queue management, and live vocal mixing.' },
+  { id:'karaoke_hours', section:'addon', row:2, type:'qty', unit:'hour', active:true, name:'Additional Karaoke Time', price:100, minQty:1, defaultQty:1,
+    desc:'Each hour beyond the first 2 hours of karaoke.' },
+  { id:'karaoke_solo', section:'addon', row:2, only:'private', peak:true, type:'flat', active:true, name:'Karaoke (standalone, no DJ)', price:750,
+    desc:'2 to 3 hour hosted karaoke block. Audio engineering, professional singer queuing, high-quality karaoke tracks.' },
+  { id:'trivia', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Trivia', price:50, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. 20 questions per round, general topics (food, movies, pop culture, etc.).' },
+  { id:'custom_trivia', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:100, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Customized 20-question trivia game tailored to the couple/event (3-week advance notice required).' },
+  { id:'bingo', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:65, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Includes printed paper cards, digital cards, and daubers.' }
+];
+
+/* ───────── STATE ───────── */
+let settings = { ...DEFAULT_SETTINGS };
+let items = clone(DEFAULT_ITEMS);
+const sel = {};            // id -> { on, qty }
+let travel = null;         // result of the last address check
+let eventType = null;      // 'wedding' | 'private'
+let guests = 0;
+let attempted = false;
+let autoDone = false, curStep = 1;
+let eventDate = '';        // yyyy-mm-dd
+let adminUnlocked = false;
+const adminOpen = new Set();
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round2 = n => Math.round(n * 100) / 100;
+const money = n => {
+  const c = Math.round(n * 100);
+  return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+};
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const minQty = it => Math.max(1, parseInt(it.minQty) || 1);
+const defQty = it => Math.max(minQty(it), parseInt(it.defaultQty) || minQty(it));
+const unitWord = (it, q) => { const u = (it.unit || 'unit').trim(); return q === 1 ? u : u + 's'; };
+
+function clampQty(it, q) { q = parseInt(q); if (isNaN(q)) q = minQty(it); q = Math.max(minQty(it), q); const mx = parseInt(it.maxQty); return mx ? Math.min(mx, q) : q; }
+
+const hasVal = v => v !== '' && v != null && !isNaN(parseFloat(v));
+const pick = (base, alt) => (eventType === 'private' && hasVal(alt)) ? num(alt) : num(base);
+function isPeakDate() {
+  if (!eventDate) return false;
+  const [y, m, d] = eventDate.split('-').map(Number);
+  if (!y || !m || !d) return false;
+  const dow = new Date(y, m - 1, d).getDay();
+  return dow === 5 || dow === 6;
+}
+const peakPct = () => num(eventType === 'private' ? settings.peakPctPrivate : settings.peakPctWedding);
+const peakMult = it => (it.peak && isPeakDate()) ? 1 + peakPct() / 100 : 1;
+const withPeak = (v, it) => { const m = peakMult(it); return m === 1 ? v : Math.round(v * m); };
+const guestExtra = it => (num(it.guestAdd) > 0 && guests > num(it.guestBase || 100)) ? Math.ceil((guests - num(it.guestBase || 100)) / Math.max(1, num(it.guestStep || 50))) * num(it.guestAdd) : 0;
+const priceOf = it => withPeak(pick(it.price, it.priceP) + guestExtra(it), it);
+const bundlePriceOf = it => withPeak(pick(it.bundlePrice, it.bundlePriceP), it);
+const dateLabel = () => { const [y, m, d] = eventDate.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
+function renderDateNote() {
+  const n = $('edateNote');
+  if (!items.some(i => i.active && i.peak)) { n.textContent = ''; return; }
+  if (!eventDate) n.textContent = 'Friday and Saturday events are priced at our peak weekend rate. Guest count is used for trivia and bingo pricing.';
+  else if (isPeakDate()) n.textContent = 'Your date is a Friday or Saturday, so peak weekend rates are shown.';
+  else n.textContent = 'Standard rates apply to your date.';
+}
+const pricesDiffer = it => (hasVal(it.priceP) && num(it.priceP) !== num(it.price)) || (hasVal(it.bundlePriceP) && num(it.bundlePriceP) !== num(it.bundlePrice));
+const typeMatters = () => items.some(i => i.active && pricesDiffer(i));
+const lockedNow = () => !eventDate || (!eventType && typeMatters());
+function applyLock() {
+  const needDate = !eventDate;
+  const needType = !eventType && typeMatters();
+  const lock = needDate || needType;
+  ['mainOpts', 'addonOpts'].forEach(id => { const el = $(id); el.classList.toggle('locked', lock); el.inert = lock; });
+  document.querySelectorAll('.gate').forEach(g => g.classList.toggle('isLocked', lock));
+  const h = $('etypeHint');
+  h.hidden = !(lock && attempted);
+  h.textContent = needDate && needType ? 'Please enter your event date and choose Wedding or Private Event to start choosing options.'
+    : needDate ? 'Please enter your event date to start choosing options.'
+    : 'Choose Wedding or Private Event to see your pricing.';
+  $('eventDate').classList.toggle('need', needDate && attempted);
+}
+function nudge() {
+  attempted = true; applyLock();
+  openStep(1, { scroll: true });
+  if (!eventDate) setTimeout(() => $('eventDate').focus({ preventScroll: true }), 450);
+}
+function lineTotal(it, q, q2) {
+  const p = priceOf(it);
+  if (it.type !== 'qty') return p;
+  const m = it.multUnit ? Math.max(1, parseInt(q2) || 1) : 1;
+  const bq = parseInt(it.bundleQty) || 0, bp = bundlePriceOf(it);
+  if (bq > 1 && bp > 0) return (Math.floor(q / bq) * bp + (q % bq) * p) * m;
+  return p * q * m;
+}
+const q2of = (it, s) => it.multUnit ? Math.max(1, parseInt(s && s.qty2) || 1) : 1;
+const multWord = (it, n) => { const u = (it.multUnit || '').trim(); return n === 1 ? u : u + 's'; };
+function subText(it, s) {
+  if (!s || !s.on) return '';
+  const q = clampQty(it, s.qty);
+  const t = money(lineTotal(it, q, q2of(it, s)));
+  return it.startingAt ? `Starting at ${t}` : '= ' + t;
+}
+
+
+/* ───────── ICONS ───────── */
+const IC = {
+  turntable:'<rect x="6" y="10" width="36" height="28" rx="3"/><circle cx="21" cy="24" r="8"/><circle cx="21" cy="24" r="1.5"/><path d="M34 14v12l-4 4"/>',
+  mic:'<rect x="18" y="6" width="12" height="20" rx="6"/><path d="M12 22a12 12 0 0 0 24 0M24 34v8M17 42h14"/>',
+  bulb:'<path d="M24 5a13 13 0 0 0-7 24v5h14v-5a13 13 0 0 0-7-24z"/><path d="M19 39h10M21 44h6"/><path d="M20.5 16a3.5 3.5 0 1 1 4.5 3.3c-1 .4-1 1.2-1 2.2"/><path d="M24 25.5v.5"/>',
+  cards:'<rect x="9" y="10" width="21" height="28" rx="2" transform="rotate(-9 19 24)"/><rect x="19" y="8" width="21" height="28" rx="2" transform="rotate(9 29 22)"/>',
+  bingo:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M8 19h32M8 29h32M19 8v32M29 8v32"/>',
+  calcheck:'<rect x="8" y="10" width="32" height="30" rx="2"/><path d="M8 19h32M16 6v8M32 6v8M17 29l5 5 9-10"/>',
+  clock:'<circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 4"/>',
+  speaker:'<rect x="12" y="6" width="24" height="36" rx="3"/><circle cx="24" cy="29" r="7"/><circle cx="24" cy="15" r="2.5"/>',
+  people:'<circle cx="17" cy="17" r="6"/><circle cx="33" cy="19" r="5"/><path d="M6 40c0-8 5-12 11-12s11 4 11 12M30 30c6 0 12 3 12 10"/>',
+  star:'<path d="M24 5l5.2 12.3 13.3 1.1-10.1 8.7 3.1 13-11.5-7-11.5 7 3.1-13-10.1-8.7 13.3-1.1z"/>',
+  diamond:'<path d="M24 6l14 18-14 18-14-18z"/>',
+  rings:'<circle cx="18" cy="28" r="11"/><circle cx="30" cy="28" r="11"/><path d="M24 6l3 5h-6z"/>',
+  glasses:'<path d="M9 7h13l-2 14a4.5 4.5 0 0 1-9 0zM15.5 26v14M10 40h11"/><path d="M26 7h13l-2 14a4.5 4.5 0 0 1-9 0zM32.5 26v14M27 40h11"/>'
+};
+const ICON_BY_ID = { dj:'turntable', karaoke_solo:'mic', karaoke_addon:'mic', karaoke_hours:'mic', mics:'mic', trivia:'bulb', custom_trivia:'cards', bingo:'bingo', mc_full:'calcheck', ext_hours:'clock', rehearsal:'clock', audio_setup:'speaker', personnel:'people', lighting:'star' };
+const svg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${IC[k] || IC.diamond}</svg>`;
+const iconFor = it => svg(ICON_BY_ID[it.id] || 'diamond');
+
+/* ───────── CALCULATION ───────── */
+const minBook = () => num(eventType === 'private' ? (settings.minBookingPrivate ?? settings.minBooking ?? 300) : (settings.minBookingWedding ?? settings.minBooking ?? 300));
+function calc() {
+  const lines = [];
+  let services = 0, hasStarting = false;
+  for (const it of items) {
+    if (!it.active) continue;
+    const s = sel[it.id];
+    if (!s || !s.on) continue;
+    const q = it.type === 'qty' ? clampQty(it, s.qty) : 1;
+    const q2 = q2of(it, s);
+    const amt = round2(lineTotal(it, q, q2));
+    const parts = [];
+    if (it.type === 'qty') parts.push(`${q} ${unitWord(it, q)}`);
+    if (it.multUnit) parts.push(`${q2} ${multWord(it, q2)}`);
+    if (it.startingAt) { parts.push('starting price'); hasStarting = true; }
+    lines.push({ id: it.id, name: it.name || 'Untitled item', detail: parts.join(' · '), amt, peak: !!(it.peak && isPeakDate()) });
+    services += amt;
+  }
+  let travelFee = 0, travelCustom = false, extraMiles = 0;
+  if (travel && travel.status === 'ok') {
+    if (travel.miles > num(settings.customQuoteMiles)) travelCustom = true;
+    else if (travel.miles > num(settings.includedMiles)) {
+      extraMiles = travel.miles - num(settings.includedMiles);
+      travelFee = round2(extraMiles * 2 * num(settings.perMileRate));
+    }
+  }
+  const subtotal = round2(services + travelFee);
+  const min = minBook();
+  const minAdj = (services > 0 && subtotal < min) ? round2(min - subtotal) : 0;
+  const total = round2(subtotal + minAdj);
+  const rawPct = eventType === 'wedding' ? settings.retainerPctWedding : eventType === 'private' ? settings.retainerPctPrivate : null;
+  const pct = rawPct === null ? null : Math.min(100, Math.max(0, num(rawPct)));
+  const retainer = pct === null ? null : round2(total * pct / 100);
+  return { lines, services, travelFee, travelCustom, extraMiles, subtotal, minAdj, total, pct, retainer, balance: retainer === null ? null : round2(total - retainer), hasStarting };
+}
+
+/* ───────── RENDER: OPTIONS ───────── */
+function priceLabel(it) {
+  const pre = it.startingAt ? '<small>Starting at</small>' : '';
+  if (it.type !== 'qty') return pre + money(priceOf(it));
+  let h = pre + `${money(priceOf(it))}/${esc((it.unit || 'unit').trim())}`;
+  if (it.multUnit) h += `<small>per ${esc(it.multUnit.trim())}</small>`;
+  if (num(it.guestAdd) > 0) h += `<small>up to ${num(it.guestBase || 100)} guests</small>`;
+  const bq = parseInt(it.bundleQty) || 0;
+  if (bq > 1 && bundlePriceOf(it) > 0) h += `<small>${bq} ${esc(unitWord(it, bq))} for ${money(bundlePriceOf(it))}</small>`;
+  return h;
+}
+
+function optRow(it) {
+  const s = sel[it.id];
+  const on = !!(s && s.on);
+  const q = it.type === 'qty';
+  const qty = s ? clampQty(it, s.qty) : defQty(it);
+  const qty2 = q2of(it, s);
+  return `<div class="svc${on ? ' on' : ''}" data-id="${esc(it.id)}">
+    <span class="svc-ic">${iconFor(it)}</span>
+    <div class="svc-name">${esc(it.name || 'Untitled item')}</div>
+    ${it.desc ? `<div class="svc-desc">${esc(it.desc)}</div>` : '<div class="svc-desc"></div>'}
+    <div class="svc-price">${priceLabel(it)}</div>
+    <div class="svc-act">
+      ${q ? `<span class="stepper" data-k="1"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="${minQty(it)}"${parseInt(it.maxQty) ? ` max="${parseInt(it.maxQty)}"` : ''} value="${qty}" inputmode="numeric" aria-label="Number of ${esc(unitWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span><span class="svc-unit">${esc(unitWord(it, qty))}</span>` : ''}
+      <button type="button" class="svc-add" data-act="add">${on ? 'Added ✓' : 'Add'}</button>
+    </div>
+    ${q && it.multUnit ? `<div class="svc-q2"><span>for how many ${esc(multWord(it, 2))}?</span><span class="stepper" data-k="2"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="1" value="${qty2}" inputmode="numeric" aria-label="Number of ${esc(multWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span></div>` : ''}
+    <div class="svc-sub">${on ? subText(it, s) : ''}</div>
+  </div>`;
+}
+
+const availFor = it => !(it.only && eventType && it.only !== eventType);
+function rowsHtml(list) {
+  const rows = [...new Set(list.map(i => i.row || 9))].sort((a, b) => a - b);
+  return rows.map((r, idx) => `<div class="cards" style="${idx ? 'margin-top:1.6rem;padding-top:1.6rem;border-top:1px solid var(--border2);' : ''}">${list.filter(i => (i.row || 9) === r).map(optRow).join('')}</div>`).join('');
+}
+function renderOptions() {
+  items.forEach(i => { if (!availFor(i) && sel[i.id]) sel[i.id].on = false; });
+  const act = items.filter(i => i.active && availFor(i));
+  $('mainOpts').innerHTML = rowsHtml(act.filter(i => i.section === 'main'));
+  const add = act.filter(i => i.section !== 'main');
+  $('addonOpts').innerHTML = rowsHtml(add);
+  $('st3').style.display = add.length ? '' : 'none';
+  updateAddonHint();
+}
+
+function updateAddonHint() {
+  const n = items.filter(i => i.active && i.section !== 'main' && sel[i.id] && sel[i.id].on).length;
+  $('addonHint').textContent = n ? `${n} selected` : '';
+}
+
+function updateRow(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  const row = document.querySelector(`.svc[data-id="${CSS.escape(id)}"]`); if (!row) return;
+  const s = sel[id];
+  const on = !!(s && s.on);
+  row.classList.toggle('on', on);
+  row.querySelector('.svc-add').textContent = on ? 'Added ✓' : 'Add';
+  row.querySelector('.svc-sub').textContent = on ? subText(it, s) : '';
+  const un = row.querySelector('.svc-unit'); if (un) un.textContent = unitWord(it, clampQty(it, s ? s.qty : defQty(it)));
+}
+
+function onOptEvent(e) {
+  const row = e.target.closest('.svc'); if (!row) return;
+  const id = row.dataset.id;
+  const it = items.find(i => i.id === id); if (!it) return;
+  if (!sel[id]) sel[id] = { on: false, qty: defQty(it), qty2: 1 };
+  const s = sel[id];
+  const t = e.target;
+  const wrap = t.closest('.stepper');
+  const k = wrap ? wrap.dataset.k : null;
+  const stepBtn = t.closest('button[data-step]');
+  if (e.type === 'click' && t.closest('[data-act="add"]')) {
+    s.on = !s.on;
+    if (s.on && it.type === 'qty') {
+      s.qty = clampQty(it, s.qty || defQty(it));
+      s.qty2 = Math.max(1, parseInt(s.qty2) || 1);
+    }
+  } else if (e.type === 'input' && t.type === 'number' && wrap) {
+    if (k === '2') s.qty2 = parseInt(t.value) || 1; else s.qty = parseInt(t.value) || minQty(it);
+  } else if (e.type === 'click' && stepBtn && wrap) {
+    const inp = wrap.querySelector('input'), d = parseInt(stepBtn.dataset.step);
+    if (k === '2') { s.qty2 = Math.max(1, (parseInt(inp.value) || 1) + d); inp.value = s.qty2; }
+    else { s.qty = clampQty(it, (parseInt(inp.value) || minQty(it)) + d); inp.value = s.qty; }
+  } else if (e.type === 'change' && t.type === 'number' && wrap) {
+    if (k === '2') { s.qty2 = Math.max(1, parseInt(t.value) || 1); t.value = s.qty2; }
+    else { s.qty = clampQty(it, t.value); t.value = s.qty; }
+  } else return;
+  updateRow(id);
+  updateAddonHint();
+  renderSummary();
+}
+['mainOpts', 'addonOpts'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('change', onOptEvent);
+  el.addEventListener('input', onOptEvent);
+  el.addEventListener('click', onOptEvent);
 });
-</script></body></html>
+
+/* ───────── RENDER: POLICIES ───────── */
+function renderPolicies() {
+  const s = settings;
+  const li = [];
+  li.push(`<li><b>Minimum booking:</b> ${money(minBook())}</li>`);
+  li.push(eventType === 'wedding' ? `<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total reserves your date.</li>`
+    : eventType === 'private' ? `<li><b>Booking retainer:</b> ${num(s.retainerPctPrivate)}% of your total reserves your date.</li>`
+    : `<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total for weddings and ${num(s.retainerPctPrivate)}% for private events reserves your date.</li>`);
+  if (s.setupNote) li.push(`<li><b>Setup &amp; teardown:</b> ${esc(s.setupNote)}</li>`);
+  li.push(`<li><b>Travel:</b> Within ${num(s.includedMiles)} driving miles of ${esc(s.originLabel)} there is no travel fee. Beyond that, ${money(num(s.perMileRate))} per mile, round trip, for the miles past ${num(s.includedMiles)}. Over ${num(s.customQuoteMiles)} miles one way is a custom quote.</li>`);
+  (s.atCost || []).forEach(t => li.push(`<li>${esc(t)}</li>`));
+  $('policyList').innerHTML = li.join('');
+  $('travelNote').textContent = `Distance is measured in driving miles from ${s.originLabel}.`;
+}
+
+/* ───────── RENDER: SUMMARY ───────── */
+function renderSummary() {
+  const c = calc();
+  let h = '<div class="sum-title">Your estimate</div>';
+  if (eventDate) h += `<div class="sum-line muted"><span class="l">Event date<small>${esc(dateLabel())}</small></span><span class="r"></span></div>`;
+  if (!c.lines.length) {
+    h += eventDate ? '<div class="sum-empty">Nothing selected yet. Check a service to see your estimate.</div>' : '<div class="sum-note warn">Please enter your event date to start choosing options.</div>';
+  } else {
+    c.lines.forEach(l => { h += `<div class="sum-line"><span class="l">${esc(l.name)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span><span class="r">${money(l.amt)}</span></div>`; });
+  }
+  if (c.travelFee > 0) {
+    h += `<div class="sum-line"><span class="l">Travel<small>${c.extraMiles.toFixed(1)} extra mi × 2 (round trip) × ${money(num(settings.perMileRate))}</small></span><span class="r">${money(c.travelFee)}</span></div>`;
+  } else if (c.travelCustom) {
+    h += `<div class="sum-line"><span class="l">Travel<small>Over ${num(settings.customQuoteMiles)} miles one way</small></span><span class="r">Custom quote</span></div>`;
+  } else if (travel && travel.status === 'ok') {
+    h += `<div class="sum-line muted"><span class="l">Travel<small>Inside our service area</small></span><span class="r">Included</span></div>`;
+  }
+  if (c.minAdj > 0) {
+    h += `<div class="sum-line muted"><span class="l">Minimum booking adjustment<small>Minimum booking is ${money(minBook())}</small></span><span class="r">${money(c.minAdj)}</span></div>`;
+  }
+  if (c.lines.some(l => l.peak)) h += '<div class="sum-note">Peak weekend rates are applied because your date is a Friday or Saturday.</div>';
+  h += '<div class="sum-rule"></div>';
+  h += `<div class="sum-total"><span class="l">${c.travelCustom ? 'Estimated total (before travel)' : 'Estimated total'}</span><span class="r">${money(c.total)}</span></div>`;
+  if (c.pct === null) {
+    h += '<div class="sum-note warn">Choose Wedding or Private Event at the top to see your booking retainer.</div>';
+  } else {
+    h += `<div class="retainer">
+    <div class="sum-line"><span class="l">Booking retainer (${c.pct}%)<small>${eventType === 'wedding' ? 'Wedding' : 'Private Event'}</small></span><span class="r big">${money(c.retainer)}</span></div>
+    <div class="sum-line muted"><span class="l">Balance after retainer</span><span class="r">${money(c.balance)}</span></div>
+  </div>`;
+  }
+  if (c.hasStarting) h += '<div class="sum-note">Items marked as a starting price depend on your equipment and technical needs. Your final quote may be higher.</div>';
+  if (c.travelCustom) h += '<div class="sum-note warn">Travel to this location is a custom quote. We will send your final total and retainer once travel is confirmed.</div>';
+
+  const flags = [];
+  (settings.atCost || []).forEach(t => flags.push(esc(t)));
+  if (travel && travel.status === 'ok') {
+    if (travel.toll) flags.push('Tolls are likely on your route');
+    if (travel.ferry) flags.push('A ferry crossing is likely on your route');
+  }
+  if (flags.length) h += `<div class="atcost"><div class="flabel">Not included in the total</div><ul>${flags.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
+
+  h += `<div class="sum-actions"><button class="btn" id="reqBtn" type="button">Request this quote</button><button class="btn ghost" id="copyBtn" type="button">Copy quote summary</button></div>`;
+  if (settings.disclaimer) h += `<div class="disclaimer">${esc(settings.disclaimer)}</div>`;
+  $('summary').innerHTML = h;
+  updateCart(c); updateSteps(); renderTimeline();
+  const cb = $('copyBtn'); if (cb) cb.onclick = copySummary;
+  const rb = $('reqBtn'); if (rb) rb.onclick = () => { const pnl = $('requestPanel'); pnl.open = true; pnl.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('rqName').focus({ preventScroll: true }), 450); };
+}
+
+function copySummary() {
+  const c = calc();
+  const out = ['Belladonna Entertainment — Event Estimate', ''];
+  c.lines.forEach(l => out.push(`${l.name}${l.detail ? ' (' + l.detail + ')' : ''}: ${money(l.amt)}`));
+  if (c.travelFee > 0) out.push(`Travel: ${money(c.travelFee)}`);
+  if (c.travelCustom) out.push('Travel: custom quote');
+  if (c.minAdj > 0) out.push(`Minimum booking adjustment: ${money(c.minAdj)}`);
+  out.push('', `Estimated total: ${money(c.total)}${c.travelCustom ? ' (before travel)' : ''}`);
+  if (eventType) out.push(`Event type: ${eventType === 'wedding' ? 'Wedding' : 'Private Event'}`);
+  if (eventDate) out.push(`Event date: ${dateLabel()}${c.lines.some(l => l.peak) ? ' (peak weekend rates applied)' : ''}`);
+  if (c.pct !== null) out.push(`Booking retainer (${c.pct}%): ${money(c.retainer)}`, `Balance after retainer: ${money(c.balance)}`);
+  if (travel && travel.status === 'ok') out.push('', `Event address: ${travel.matched}`);
+  const text = out.join('\n');
+  const btn = $('copyBtn');
+  const done = ok => { if (btn) { btn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { if ($('copyBtn')) $('copyBtn').textContent = 'Copy quote summary'; }, 1800); } };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); else done(false);
+}
+
+function renderEtype() {
+  const defs = [['wedding', 'Wedding', 'Ceremony, reception and wedding celebrations.', 'rings'], ['private', 'Private Event', 'Birthday, corporate, holiday, fundraiser and other special events.', 'glasses']];
+  $('etype').innerHTML = defs.map(([k, l, d, ic]) => `<label class="etype-opt${eventType === k ? ' on' : ''}"><input type="radio" name="etype" value="${k}"${eventType === k ? ' checked' : ''}><span class="etype-ic">${svg(ic)}</span><span class="etype-name">${l}</span><span class="etype-sub">${d}</span></label>`).join('');
+  $('feat').innerHTML = [['calcheck','Customizable entertainment'],['mic','Professional audio & hosting'],['people','Interactive activities'],['star','A fun & memorable experience']].map(([ic,t]) => `<div class="feat-i">${svg(ic)}<span>${esc(t)}</span></div>`).join('');
+}
+$('etype').addEventListener('change', e => {
+  if (e.target.name !== 'etype') return;
+  eventType = e.target.value;
+  document.querySelectorAll('.etype-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  renderOptions(); applyLock(); renderPolicies();
+  renderSummary(); maybeAuto();
+});
+$('eventDate').addEventListener('input', e => {
+  eventDate = e.target.value;
+  renderOptions(); applyLock(); renderDateNote(); renderSummary(); maybeAuto();
+});
+document.querySelectorAll('.gate').forEach(g => g.addEventListener('click', () => { if (g.classList.contains('isLocked')) nudge(); }));
+$('guestCount').addEventListener('input', e => {
+  guests = Math.max(0, parseInt(e.target.value) || 0);
+  renderOptions(); renderSummary();
+});
+function renderAll() { renderSteps(); renderEtype(); renderOptions(); applyLock(); renderDateNote(); renderPolicies(); renderSummary(); }
+
+
+/* ───────── STEPS, CART ───────── */
+const STEPS = [[1, 'Event details'], [2, 'Services'], [3, 'Add-ons'], [4, 'Location & travel'], [5, 'Timeline', 'optional'], [6, 'Review & estimate']];
+function renderSteps() {
+  $('steps').innerHTML = STEPS.map(([n, l, o]) => `<button type="button" class="sbtn" data-go="${n}"><span class="sn">${n}</span><span>${esc(l)}${o ? `<em>${o}</em>` : ''}</span></button>`).join('');
+  updateSteps();
+}
+function openStep(n, o = {}) {
+  const el = $('st' + n); if (!el) return;
+  el.classList.add('open');
+  curStep = n;
+  if (n === 5) { tl.used = true; renderTimeline(); }
+  updateSteps();
+  if (o.scroll) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+}
+function maybeAuto() {
+  if (autoDone || !eventType || !eventDate) return;
+  autoDone = true;
+  openStep(2, { scroll: true });
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest('.step-h');
+  if (h) {
+    const el = h.parentElement;
+    const open = el.classList.toggle('open');
+    if (open) { curStep = +el.id.slice(2); if (el.id === 'st5') { tl.used = true; renderTimeline(); } }
+    updateSteps();
+    return;
+  }
+  const g = e.target.closest('[data-go]');
+  if (g) openStep(+g.dataset.go, { scroll: true });
+});
+function updateSteps() {
+  const mainOn = items.filter(i => i.active && i.section === 'main' && sel[i.id] && sel[i.id].on).length;
+  const addOn = items.filter(i => i.active && i.section !== 'main' && sel[i.id] && sel[i.id].on).length;
+  const done = {
+    1: !!(eventType && eventDate), 2: mainOn > 0, 3: addOn > 0,
+    4: !!(travel && travel.status === 'ok'), 5: !!(tl.used && tlActive().length), 6: false
+  };
+  document.querySelectorAll('.sbtn').forEach(b => {
+    const n = +b.dataset.go;
+    b.classList.toggle('done', !!done[n]);
+    b.classList.toggle('cur', n === curStep);
+  });
+  $('sd1').textContent = done[1] ? `${eventType === 'wedding' ? 'Wedding' : 'Private Event'} · ${dateLabel()}` : '';
+  $('sd2').textContent = mainOn ? `${mainOn} selected` : '';
+  $('sd4').textContent = (travel && travel.status === 'ok') ? 'Checked' : '';
+  const tn = tlActive().length;
+  $('sd5').textContent = (tl.used && tn) ? `${tn} planned` : '';
+}
+function updateCart(c) {
+  $('hTotal').textContent = money(c.total);
+  $('cartTotal').textContent = money(c.total);
+  $('cartN').textContent = c.lines.length;
+  $('cartChips').innerHTML = c.lines.length
+    ? c.lines.map(l => `<span class="chip">${esc(l.name)} <b>${money(l.amt)}</b><button type="button" data-rm="${esc(l.id)}" aria-label="Remove ${esc(l.name)}">×</button></span>`).join('')
+    : '<span class="cart-empty">Nothing added yet.</span>';
+}
+$('cartChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  const s = sel[b.dataset.rm]; if (s) s.on = false;
+  renderOptions(); renderSummary();
+});
+$('cartGo').addEventListener('click', () => openStep(6, { scroll: true }));
+
+/* ───────── TIMELINE (optional) ───────── */
+const tl = { start: 17 * 60, end: 22 * 60, zoom: 1, pos: {}, used: false };
+const tmFmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; let h = Math.floor(m / 60); const mi = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(mi).padStart(2, '0')} ${ap}`; };
+const tmVal = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const toMin = v => { const p = String(v || '').split(':'); return (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0); };
+const TL_IDS = ['dj', 'karaoke_solo', 'karaoke_addon', 'trivia', 'custom_trivia', 'bingo'];
+function tlDur(it) {
+  const s = sel[it.id];
+  const q = clampQty(it, s ? s.qty : defQty(it));
+  if (it.id === 'dj') return q * 60;
+  if (it.id === 'karaoke_solo') return 120;
+  if (it.id === 'karaoke_addon') {
+    const h = items.find(i => i.id === 'karaoke_hours');
+    const hs = h && sel[h.id] && sel[h.id].on ? clampQty(h, sel[h.id].qty) : 0;
+    return 120 + hs * 60;
+  }
+  if (it.id === 'trivia' || it.id === 'custom_trivia' || it.id === 'bingo') return q * 30;
+  return 0;
+}
+function tlActive() {
+  return items.filter(i => i.active && TL_IDS.includes(i.id) && sel[i.id] && sel[i.id].on).map(i => ({ it: i, id: i.id, name: i.name, dur: tlDur(i) })).filter(x => x.dur > 0);
+}
+function tlClamp(id, dur) {
+  const max = Math.max(tl.end, tl.start + dur) - dur;
+  tl.pos[id] = Math.min(Math.max(tl.pos[id], tl.start), max);
+}
+function tlEnsure(list) {
+  let cursor = tl.start;
+  list.forEach(x => {
+    if (tl.pos[x.id] === undefined) {
+      if (x.id === 'dj') tl.pos[x.id] = tl.start;
+      else { tl.pos[x.id] = cursor; }
+    }
+    if (x.id !== 'dj') cursor = Math.max(cursor, tl.pos[x.id] + x.dur);
+    tlClamp(x.id, x.dur);
+  });
+}
+const durText = m => (m % 60 === 0 ? (m / 60) + (m === 60 ? ' hr' : ' hrs') : (m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' hrs'));
+function renderTimeline() {
+  const box = $('tlGrid'); if (!box) return;
+  const list = tlActive();
+  tlEnsure(list);
+  $('tlHrs').textContent = `(${durText(tl.end - tl.start)})`;
+  // add-activity menu
+  const free = items.filter(i => i.active && TL_IDS.includes(i.id) && !(sel[i.id] && sel[i.id].on));
+  $('tlAdd').disabled = !free.length;
+  $('tlAdd').textContent = free.length ? '+ Add activity' : 'All activities added';
+  const menu = $('tlMenu');
+  if (!free.length) menu.hidden = true;
+  menu.innerHTML = free.map(i => `<button type="button" data-addact="${esc(i.id)}"><span>${esc(i.name)}</span><b>${esc(plainPrice(i))}</b></button>`).join('');
+  if (!list.length) {
+    box.innerHTML = '<div class="tl-empty">Choose your services first, or press Add activity, then arrange them here.</div>';
+    $('tlList').innerHTML = '';
+    return;
+  }
+  let end = tl.end; list.forEach(x => { end = Math.max(end, tl.start + x.dur); });
+  const span = end - tl.start;
+  const avail = Math.max(240, box.clientWidth - 170 - 40);
+  const ppH = Math.max(90 * tl.zoom, avail / Math.max(0.5, span / 60)), stepPx = (tl.zoom === 2 ? 30 : 60) / 60 * ppH;
+  const W = Math.max(60, Math.round(span / 60 * ppH));
+  let ticks = '';
+  const tstep = tl.zoom === 2 ? 30 : 60;
+  for (let t = 0; t <= span; t += tstep) ticks += `<span style="left:${Math.round(t / 60 * ppH)}px">${tmFmt(tl.start + t)}</span>`;
+  let h = `<div class="tl-hr"><div class="tl-lab"></div><div class="tl-hours" style="width:${W}px">${ticks}</div></div>`;
+  list.forEach((x, i) => {
+    const left = Math.round((tl.pos[x.id] - tl.start) / 60 * ppH), width = Math.max(24, Math.round(x.dur / 60 * ppH));
+    h += `<div class="tl-row"><div class="tl-lab">${iconFor(x.it)}<span class="n">${esc(x.name)}</span><button type="button" data-rmact="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from the event">×</button></div>
+      <div class="tl-track" style="width:${W}px;--step:${stepPx}px"><div class="tl-bar c${i % 4}" tabindex="0" data-id="${esc(x.id)}" data-pph="${ppH}" data-dur="${x.dur}" style="left:${left}px;width:${width}px" title="Drag to move">${esc(x.name)} (${durText(x.dur)})</div></div></div>`;
+  });
+  box.innerHTML = h;
+  let li = '<div class="tl-lh">Scheduled activities</div>';
+  list.forEach((x, i) => {
+    const s = sel[x.id];
+    const amt = lineTotal(x.it, x.it.type === 'qty' ? clampQty(x.it, s.qty) : 1, q2of(x.it, s));
+    li += `<div class="tl-li"><span class="dot c${i % 4}"></span><b>${esc(x.name)}</b><span class="tm"><input type="time" class="tl-tin" data-tlid="${esc(x.id)}" data-w="s" value="${tmVal(tl.pos[x.id])}" aria-label="${esc(x.name)} start"> – <input type="time" class="tl-tin" data-tlid="${esc(x.id)}" data-w="e" value="${tmVal(tl.pos[x.id] + x.dur)}" aria-label="${esc(x.name)} end"></span><span class="am">${money(amt)}</span></div>`;
+  });
+  $('tlList').innerHTML = li;
+}
+$('tlList').addEventListener('change', e => {
+  const t = e.target.closest('.tl-tin'); if (!t || !t.value) return;
+  const id = t.dataset.tlid, x = tlActive().find(y => y.id === id); if (!x) return;
+  let m = toMin(t.value); if (m < tl.start - 120) m += 1440;
+  tl.pos[id] = t.dataset.w === 'e' ? m - x.dur : m;
+  tlClamp(id, x.dur); tl.used = true; renderTimeline(); updateSteps();
+});
+let _tlRz; window.addEventListener('resize', () => { clearTimeout(_tlRz); _tlRz = setTimeout(() => { if (document.getElementById('st5').classList.contains('open')) renderTimeline(); }, 120); });
+$('tlStart').addEventListener('change', e => {
+  const st = toMin(e.target.value); const len = Math.max(30, tl.end - tl.start);
+  const shift = st - tl.start; tl.start = st; tl.end = st + len;
+  Object.keys(tl.pos).forEach(k => { tl.pos[k] += shift; });
+  tl.used = true; renderTimeline();
+});
+$('tlEnd').addEventListener('change', e => {
+  let en = toMin(e.target.value); if (en <= tl.start) en += 1440;
+  tl.end = en; tl.used = true; renderTimeline();
+});
+$('tlZoom').addEventListener('change', e => { tl.zoom = +e.target.value || 1; renderTimeline(); });
+$('tlAdd').addEventListener('click', () => { if (lockedNow()) { nudge(); return; } const m = $('tlMenu'); m.hidden = !m.hidden; });
+$('tlMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-addact]'); if (!b) return;
+  const it = items.find(i => i.id === b.dataset.addact); if (!it) return;
+  sel[it.id] = { on: true, qty: defQty(it), qty2: 1 };
+  tl.used = true; $('tlMenu').hidden = true;
+  renderOptions(); renderSummary();
+});
+$('tlGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-rmact]'); if (!b) return;
+  const s = sel[b.dataset.rmact]; if (s) s.on = false;
+  renderOptions(); renderSummary();
+});
+$('tlGrid').addEventListener('pointerdown', e => {
+  const bar = e.target.closest('.tl-bar'); if (!bar) return;
+  const id = bar.dataset.id, ppH = +bar.dataset.pph, dur = +bar.dataset.dur;
+  const x0 = e.clientX, orig = tl.pos[id];
+  try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+  bar.classList.add('drag');
+  const mv = ev => {
+    tl.pos[id] = orig + Math.round(((ev.clientX - x0) / ppH * 60) / 15) * 15;
+    tlClamp(id, dur);
+    bar.style.left = Math.round((tl.pos[id] - tl.start) / 60 * ppH) + 'px';
+  };
+  const up = () => {
+    bar.removeEventListener('pointermove', mv); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+    bar.classList.remove('drag'); tl.used = true; renderTimeline(); updateSteps();
+  };
+  bar.addEventListener('pointermove', mv); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+});
+$('tlGrid').addEventListener('keydown', e => {
+  const bar = e.target.closest('.tl-bar'); if (!bar || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault();
+  const id = bar.dataset.id;
+  tl.pos[id] += e.key === 'ArrowRight' ? 15 : -15; tlClamp(id, +bar.dataset.dur);
+  tl.used = true; renderTimeline();
+  const nb = $('tlGrid').querySelector(`.tl-bar[data-id="${CSS.escape(id)}"]`); if (nb) nb.focus();
+});
+
+/* ───────── TRAVEL CHECK ───────── */
+// Known tolled crossings (approximate points). A route passing near one is flagged as "tolls likely".
+const TOLL_POINTS = [
+  [47.2693, -122.5516], [47.2700, -122.5460], [47.2685, -122.5570],   // Tacoma Narrows Bridge
+  [47.6425, -122.2400], [47.6425, -122.2500], [47.6425, -122.2600], [47.6420, -122.2700], // SR 520 bridge
+  [47.6050, -122.3380], [47.6150, -122.3420]                          // SR 99 tunnel
+];
+function hav(lat1, lon1, lat2, lon2) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function routeNearToll(coords) {
+  for (let i = 0; i < coords.length; i += 1) {
+    const [lon, lat] = coords[i];
+    for (const [tl, tn] of TOLL_POINTS) if (hav(lat, lon, tl, tn) < 450) return true;
+  }
+  return false;
+}
+
+async function checkTravel() {
+  const addr = $('addr').value.trim();
+  const out = $('travelOut');
+  if (!addr) { out.innerHTML = '<div class="tbox warn"><span class="tmain">Enter the event address first.</span></div>'; return; }
+  const btn = $('chkTravel');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  out.innerHTML = '';
+  try {
+    const g = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(addr)}`);
+    const gj = await g.json();
+    if (!gj.length) { travel = { status: 'notfound' }; out.innerHTML = '<div class="tbox warn"><span class="tmain">We could not find that address. Try adding the city and state.</span></div>'; return; }
+    const dest = gj[0];
+    const url = `https://router.project-osrm.org/route/v1/driving/${settings.originLng},${settings.originLat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+    const r = await fetch(url);
+    const rj = await r.json();
+    if (!rj.routes || !rj.routes.length) throw new Error('no route');
+    const route = rj.routes[0];
+    const miles = route.distance / 1609.344;
+    const mins = Math.round(route.duration / 60);
+    const steps = (route.legs || []).flatMap(l => l.steps || []);
+    const ferry = steps.some(s => s.mode === 'ferry');
+    const tollClass = steps.some(s => (s.intersections || []).some(i => (i.classes || []).includes('toll')));
+    const toll = tollClass || routeNearToll(route.geometry.coordinates);
+    travel = { status: 'ok', miles, mins, ferry, toll, matched: dest.display_name };
+    showTravel();
+  } catch (err) {
+    travel = null;
+    out.innerHTML = '<div class="tbox warn"><span class="tmain">We could not calculate the route right now. Please try again in a moment, or send us your address and we will confirm travel for you.</span></div>';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Check travel';
+    renderSummary();
+  }
+}
+
+function showTravel() {
+  const t = travel, s = settings, out = $('travelOut');
+  if (!t || t.status !== 'ok') return;
+  const inc = num(s.includedMiles), cust = num(s.customQuoteMiles);
+  const mi = t.miles.toFixed(1);
+  let main, cls = 'ok';
+  if (t.miles > cust) {
+    cls = 'warn';
+    main = `<b>${mi} driving miles</b> one way. That is over ${cust} miles, so travel for this location is a <b>custom quote</b>. We will follow up with your final travel cost.`;
+  } else if (t.miles > inc) {
+    const extra = t.miles - inc, fee = round2(extra * 2 * num(s.perMileRate));
+    cls = 'warn';
+    main = `<b>${mi} driving miles</b> one way (about ${t.mins} min). That is ${extra.toFixed(1)} miles past our ${inc}-mile service area, so a <b>travel fee of ${money(fee)}</b> applies (${extra.toFixed(1)} mi × 2 for round trip × ${money(num(s.perMileRate))}).`;
+  } else {
+    main = `<b>${mi} driving miles</b> one way (about ${t.mins} min). That is inside our ${inc}-mile service area, so <b>no travel fee</b> applies.`;
+  }
+  const notes = [];
+  if (t.toll) notes.push('Tolls are likely on the route to your location. They are billed at cost.');
+  if (t.ferry) notes.push('A ferry crossing is likely on the route to your location. Ferry fees are billed at cost.');
+  notes.push('Parking is billed at cost, and overnight accommodations are billed at cost if required.');
+  out.innerHTML = `<div class="tbox ${cls}"><div class="tmain">${main}</div><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><div class="matched">Matched address: ${esc(t.matched)}</div></div>`;
+}
+
+$('chkTravel').addEventListener('click', checkTravel);
+$('addr').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkTravel(); } });
+$('addr').addEventListener('input', () => { if (travel) { travel = null; $('travelOut').innerHTML = ''; renderSummary(); } });
+
+/* ───────── ADMIN ───────── */
+function openOverlay(id) { $(id).classList.add('open'); }
+function closeOverlay(id) { $(id).classList.remove('open'); if (id === 'adminOverlay') { renderAll(); if (travel) showTravel(); } }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOverlay(b.dataset.close)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['pwOverlay', 'adminOverlay'].forEach(id => { if ($(id).classList.contains('open')) closeOverlay(id); }); });
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+  $('themeBtn').textContent = t === 'light' ? 'Dark mode' : 'Light mode';
+  try { localStorage.setItem('bn-calc-theme', t); } catch (e) {}
+}
+$('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+try { setTheme(localStorage.getItem('bn-calc-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+$('adminBtn').addEventListener('click', () => {
+  if (adminUnlocked) { renderAdmin(); openOverlay('adminOverlay'); return; }
+  $('pwInput').value = ''; $('pwMsg').textContent = ''; openOverlay('pwOverlay'); setTimeout(() => $('pwInput').focus(), 50);
+});
+function tryUnlock() {
+  if ($('pwInput').value === ADMIN_PASSWORD) { adminUnlocked = true; closeOverlay('pwOverlay'); renderAdmin(); openOverlay('adminOverlay'); }
+  else $('pwMsg').textContent = 'That password is not right.';
+}
+$('pwGo').addEventListener('click', tryUnlock);
+$('pwInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+function fld(label, key, val, kind, wide) {
+  return `<div${wide ? ' class="wide"' : ''}><label class="flabel">${label}</label><input type="${kind === 'text' ? 'text' : 'number'}" step="any" data-s="${key}" data-kind="${kind}" value="${esc(val)}"></div>`;
+}
+function areaS(label, key, val, kind) {
+  return `<div class="wide"><label class="flabel">${label}</label><textarea data-s="${key}" data-kind="${kind}">${esc(val)}</textarea></div>`;
+}
+const pf = (i, f, val, label) => `<span class="pf"><i>$</i><input type="number" step="any" data-i="${i}" data-f="${f}" data-kind="num" value="${esc(val ?? '')}" aria-label="${esc(label)}"></span>`;
+const spd = (key, val, label) => `<span class="pf"><i>$</i><input type="number" step="any" data-s="${key}" data-kind="num" value="${esc(val)}" aria-label="${esc(label)}"></span>`;
+const spf = (key, val, label) => `<span class="pf suf"><i>%</i><input type="number" step="any" data-s="${key}" data-kind="num" value="${esc(val)}" aria-label="${esc(label)}"></span>`;
+function metaText(it) {
+  const parts = [];
+  if (it.startingAt) parts.push('starting at');
+  parts.push(it.type === 'qty' ? 'per ' + (it.unit || 'unit').trim() : 'flat price');
+  if (it.multUnit) parts.push('per ' + it.multUnit.trim());
+  if (it.type === 'qty' && minQty(it) > 1) parts.push(minQty(it) + ' ' + unitWord(it, minQty(it)) + ' minimum');
+  if (it.peak) parts.push('Fri/Sat increase');
+  return parts.join(' · ');
+}
+
+function itemRow(it, i) {
+  const open = adminOpen.has(it.id);
+  const nm = it.name || 'Untitled item';
+  const q = it.type === 'qty';
+  let h = `<div class="arow-wrap${open ? ' open' : ''}${it.active ? '' : ' off'}" data-id="${esc(it.id)}">
+    <div class="arow">
+      <div class="acell name" data-label="Item"><input type="text" data-i="${i}" data-f="name" value="${esc(it.name)}" aria-label="Item name"><span class="ameta" data-meta="${i}">${esc(metaText(it))}</span></div>
+      <div class="acell" data-label="Wedding">${pf(i, 'price', it.price, nm + ' wedding price')}</div>
+      <div class="acell" data-label="Private Event">${pf(i, 'priceP', it.priceP, nm + ' private event price')}</div>
+      <div class="acell ccell" data-label="Show"><input type="checkbox" data-i="${i}" data-f="active"${it.active ? ' checked' : ''} aria-label="Show ${esc(nm)} on the calculator"></div>
+      <button class="btn ghost small" type="button" data-act="toggle" data-i="${i}">${open ? 'Close' : 'Details'}</button>
+    </div>`;
+  if (open) {
+    h += `<div class="adet"><div class="grid2">
+      <div class="wide"><label class="flabel">Description</label><textarea data-i="${i}" data-f="desc">${esc(it.desc)}</textarea></div>
+      <div><label class="flabel">Shows in</label><select data-i="${i}" data-f="section"><option value="main"${it.section === 'main' ? ' selected' : ''}>Main choices</option><option value="addon"${it.section !== 'main' ? ' selected' : ''}>Add-ons dropdown</option></select></div>
+      <div><label class="flabel">Priced</label><select data-i="${i}" data-f="type"><option value="flat"${!q ? ' selected' : ''}>Flat price</option><option value="qty"${q ? ' selected' : ''}>Per unit (with quantity)</option></select></div>`;
+    if (q) {
+      h += `<div><label class="flabel">Unit name (hour, round…)</label><input type="text" data-i="${i}" data-f="unit" value="${esc(it.unit || '')}"></div>
+      <div><label class="flabel">Minimum quantity</label><input type="number" data-i="${i}" data-f="minQty" data-kind="num" value="${esc(it.minQty ?? '')}"></div>
+      <div><label class="flabel">Starting quantity</label><input type="number" data-i="${i}" data-f="defaultQty" data-kind="num" value="${esc(it.defaultQty ?? '')}"></div>
+      <div><label class="flabel">Second multiplier (e.g. staff member)</label><input type="text" data-i="${i}" data-f="multUnit" value="${esc(it.multUnit || '')}"></div>
+      <div><label class="flabel">Guests included in base price</label><input type="number" data-i="${i}" data-f="guestBase" data-kind="num" value="${esc(it.guestBase ?? '')}"></div>
+      <div><label class="flabel">Extra guests per step</label><input type="number" data-i="${i}" data-f="guestStep" data-kind="num" value="${esc(it.guestStep ?? '')}"></div>
+      <div><label class="flabel">Added per unit for each step ($)</label>${pf(i, 'guestAdd', it.guestAdd, nm + ' guest step price')}</div>
+      <div><label class="flabel">Bundle size (units)</label><input type="number" data-i="${i}" data-f="bundleQty" data-kind="num" value="${esc(it.bundleQty ?? '')}"></div>
+      <div><label class="flabel">Bundle price: Wedding</label>${pf(i, 'bundlePrice', it.bundlePrice, nm + ' wedding bundle price')}</div>
+      <div><label class="flabel">Bundle price: Private Event</label>${pf(i, 'bundlePriceP', it.bundlePriceP, nm + ' private event bundle price')}</div>`;
+    }
+    h += `<div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="peak"${it.peak ? ' checked' : ''}> Add the Friday &amp; Saturday increase to this item</label></div>
+    <div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="startingAt"${it.startingAt ? ' checked' : ''}> Show as a "Starting at" price</label></div>
+    </div>
+    <div class="aitem-actions">
+      <button class="btn ghost small" type="button" data-act="up" data-i="${i}">Move up</button>
+      <button class="btn ghost small" type="button" data-act="down" data-i="${i}">Move down</button>
+      <button class="btn danger small" type="button" data-act="del" data-i="${i}">Delete</button>
+    </div></div>`;
+  }
+  return h + '</div>';
+}
+
+function renderAdmin() {
+  const s = settings;
+  let h = `<section class="asec">
+    <div class="asec-head"><span class="asec-title">Pricing &amp; items</span><button class="btn ghost small" type="button" data-act="add">Add an item</button></div>
+    <div class="ahint">Leave a Private Event price blank to use the Wedding price.</div>
+    <div class="acols"><span class="flabel">Item</span><span class="flabel">Wedding</span><span class="flabel">Private Event</span><span class="flabel" style="text-align:center">Show</span><span></span></div>
+    <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Booking retainer</strong><span class="ameta">Share of the total due to reserve the date</span></div>
+      <div class="acell" data-label="Wedding">${spf('retainerPctWedding', s.retainerPctWedding, 'Wedding booking retainer percent')}</div>
+      <div class="acell" data-label="Private Event">${spf('retainerPctPrivate', s.retainerPctPrivate, 'Private Event booking retainer percent')}</div>
+      <div></div><div></div>
+    </div></div>
+    <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Minimum booking</strong><span class="ameta">Smallest services total we will book</span></div>
+      <div class="acell" data-label="Wedding">${spd('minBookingWedding', s.minBookingWedding ?? s.minBooking ?? 300, 'Wedding minimum booking')}</div>
+      <div class="acell" data-label="Private Event">${spd('minBookingPrivate', s.minBookingPrivate ?? s.minBooking ?? 300, 'Private Event minimum booking')}</div>
+      <div></div><div></div>
+    </div></div>
+    <div class="arow-wrap retrow"><div class="arow">
+      <div class="acell name"><strong class="rname">Friday &amp; Saturday increase</strong><span class="ameta">Added to items marked for peak pricing when the event date is a Friday or Saturday</span></div>
+      <div class="acell" data-label="Wedding">${spf('peakPctWedding', s.peakPctWedding, 'Wedding Friday and Saturday increase percent')}</div>
+      <div class="acell" data-label="Private Event">${spf('peakPctPrivate', s.peakPctPrivate, 'Private Event Friday and Saturday increase percent')}</div>
+      <div></div><div></div>
+    </div></div>`;
+  const groups = [['main', 'Main choices'], ['addon', 'Add-ons & additional services']];
+  groups.forEach(([sec, title]) => {
+    const rows = items.map((it, i) => ({ it, i })).filter(r => (r.it.section === 'main' ? 'main' : 'addon') === sec);
+    h += `<div class="agroup">${title}</div>` + (rows.length ? rows.map(r => itemRow(r.it, r.i)).join('') : '<div class="ahint">Nothing here yet.</div>');
+  });
+  h += '</section>';
+
+  h += `<details class="asetd" data-key="sec-travel"${adminOpen.has('sec-travel') ? ' open' : ''}><summary>Travel &amp; home base</summary><div class="aset-body"><div class="grid2">
+    ${fld('Included service area (driving miles)', 'includedMiles', s.includedMiles, 'num')}
+    ${fld('Extra travel rate ($ per mile, round trip)', 'perMileRate', s.perMileRate, 'num')}
+    ${fld('Custom quote beyond (miles one way)', 'customQuoteMiles', s.customQuoteMiles, 'num')}
+    ${fld('Home base name', 'originLabel', s.originLabel, 'text')}
+    ${fld('Home base latitude', 'originLat', s.originLat, 'num')}
+    ${fld('Home base longitude', 'originLng', s.originLng, 'num')}
+  </div></div></details>`;
+  h += `<details class="asetd" data-key="sec-text"${adminOpen.has('sec-text') ? ' open' : ''}><summary>Page text</summary><div class="aset-body"><div class="grid2">
+    ${areaS('Setup and teardown text', 'setupNote', s.setupNote, 'text')}
+    ${areaS('At-cost fee lines (one per line)', 'atCost', (s.atCost || []).join('\n'), 'lines')}
+    ${areaS('Disclaimer under the estimate', 'disclaimer', s.disclaimer, 'text')}
+  </div></div></details>`;
+  $('adminBody').innerHTML = h;
+}
+
+const adminBody = $('adminBody');
+function adminInput(e) {
+  const t = e.target;
+  if (t.dataset.s) {
+    const k = t.dataset.s, kind = t.dataset.kind;
+    if (kind === 'num') settings[k] = num(t.value);
+    else if (kind === 'lines') settings[k] = t.value.split('\n').map(x => x.trim()).filter(Boolean);
+    else settings[k] = t.value;
+  } else if (t.dataset.f !== undefined) {
+    const i = +t.dataset.i, it = items[i]; if (!it) return;
+    const f = t.dataset.f;
+    if (t.type === 'checkbox') it[f] = t.checked;
+    else if (t.dataset.kind === 'num') it[f] = t.value === '' ? '' : num(t.value);
+    else it[f] = t.value;
+    if (e.type === 'change' && ['type', 'section', 'active', 'startingAt', 'peak'].includes(f)) renderAdmin();
+    else { const m = adminBody.querySelector(`[data-meta="${i}"]`); if (m) m.textContent = metaText(it); }
+  }
+  $('saveStatus').textContent = ''; $('saveStatus').className = 'status';
+}
+adminBody.addEventListener('input', adminInput);
+adminBody.addEventListener('change', adminInput);
+adminBody.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.key) { d.open ? adminOpen.add(d.dataset.key) : adminOpen.delete(d.dataset.key); } }, true);
+adminBody.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, i = +b.dataset.i;
+  if (act === 'add') {
+    const id = 'x' + Date.now();
+    items.push({ id, section: 'addon', type: 'flat', active: true, name: '', desc: '', price: 0 });
+    adminOpen.add(id); renderAdmin();
+    const el = adminBody.querySelector(`.arow-wrap[data-id="${id}"]`); if (el) el.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (act === 'toggle') { const id = items[i].id; adminOpen.has(id) ? adminOpen.delete(id) : adminOpen.add(id); renderAdmin(); return; }
+  if (act === 'del') {
+    if (b.dataset.armed) { adminOpen.delete(items[i].id); items.splice(i, 1); renderAdmin(); }
+    else { b.dataset.armed = '1'; b.textContent = 'Click again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 3000); }
+    return;
+  }
+  const grp = it => (it.section === 'main' ? 'main' : 'addon');
+  const step = act === 'up' ? -1 : 1;
+  let j = i + step;
+  while (j >= 0 && j < items.length && grp(items[j]) !== grp(items[i])) j += step;
+  if (j < 0 || j >= items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  renderAdmin();
+});
+
+let resetArmed = false;
+$('resetBtn').addEventListener('click', () => {
+  const b = $('resetBtn');
+  if (!resetArmed) { resetArmed = true; b.textContent = 'Click again to reset'; setTimeout(() => { resetArmed = false; b.textContent = 'Reset to defaults'; }, 3000); return; }
+  resetArmed = false; b.textContent = 'Reset to defaults';
+  settings = { ...DEFAULT_SETTINGS }; items = clone(DEFAULT_ITEMS); adminOpen.clear(); renderAdmin();
+  const st = $('saveStatus'); st.textContent = 'Defaults loaded. Press Save to keep them.'; st.className = 'status';
+});
+
+$('saveBtn').addEventListener('click', async () => {
+  const st = $('saveStatus'), btn = $('saveBtn');
+  btn.disabled = true; st.textContent = 'Saving…'; st.className = 'status';
+  try {
+    await setDoc(DOC_REF, { settings: clone(settings), items: clone(items), itemsVer: 3, updatedAt: serverTimestamp() });
+    st.textContent = 'Saved. The live page now uses these prices.'; st.className = 'status good';
+  } catch (err) {
+    const denied = err && (err.code === 'permission-denied');
+    st.textContent = denied ? 'Firebase refused the save. The Firestore rules need the pricingCalculator rule added.' : 'Could not save: ' + (err && err.message ? err.message : 'unknown error');
+    st.className = 'status err';
+  } finally { btn.disabled = false; }
+});
+
+/* ───────── SEND TO HQ ───────── */
+function plainPrice(it) {
+  const base = it.type === 'qty' ? `${money(priceOf(it))}/${(it.unit || 'unit').trim()}` : money(priceOf(it));
+  return (it.startingAt ? 'Starting at ' : '') + base + (it.multUnit ? ' per ' + it.multUnit.trim() : '');
+}
+function buildQuote() {
+  const c = calc();
+  const out = items.filter(i => i.active).map(it => {
+    const s = sel[it.id];
+    const on = !!(s && s.on);
+    const q = it.type === 'qty' ? clampQty(it, s ? s.qty : defQty(it)) : 1;
+    const q2 = q2of(it, s);
+    const parts = [];
+    if (it.type === 'qty') parts.push(`${q} ${unitWord(it, q)}`);
+    if (it.multUnit) parts.push(`${q2} ${multWord(it, q2)}`);
+    return { id: it.id, name: it.name || 'Untitled item', desc: it.desc || '', section: it.section === 'main' ? 'main' : 'addon', price: plainPrice(it), qty: parts.join(' · '), amount: round2(lineTotal(it, q, q2)), starting: !!it.startingAt, on };
+  });
+  const tv = (travel && travel.status === 'ok')
+    ? { address: travel.matched, miles: round2(travel.miles), fee: c.travelFee, custom: c.travelCustom, toll: !!travel.toll, ferry: !!travel.ferry }
+    : null;
+  const tlq = (tl.used && tlActive().length) ? { start: tmFmt(tl.start), end: tmFmt(tl.end), items: tlActive().map(x => ({ id: x.id, name: x.name, start: tmFmt(tl.pos[x.id]), end: tmFmt(tl.pos[x.id] + x.dur) })) } : null;
+  return clone({ timeline: tlq, eventType, eventDate, peak: isPeakDate(), items: out, travel: tv, minBooking: minBook(), minAdj: c.minAdj, total: c.total, retainerPct: c.pct, retainer: c.retainer, balance: c.balance, atCost: settings.atCost || [], setupNote: settings.setupNote || '' });
+}
+async function sendRequest() {
+  if ($('rqHp').value) return;
+  const msg = $('rqMsg'), btn = $('rqSend');
+  const g = id => $(id).value.trim();
+  const fail = t => { msg.textContent = t; msg.className = 'rq-msg err'; };
+  const c = calc();
+  if (!eventDate) { nudge(); return fail('Please enter your event date at the top first.'); }
+  if (!eventType) return fail('Choose Wedding or Private Event at the top first.');
+  if (!c.lines.length) return fail('Check at least one service first.');
+  if (!g('rqName')) return fail('Please add your name.');
+  if (!g('rqEmail') && !g('rqPhone')) return fail('Add an email or phone number so we can reach you.');
+  btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = ''; msg.className = 'rq-msg';
+  try {
+    await addDoc(collection(db, 'eventRequests'), {
+      name: g('rqName'), org: g('rqOrg'), phone: g('rqPhone'), email: g('rqEmail'),
+      eventType: eventType === 'wedding' ? 'Wedding' : 'Private Event',
+      eventDate: eventDate || '', dateFlexible: false, setupTime: g('setupTime'), startTime: g('tlStart'), endTime: g('tlEnd'), guests: guests ? String(guests) : '',
+      location: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
+      venueName: g('venueName'), venueAddress: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
+      billingName: g('rqBillName'), billingPhone: g('rqBillPhone'), billingEmail: g('rqBillEmail'), heardAbout: g('rqHeard'),
+      services: c.lines.map(l => l.name),
+      budget: 'Calculator estimate ' + money(c.total) + (c.travelCustom ? ' (before custom travel quote)' : ''),
+      notes: (g('addr2') ? 'Second location: ' + g('addr2') + '\n\n' : '') + g('rqNotes'), quote: buildQuote(),
+      source: 'event-form', sourceDetail: 'calculator', status: 'new', createdAt: serverTimestamp()
+    });
+    btn.textContent = 'Sent to Belladonna';
+    msg.textContent = 'Thank you! We received your quote request. We will hold your date for a short time while you review it, and we will be in touch soon about the booking retainer and agreement.'; msg.className = 'rq-msg good';
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Send my quote request';
+    fail('We could not send this right now. Please try again in a moment, or email contact@belladonnanights.com.');
+  }
+}
+$('loc2Add').addEventListener('click', () => { $('loc2Box').hidden = false; $('loc2Add').hidden = true; $('addr2').focus(); });
+$('loc2Rm').addEventListener('click', () => { $('addr2').value = ''; $('loc2Box').hidden = true; $('loc2Add').hidden = false; });
+$('rqSend').addEventListener('click', sendRequest);
+
+/* ───────── INQUIRY LINK + PREFILL ───────── */
+function inqHref() {
+  const p = new URLSearchParams(), v = id => ($(id).value || '').trim();
+  if (v('rqName')) p.set('name', v('rqName')); if (v('rqEmail')) p.set('email', v('rqEmail')); if (v('rqPhone')) p.set('phone', v('rqPhone'));
+  if (eventDate) p.set('date', eventDate); if (eventType) p.set('type', eventType);
+  const q = p.toString(); return 'private-event-book.html' + (q ? '?' + q : '');
+}
+document.addEventListener('click', e => { const a = e.target.closest('#inqLink, .inqA'); if (a) a.href = inqHref(); });
+
+
+/* ───────── LOAD ───────── */
+renderAll();
+(function () {
+  const Q = new URLSearchParams(location.search), set = (id, k) => { const v = Q.get(k); if (v) $(id).value = v; };
+  set('rqName', 'name'); set('rqEmail', 'email'); set('rqPhone', 'phone');
+  const t = (Q.get('type') || '').toLowerCase();
+  if (t === 'wedding' || t === 'private') { const r = document.querySelector(`input[name="etype"][value="${t}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }
+  const d = Q.get('date'); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) { $('eventDate').value = d; $('eventDate').dispatchEvent(new Event('input', { bubbles: true })); }
+})();
+(async () => {
+  try {
+    const snap = await getDoc(DOC_REF);
+    if (snap.exists()) {
+      const d = snap.data();
+      if (d.settings) settings = { ...DEFAULT_SETTINGS, ...d.settings };
+      if (Array.isArray(d.items) && d.items.length && d.itemsVer === 3) items = d.items;
+      renderAll();
+    }
+  } catch (err) {
+    const n = $('loadNote'); n.hidden = false;
+    n.textContent = 'Saved prices could not be loaded, so standard prices are showing.';
+  }
+})();
+</script>
+</body>
+</html>
