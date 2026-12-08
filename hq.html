@@ -4869,7 +4869,7 @@ function renderGigCalendar(){
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
         const c=calGigColor(g.kind,isCancelled,g.bigNight);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
+        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}${(()=>{const n=[];if(g.needBingo)n.push('Bingo '+(g.bingoRounds||1));if(g.needTrivia)n.push('Trivia '+(g.triviaRounds||1));if(g.needKaraoke)n.push('Karaoke list');return n.length?'<div style="font-size:.85em;opacity:.9">'+n.join(' \u00B7 ')+'</div>':'';})()}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
