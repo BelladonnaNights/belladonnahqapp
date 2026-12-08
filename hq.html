@@ -2747,10 +2747,11 @@ function veNameBox(p){
   const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
   return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>'+veNeedsLine(p,g);
 }
+function gigPicksTxt(s){const f=a=>(a||[]).filter(x=>x&&x.name).map(x=>x.name).join(', ');const o=[];if(f(s.bingoPicks))o.push('Bingo: '+f(s.bingoPicks));if(f(s.triviaPicks))o.push('Trivia: '+f(s.triviaPicks));return o.join(' \u00B7 ');}
 function veNeedsLine(p,g){
   const s=g||p,id=escAttr(p.id);
   const one=(k,label,on,r)=>'<label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'');
-  return '<div style="margin:.6rem 0 0;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>'+one('bingo','Bingo',!!s.needBingo,s.bingoRounds||1)+one('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1)+one('karaoke','Karaoke list',!!s.needKaraoke,null)+'</div>';
+  return '<div style="margin:.6rem 0 0;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>'+one('bingo','Bingo',!!s.needBingo,s.bingoRounds||1)+one('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1)+one('karaoke','Karaoke list',!!s.needKaraoke,null)+'</div>'+(gigPicksTxt(s)?'<div style="margin:.3rem 0 0;font-size:.8rem;color:#AC797B" onclick="event.stopPropagation()">Assigned in the Vault: '+esc(gigPicksTxt(s))+'</div>':'');
 }
 function veNeedPatch(p,patch){const g=veGigOf(p);if(g){Object.assign(g,patch);persistGig(g,false);try{renderScheduleAll();}catch(e){}veRender();hqToast('Saved.');}else veSave(p,patch);}
 function veNeedSet(id,k,on){const p=veEvents().find(x=>x.id===id);if(!p)return;const K=k==='bingo'?'Bingo':k==='trivia'?'Trivia':'Karaoke',patch={['need'+K]:!!on};if(k!=='karaoke')patch[k+'Rounds']=on?1:0;veNeedPatch(p,patch);}
@@ -4869,7 +4870,7 @@ function renderGigCalendar(){
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
         const c=calGigColor(g.kind,isCancelled,g.bigNight);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}${(()=>{const n=[];if(g.needBingo)n.push('Bingo '+(g.bingoRounds||1));if(g.needTrivia)n.push('Trivia '+(g.triviaRounds||1));if(g.needKaraoke)n.push('Karaoke list');return n.length?'<div style="font-size:.85em;opacity:.9">'+n.join(' \u00B7 ')+'</div>':'';})()}</div>`;
+        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}${(()=>{const n=[];if(g.needBingo)n.push('Bingo '+(g.bingoRounds||1));if(g.needTrivia)n.push('Trivia '+(g.triviaRounds||1));if(g.needKaraoke)n.push('Karaoke list');return n.length?'<div style="font-size:.85em;opacity:.9">'+n.join(' \u00B7 ')+(gigPicksTxt(g)?'<br>'+esc(gigPicksTxt(g)):'')+'</div>':'';})()}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
