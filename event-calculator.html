@@ -7,7 +7,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;600;700&family=Josefin+Sans:wght@200;300;400;600&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;}
-html{font-size:110%;scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+html{font-size:120%;scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
 #summary,#addr,#mainOpts{scroll-margin-top:90px;}
 :root{
   --bg:#000000;--surface:#0d0d0d;--surface2:#141414;--surface3:#1a1a1a;--surface4:#212121;
@@ -203,6 +203,15 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;}
 .rq-msg{margin-top:0.8rem;font-size:0.92rem;color:var(--text2);min-height:1.3em;}
 .rq-msg.err{color:var(--violet);}
 .rq-msg.good{color:var(--gold2);}
+.rq-h{font-family:'Cinzel',serif;font-size:0.74rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin:1.4rem 0 .7rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);}
+.rq-h span{font-family:'EB Garamond',serif;font-style:italic;text-transform:none;letter-spacing:.02em;color:var(--text3);font-size:.95rem;}
+.rq-h:first-of-type{margin-top:.4rem;}
+.rq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.4rem;align-items:end;}
+.rq-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.rq-grid .wide{grid-column:1/-1;}
+.rq-grid input,.rq-grid textarea{width:100%;display:block;}
+.rq-grid .flabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:760px){.rq-grid,.rq-grid.c3{grid-template-columns:1fr;}.rq-grid .flabel{white-space:normal;}}
 .rq-note{font-family:'EB Garamond',serif;font-style:italic;font-size:0.98rem;color:var(--text3);margin-bottom:1rem;letter-spacing:0.01em;}
 .disclaimer{font-family:'EB Garamond',serif;font-size:0.9rem;color:var(--text3);margin-top:0.9rem;font-style:italic;white-space:pre-line;letter-spacing:0.01em;}
 
@@ -376,6 +385,7 @@ input[type=date]{color-scheme:dark;}
 .svc-desc{font-size:0.9rem;color:var(--text2);line-height:1.5;white-space:pre-line;flex:1;}
 .svc-price{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;color:var(--gold);line-height:1.15;}
 .svc-price small{display:block;font-family:'EB Garamond',serif;font-style:italic;font-weight:400;font-size:0.92rem;color:var(--text3);}
+.svc-unit{font-size:0.8rem;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;min-width:3.2em;}
 .svc-act{display:flex;align-items:center;justify-content:center;gap:0.7rem;flex-wrap:wrap;margin-top:0.3rem;}
 .svc-q2{display:flex;align-items:center;gap:0.5rem;font-family:'EB Garamond',serif;font-style:italic;font-size:0.95rem;color:var(--text3);}
 .svc-add{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;background:var(--gold);color:var(--bg);border:1px solid var(--gold);border-radius:8px;padding:0.6rem 1.2rem;cursor:pointer;min-height:40px;white-space:nowrap;transition:all 0.2s;}
@@ -405,6 +415,8 @@ input[type=date]{color-scheme:dark;}
 .tl-top{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin:0.6rem 0 1rem;}
 .tl-top > div:not(.tl-hrs){width:150px;}
 .tl-hrs{font-family:'EB Garamond',serif;font-style:italic;color:var(--text2);padding-bottom:0.7rem;font-size:1.05rem;}
+.tl-list .tm{display:inline-flex;align-items:center;gap:.4rem}
+.tl-tin{width:auto;min-width:0;padding:.3rem .45rem;font-size:.9rem}
 .tl-scroll{overflow-x:auto;border:1px solid var(--border);background:var(--bg);padding:0.7rem;}
 .tl-empty{font-family:'EB Garamond',serif;font-style:italic;color:var(--text3);padding:1rem 0.4rem;font-size:1.05rem;}
 .tl-hr{display:flex;align-items:flex-end;margin-bottom:0.3rem;}
@@ -514,12 +526,12 @@ input[type=time]:focus{border-color:var(--gold);}
 
     <section class="step" id="st2">
       <button class="step-h" type="button" aria-controls="sb2"><span class="sn">2</span><span class="stl">Services</span><span class="sd" id="sd2"></span><i class="chev"></i></button>
-      <div class="step-b" id="sb2"><div class="gate"><div class="cards" id="mainOpts"></div></div></div>
+      <div class="step-b" id="sb2"><div class="gate"><div id="mainOpts"></div></div></div>
     </section>
 
     <section class="step" id="st3">
       <button class="step-h" type="button" aria-controls="sb3"><span class="sn">3</span><span class="stl">Add-ons &amp; additional services</span><span class="sd" id="addonHint"></span><i class="chev"></i></button>
-      <div class="step-b" id="sb3"><div class="gate"><div class="cards" id="addonOpts"></div></div></div>
+      <div class="step-b" id="sb3"><div class="gate"><div id="addonOpts"></div></div></div>
     </section>
 
     <section class="step" id="st4">
@@ -534,6 +546,13 @@ input[type=time]:focus{border-color:var(--gold);}
         </div>
         <div class="travel-note" id="travelNote"></div>
         <div class="travel-out" id="travelOut" aria-live="polite"></div>
+        <div id="loc2Wrap" style="margin-top:1rem">
+          <button class="btn ghost" id="loc2Add" type="button">+ Add second location</button>
+          <div id="loc2Box" hidden style="margin-top:.8rem">
+            <label class="flabel" for="addr2">Second location (ceremony, cocktail hour or reception address)</label>
+            <div class="addr-row"><input type="text" id="addr2" autocomplete="off"><button class="btn ghost" id="loc2Rm" type="button">Remove</button></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -568,15 +587,22 @@ input[type=time]:focus{border-color:var(--gold);}
           <summary>Request this quote</summary>
           <div class="panel-body">
             <div class="rq-note">Send your selections to Belladonna and we will follow up with your contract.</div>
-            <div class="grid2">
+            <div class="rq-h">Your details</div>
+            <div class="rq-grid">
               <div><label class="flabel" for="rqName">Your name</label><input type="text" id="rqName" autocomplete="name"></div>
               <div><label class="flabel" for="rqOrg">Company or venue (optional)</label><input type="text" id="rqOrg" autocomplete="organization"></div>
               <div><label class="flabel" for="rqEmail">Email</label><input type="text" id="rqEmail" autocomplete="email" inputmode="email"></div>
               <div><label class="flabel" for="rqPhone">Phone</label><input type="text" id="rqPhone" autocomplete="tel" inputmode="tel"></div>
-              <div><label class="flabel" for="rqBillName">Billing contact name</label><input type="text" id="rqBillName" autocomplete="off"></div>
-              <div><label class="flabel" for="rqBillPhone">Billing phone</label><input type="text" id="rqBillPhone" autocomplete="off" inputmode="tel"></div>
-              <div><label class="flabel" for="rqBillEmail">Billing email</label><input type="text" id="rqBillEmail" autocomplete="off" inputmode="email"></div>
-              <div><label class="flabel" for="rqHeard">How did you hear about us?</label><input type="text" id="rqHeard" autocomplete="off"></div>
+            </div>
+            <div class="rq-h">Billing contact <span>(if different from you)</span></div>
+            <div class="rq-grid c3">
+              <div><label class="flabel" for="rqBillName">Name</label><input type="text" id="rqBillName" autocomplete="off"></div>
+              <div><label class="flabel" for="rqBillPhone">Phone</label><input type="text" id="rqBillPhone" autocomplete="off" inputmode="tel"></div>
+              <div><label class="flabel" for="rqBillEmail">Email</label><input type="text" id="rqBillEmail" autocomplete="off" inputmode="email"></div>
+            </div>
+            <div class="rq-h">A little more</div>
+            <div class="rq-grid">
+              <div class="wide"><label class="flabel" for="rqHeard">How did you hear about us?</label><input type="text" id="rqHeard" autocomplete="off"></div>
               <div class="wide"><label class="flabel" for="rqNotes">Anything else we should know</label><textarea id="rqNotes"></textarea></div>
             </div>
             <input type="text" id="rqHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -657,35 +683,35 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_ITEMS = [
-  { id:'dj', section:'main', peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, defaultQty:4,
+  { id:'dj', section:'main', row:1, peak:true, type:'qty', unit:'hour', active:true, name:'Music & Audio Services', price:125, minQty:3, maxQty:4, defaultQty:4,
     desc:'Includes up to 4 hours. Professional PA audio system, two (2) wireless microphones, curated playlist playback with smooth crossfading throughout the event, and standard setup/teardown. Includes basic event announcements (cake cutting, welcoming guests, etc.).' },
-  { id:'karaoke_solo', section:'main', peak:true, type:'flat', active:false, name:'Karaoke (standalone, no DJ)', price:750,
-    desc:'2 to 3 hour hosted karaoke block. Audio engineering, professional singer queuing, high-quality karaoke tracks.' },
-  { id:'trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Trivia', price:50, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
-    desc:'Up to 100 guests; +$25 per additional 50 guests. 20 questions per round, general topics (food, movies, pop culture, etc.).' },
-  { id:'custom_trivia', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:100, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
-    desc:'Up to 100 guests; +$25 per additional 50 guests. Customized 20-question trivia game tailored to the couple/event (3-week advance notice required).' },
-  { id:'bingo', section:'main', peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:65, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
-    desc:'Up to 100 guests; +$25 per additional 50 guests. Includes printed paper cards, digital cards, and daubers.' },
-
-  { id:'ext_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Pre-Booked Extended Hours', price:125, minQty:1, defaultQty:1,
+  { id:'ext_hours', section:'main', row:1, type:'qty', unit:'hour', active:true, name:'Pre-Booked Extended Hours', price:125, minQty:1, defaultQty:1,
     desc:'Additional performance hours scheduled and agreed upon in writing prior to the event date, beyond the initial 4-hour package. Unscheduled day-of extended hours are billed at $150/hour.' },
-  { id:'rehearsal', section:'addon', type:'qty', unit:'hour', active:true, name:'Rehearsal Hosting', price:125, minQty:2, defaultQty:2,
-    desc:'$250 flat (up to 2 hours; $125/hr thereafter). On-site sound check, walk-through of ceremony/reception timeline, and music cue coordination.' },
-  { id:'mc_full', section:'addon', type:'flat', active:true, name:'MC & Timeline Management', price:300,
+  { id:'mc_full', section:'main', row:2, type:'flat', active:true, name:'MC & Timeline Management', price:300,
     desc:'Active management of the event timeline, vendor communication, coordination of scheduled activities, speeches, formalities and event transitions.' },
-  { id:'audio_setup', section:'addon', type:'qty', unit:'setup', startingAt:true, active:true, name:'Additional Audio Setup', price:100, minQty:1, defaultQty:1,
-    desc:'Separate or supplementary PA audio system and microphone setup for additional ceremony, cocktail hour, or secondary locations (pricing dependent upon equipment and technical requirements). Per location.' },
-  { id:'personnel', section:'addon', type:'qty', unit:'hour', multUnit:'staff member', active:true, name:'Additional Event Personnel', price:75, minQty:3, defaultQty:3,
+  { id:'rehearsal', section:'main', row:2, type:'qty', unit:'hour', active:true, name:'Rehearsal Hosting', price:125, minQty:2, defaultQty:2,
+    desc:'$250 flat (up to 2 hours; $125/hr thereafter). On-site sound check, walk-through of ceremony/reception timeline, and music cue coordination.' },
+  { id:'personnel', section:'main', row:3, type:'qty', unit:'hour', multUnit:'staff member', active:true, name:'Additional Event Personnel', price:75, minQty:3, defaultQty:3,
     desc:'Additional hosts, audio operators, or event support staff required for simultaneous services, multiple locations, or complex logistics. 3-hour minimum.' },
-  { id:'lighting', section:'addon', type:'flat', active:true, name:'Lighting Package', price:250,
-    desc:'Multi-fixture DMX dance-floor lighting system on elevated T-bar stand, including full-room color wash lights, sound-activated dance-floor effects, and pre-event programming.' },
-  { id:'karaoke_addon', section:'addon', type:'flat', active:true, name:'Karaoke Add-On (Up to 2 Hours)', price:400,
+
+  { id:'lighting', section:'addon', row:1, type:'flat', active:true, name:'Lighting Package', price:250,
+    desc:'Multi-fixture DMX dance-floor lighting system on T-bar stand (wash lights, sound-activated party effects, and setup/programming included).' },
+  { id:'audio_setup', section:'addon', row:1, type:'qty', unit:'setup', startingAt:true, active:true, name:'Additional Audio Setup', price:100, minQty:1, defaultQty:1,
+    desc:'Separate or supplementary PA audio system and microphone setup for additional ceremony, cocktail hour, or secondary locations (pricing dependent upon equipment and technical requirements). Per location.' },
+  { id:'mics', section:'addon', row:1, type:'flat', active:true, name:'Additional wireless microphones (2)', price:50,
+    desc:'Add two more wireless microphones to the two included with Music & Audio Services.' },
+  { id:'karaoke_addon', section:'addon', row:2, type:'flat', active:true, name:'Karaoke Add-On (Up to 2 Hours)', price:400,
     desc:'Hosted karaoke segment during contracted event hours, including performer lyrics monitor on stand, digital song library, QR/digital singer queue management, and live vocal mixing.' },
-  { id:'karaoke_hours', section:'addon', type:'qty', unit:'hour', active:true, name:'Additional Karaoke Time', price:100, minQty:1, defaultQty:1,
+  { id:'karaoke_hours', section:'addon', row:2, type:'qty', unit:'hour', active:true, name:'Additional Karaoke Time', price:100, minQty:1, defaultQty:1,
     desc:'Each hour beyond the first 2 hours of karaoke.' },
-  { id:'mics', section:'addon', type:'flat', active:false, name:'Additional wireless microphones (2)', price:50,
-    desc:'Add two more wireless microphones to the two included with Music & Audio Services.' }
+  { id:'karaoke_solo', section:'addon', row:2, only:'private', peak:true, type:'flat', active:true, name:'Karaoke (standalone, no DJ)', price:750,
+    desc:'2 to 3 hour hosted karaoke block. Audio engineering, professional singer queuing, high-quality karaoke tracks.' },
+  { id:'trivia', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Trivia', price:50, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. 20 questions per round, general topics (food, movies, pop culture, etc.).' },
+  { id:'custom_trivia', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Custom Trivia', price:100, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Customized 20-question trivia game tailored to the couple/event (3-week advance notice required).' },
+  { id:'bingo', section:'addon', row:3, peak:true, type:'qty', unit:'round', active:true, name:'Music Bingo', price:65, minQty:1, defaultQty:1, guestBase:100, guestStep:50, guestAdd:25,
+    desc:'Up to 100 guests; +$25 per additional 50 guests. Includes printed paper cards, digital cards, and daubers.' }
 ];
 
 /* ───────── STATE ───────── */
@@ -714,7 +740,7 @@ const minQty = it => Math.max(1, parseInt(it.minQty) || 1);
 const defQty = it => Math.max(minQty(it), parseInt(it.defaultQty) || minQty(it));
 const unitWord = (it, q) => { const u = (it.unit || 'unit').trim(); return q === 1 ? u : u + 's'; };
 
-function clampQty(it, q) { q = parseInt(q); if (isNaN(q)) q = minQty(it); return Math.max(minQty(it), q); }
+function clampQty(it, q) { q = parseInt(q); if (isNaN(q)) q = minQty(it); q = Math.max(minQty(it), q); const mx = parseInt(it.maxQty); return mx ? Math.min(mx, q) : q; }
 
 const hasVal = v => v !== '' && v != null && !isNaN(parseFloat(v));
 const pick = (base, alt) => (eventType === 'private' && hasVal(alt)) ? num(alt) : num(base);
@@ -859,7 +885,7 @@ function optRow(it) {
     ${it.desc ? `<div class="svc-desc">${esc(it.desc)}</div>` : '<div class="svc-desc"></div>'}
     <div class="svc-price">${priceLabel(it)}</div>
     <div class="svc-act">
-      ${q ? `<span class="stepper" data-k="1"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="${minQty(it)}" value="${qty}" inputmode="numeric" aria-label="Number of ${esc(unitWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span>` : ''}
+      ${q ? `<span class="stepper" data-k="1"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="${minQty(it)}"${parseInt(it.maxQty) ? ` max="${parseInt(it.maxQty)}"` : ''} value="${qty}" inputmode="numeric" aria-label="Number of ${esc(unitWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span><span class="svc-unit">${esc(unitWord(it, qty))}</span>` : ''}
       <button type="button" class="svc-add" data-act="add">${on ? 'Added ✓' : 'Add'}</button>
     </div>
     ${q && it.multUnit ? `<div class="svc-q2"><span>for how many ${esc(multWord(it, 2))}?</span><span class="stepper" data-k="2"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" min="1" value="${qty2}" inputmode="numeric" aria-label="Number of ${esc(multWord(it, 2))}"><button type="button" data-step="1" aria-label="More">+</button></span></div>` : ''}
@@ -867,11 +893,17 @@ function optRow(it) {
   </div>`;
 }
 
+const availFor = it => !(it.only && eventType && it.only !== eventType);
+function rowsHtml(list) {
+  const rows = [...new Set(list.map(i => i.row || 9))].sort((a, b) => a - b);
+  return rows.map((r, idx) => `<div class="cards" style="${idx ? 'margin-top:1.6rem;padding-top:1.6rem;border-top:1px solid var(--border2);' : ''}">${list.filter(i => (i.row || 9) === r).map(optRow).join('')}</div>`).join('');
+}
 function renderOptions() {
-  const act = items.filter(i => i.active);
-  $('mainOpts').innerHTML = act.filter(i => i.section === 'main').map(optRow).join('');
+  items.forEach(i => { if (!availFor(i) && sel[i.id]) sel[i.id].on = false; });
+  const act = items.filter(i => i.active && availFor(i));
+  $('mainOpts').innerHTML = rowsHtml(act.filter(i => i.section === 'main'));
   const add = act.filter(i => i.section !== 'main');
-  $('addonOpts').innerHTML = add.map(optRow).join('');
+  $('addonOpts').innerHTML = rowsHtml(add);
   $('st3').style.display = add.length ? '' : 'none';
   updateAddonHint();
 }
@@ -889,6 +921,7 @@ function updateRow(id) {
   row.classList.toggle('on', on);
   row.querySelector('.svc-add').textContent = on ? 'Added ✓' : 'Add';
   row.querySelector('.svc-sub').textContent = on ? subText(it, s) : '';
+  const un = row.querySelector('.svc-unit'); if (un) un.textContent = unitWord(it, clampQty(it, s ? s.qty : defQty(it)));
 }
 
 function onOptEvent(e) {
@@ -933,7 +966,9 @@ function renderPolicies() {
   const s = settings;
   const li = [];
   li.push(`<li><b>Minimum booking:</b> ${money(minBook())}</li>`);
-  li.push(`<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total for weddings and ${num(s.retainerPctPrivate)}% for private events reserves your date.</li>`);
+  li.push(eventType === 'wedding' ? `<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total reserves your date.</li>`
+    : eventType === 'private' ? `<li><b>Booking retainer:</b> ${num(s.retainerPctPrivate)}% of your total reserves your date.</li>`
+    : `<li><b>Booking retainer:</b> ${num(s.retainerPctWedding)}% of your total for weddings and ${num(s.retainerPctPrivate)}% for private events reserves your date.</li>`);
   if (s.setupNote) li.push(`<li><b>Setup &amp; teardown:</b> ${esc(s.setupNote)}</li>`);
   li.push(`<li><b>Travel:</b> Within ${num(s.includedMiles)} driving miles of ${esc(s.originLabel)} there is no travel fee. Beyond that, ${money(num(s.perMileRate))} per mile, round trip, for the miles past ${num(s.includedMiles)}. Over ${num(s.customQuoteMiles)} miles one way is a custom quote.</li>`);
   (s.atCost || []).forEach(t => li.push(`<li>${esc(t)}</li>`));
@@ -968,7 +1003,7 @@ function renderSummary() {
     h += '<div class="sum-note warn">Choose Wedding or Private Event at the top to see your booking retainer.</div>';
   } else {
     h += `<div class="retainer">
-    <div class="sum-line"><span class="l">Booking retainer (${c.pct}%)<small>${eventType === 'wedding' ? 'Wedding' : 'Private event'}</small></span><span class="r big">${money(c.retainer)}</span></div>
+    <div class="sum-line"><span class="l">Booking retainer (${c.pct}%)<small>${eventType === 'wedding' ? 'Wedding' : 'Private Event'}</small></span><span class="r big">${money(c.retainer)}</span></div>
     <div class="sum-line muted"><span class="l">Balance after retainer</span><span class="r">${money(c.balance)}</span></div>
   </div>`;
   }
@@ -999,7 +1034,7 @@ function copySummary() {
   if (c.travelCustom) out.push('Travel: custom quote');
   if (c.minAdj > 0) out.push(`Minimum booking adjustment: ${money(c.minAdj)}`);
   out.push('', `Estimated total: ${money(c.total)}${c.travelCustom ? ' (before travel)' : ''}`);
-  if (eventType) out.push(`Event type: ${eventType === 'wedding' ? 'Wedding' : 'Private event'}`);
+  if (eventType) out.push(`Event type: ${eventType === 'wedding' ? 'Wedding' : 'Private Event'}`);
   if (eventDate) out.push(`Event date: ${dateLabel()}${c.lines.some(l => l.peak) ? ' (peak weekend rates applied)' : ''}`);
   if (c.pct !== null) out.push(`Booking retainer (${c.pct}%): ${money(c.retainer)}`, `Balance after retainer: ${money(c.balance)}`);
   if (travel && travel.status === 'ok') out.push('', `Event address: ${travel.matched}`);
@@ -1018,7 +1053,7 @@ $('etype').addEventListener('change', e => {
   if (e.target.name !== 'etype') return;
   eventType = e.target.value;
   document.querySelectorAll('.etype-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
-  renderOptions(); applyLock();
+  renderOptions(); applyLock(); renderPolicies();
   renderSummary(); maybeAuto();
 });
 $('eventDate').addEventListener('input', e => {
@@ -1076,7 +1111,7 @@ function updateSteps() {
     b.classList.toggle('done', !!done[n]);
     b.classList.toggle('cur', n === curStep);
   });
-  $('sd1').textContent = done[1] ? `${eventType === 'wedding' ? 'Wedding' : 'Private event'} · ${dateLabel()}` : '';
+  $('sd1').textContent = done[1] ? `${eventType === 'wedding' ? 'Wedding' : 'Private Event'} · ${dateLabel()}` : '';
   $('sd2').textContent = mainOn ? `${mainOn} selected` : '';
   $('sd4').textContent = (travel && travel.status === 'ok') ? 'Checked' : '';
   const tn = tlActive().length;
@@ -1100,6 +1135,7 @@ $('cartGo').addEventListener('click', () => openStep(6, { scroll: true }));
 /* ───────── TIMELINE (optional) ───────── */
 const tl = { start: 17 * 60, end: 22 * 60, zoom: 1, pos: {}, used: false };
 const tmFmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; let h = Math.floor(m / 60); const mi = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(mi).padStart(2, '0')} ${ap}`; };
+const tmVal = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const toMin = v => { const p = String(v || '').split(':'); return (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0); };
 const TL_IDS = ['dj', 'karaoke_solo', 'karaoke_addon', 'trivia', 'custom_trivia', 'bingo'];
 function tlDur(it) {
@@ -1151,9 +1187,11 @@ function renderTimeline() {
     $('tlList').innerHTML = '';
     return;
   }
-  const ppH = 90 * tl.zoom, stepPx = (tl.zoom === 2 ? 30 : 60) / 60 * ppH;
   let end = tl.end; list.forEach(x => { end = Math.max(end, tl.start + x.dur); });
-  const span = end - tl.start, W = Math.max(60, Math.round(span / 60 * ppH));
+  const span = end - tl.start;
+  const avail = Math.max(240, box.clientWidth - 170 - 40);
+  const ppH = Math.max(90 * tl.zoom, avail / Math.max(0.5, span / 60)), stepPx = (tl.zoom === 2 ? 30 : 60) / 60 * ppH;
+  const W = Math.max(60, Math.round(span / 60 * ppH));
   let ticks = '';
   const tstep = tl.zoom === 2 ? 30 : 60;
   for (let t = 0; t <= span; t += tstep) ticks += `<span style="left:${Math.round(t / 60 * ppH)}px">${tmFmt(tl.start + t)}</span>`;
@@ -1168,10 +1206,18 @@ function renderTimeline() {
   list.forEach((x, i) => {
     const s = sel[x.id];
     const amt = lineTotal(x.it, x.it.type === 'qty' ? clampQty(x.it, s.qty) : 1, q2of(x.it, s));
-    li += `<div class="tl-li"><span class="dot c${i % 4}"></span><b>${esc(x.name)}</b><span class="tm">${tmFmt(tl.pos[x.id])} – ${tmFmt(tl.pos[x.id] + x.dur)}</span><span class="am">${money(amt)}</span></div>`;
+    li += `<div class="tl-li"><span class="dot c${i % 4}"></span><b>${esc(x.name)}</b><span class="tm"><input type="time" class="tl-tin" data-tlid="${esc(x.id)}" data-w="s" value="${tmVal(tl.pos[x.id])}" aria-label="${esc(x.name)} start"> – <input type="time" class="tl-tin" data-tlid="${esc(x.id)}" data-w="e" value="${tmVal(tl.pos[x.id] + x.dur)}" aria-label="${esc(x.name)} end"></span><span class="am">${money(amt)}</span></div>`;
   });
   $('tlList').innerHTML = li;
 }
+$('tlList').addEventListener('change', e => {
+  const t = e.target.closest('.tl-tin'); if (!t || !t.value) return;
+  const id = t.dataset.tlid, x = tlActive().find(y => y.id === id); if (!x) return;
+  let m = toMin(t.value); if (m < tl.start - 120) m += 1440;
+  tl.pos[id] = t.dataset.w === 'e' ? m - x.dur : m;
+  tlClamp(id, x.dur); tl.used = true; renderTimeline(); updateSteps();
+});
+let _tlRz; window.addEventListener('resize', () => { clearTimeout(_tlRz); _tlRz = setTimeout(() => { if (document.getElementById('st5').classList.contains('open')) renderTimeline(); }, 120); });
 $('tlStart').addEventListener('change', e => {
   const st = toMin(e.target.value); const len = Math.max(30, tl.end - tl.start);
   const shift = st - tl.start; tl.start = st; tl.end = st + len;
@@ -1354,7 +1400,7 @@ function itemRow(it, i) {
     <div class="arow">
       <div class="acell name" data-label="Item"><input type="text" data-i="${i}" data-f="name" value="${esc(it.name)}" aria-label="Item name"><span class="ameta" data-meta="${i}">${esc(metaText(it))}</span></div>
       <div class="acell" data-label="Wedding">${pf(i, 'price', it.price, nm + ' wedding price')}</div>
-      <div class="acell" data-label="Private event">${pf(i, 'priceP', it.priceP, nm + ' private event price')}</div>
+      <div class="acell" data-label="Private Event">${pf(i, 'priceP', it.priceP, nm + ' private event price')}</div>
       <div class="acell ccell" data-label="Show"><input type="checkbox" data-i="${i}" data-f="active"${it.active ? ' checked' : ''} aria-label="Show ${esc(nm)} on the calculator"></div>
       <button class="btn ghost small" type="button" data-act="toggle" data-i="${i}">${open ? 'Close' : 'Details'}</button>
     </div>`;
@@ -1373,7 +1419,7 @@ function itemRow(it, i) {
       <div><label class="flabel">Added per unit for each step ($)</label>${pf(i, 'guestAdd', it.guestAdd, nm + ' guest step price')}</div>
       <div><label class="flabel">Bundle size (units)</label><input type="number" data-i="${i}" data-f="bundleQty" data-kind="num" value="${esc(it.bundleQty ?? '')}"></div>
       <div><label class="flabel">Bundle price: Wedding</label>${pf(i, 'bundlePrice', it.bundlePrice, nm + ' wedding bundle price')}</div>
-      <div><label class="flabel">Bundle price: Private event</label>${pf(i, 'bundlePriceP', it.bundlePriceP, nm + ' private event bundle price')}</div>`;
+      <div><label class="flabel">Bundle price: Private Event</label>${pf(i, 'bundlePriceP', it.bundlePriceP, nm + ' private event bundle price')}</div>`;
     }
     h += `<div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="peak"${it.peak ? ' checked' : ''}> Add the Friday &amp; Saturday increase to this item</label></div>
     <div class="wide"><label class="chk"><input type="checkbox" data-i="${i}" data-f="startingAt"${it.startingAt ? ' checked' : ''}> Show as a "Starting at" price</label></div>
@@ -1391,24 +1437,24 @@ function renderAdmin() {
   const s = settings;
   let h = `<section class="asec">
     <div class="asec-head"><span class="asec-title">Pricing &amp; items</span><button class="btn ghost small" type="button" data-act="add">Add an item</button></div>
-    <div class="ahint">Leave a Private event price blank to use the Wedding price.</div>
-    <div class="acols"><span class="flabel">Item</span><span class="flabel">Wedding</span><span class="flabel">Private event</span><span class="flabel" style="text-align:center">Show</span><span></span></div>
+    <div class="ahint">Leave a Private Event price blank to use the Wedding price.</div>
+    <div class="acols"><span class="flabel">Item</span><span class="flabel">Wedding</span><span class="flabel">Private Event</span><span class="flabel" style="text-align:center">Show</span><span></span></div>
     <div class="arow-wrap retrow"><div class="arow">
       <div class="acell name"><strong class="rname">Booking retainer</strong><span class="ameta">Share of the total due to reserve the date</span></div>
       <div class="acell" data-label="Wedding">${spf('retainerPctWedding', s.retainerPctWedding, 'Wedding booking retainer percent')}</div>
-      <div class="acell" data-label="Private event">${spf('retainerPctPrivate', s.retainerPctPrivate, 'Private event booking retainer percent')}</div>
+      <div class="acell" data-label="Private Event">${spf('retainerPctPrivate', s.retainerPctPrivate, 'Private Event booking retainer percent')}</div>
       <div></div><div></div>
     </div></div>
     <div class="arow-wrap retrow"><div class="arow">
       <div class="acell name"><strong class="rname">Minimum booking</strong><span class="ameta">Smallest services total we will book</span></div>
       <div class="acell" data-label="Wedding">${spd('minBookingWedding', s.minBookingWedding ?? s.minBooking ?? 300, 'Wedding minimum booking')}</div>
-      <div class="acell" data-label="Private event">${spd('minBookingPrivate', s.minBookingPrivate ?? s.minBooking ?? 300, 'Private event minimum booking')}</div>
+      <div class="acell" data-label="Private Event">${spd('minBookingPrivate', s.minBookingPrivate ?? s.minBooking ?? 300, 'Private Event minimum booking')}</div>
       <div></div><div></div>
     </div></div>
     <div class="arow-wrap retrow"><div class="arow">
       <div class="acell name"><strong class="rname">Friday &amp; Saturday increase</strong><span class="ameta">Added to items marked for peak pricing when the event date is a Friday or Saturday</span></div>
       <div class="acell" data-label="Wedding">${spf('peakPctWedding', s.peakPctWedding, 'Wedding Friday and Saturday increase percent')}</div>
-      <div class="acell" data-label="Private event">${spf('peakPctPrivate', s.peakPctPrivate, 'Private event Friday and Saturday increase percent')}</div>
+      <div class="acell" data-label="Private Event">${spf('peakPctPrivate', s.peakPctPrivate, 'Private Event Friday and Saturday increase percent')}</div>
       <div></div><div></div>
     </div></div>`;
   const groups = [['main', 'Main choices'], ['addon', 'Add-ons & additional services']];
@@ -1494,7 +1540,7 @@ $('saveBtn').addEventListener('click', async () => {
   const st = $('saveStatus'), btn = $('saveBtn');
   btn.disabled = true; st.textContent = 'Saving…'; st.className = 'status';
   try {
-    await setDoc(DOC_REF, { settings: clone(settings), items: clone(items), updatedAt: serverTimestamp() });
+    await setDoc(DOC_REF, { settings: clone(settings), items: clone(items), itemsVer: 3, updatedAt: serverTimestamp() });
     st.textContent = 'Saved. The live page now uses these prices.'; st.className = 'status good';
   } catch (err) {
     const denied = err && (err.code === 'permission-denied');
@@ -1541,14 +1587,14 @@ async function sendRequest() {
   try {
     await addDoc(collection(db, 'eventRequests'), {
       name: g('rqName'), org: g('rqOrg'), phone: g('rqPhone'), email: g('rqEmail'),
-      eventType: eventType === 'wedding' ? 'Wedding' : 'Private event',
+      eventType: eventType === 'wedding' ? 'Wedding' : 'Private Event',
       eventDate: eventDate || '', dateFlexible: false, setupTime: g('setupTime'), startTime: g('tlStart'), endTime: g('tlEnd'), guests: guests ? String(guests) : '',
       location: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
       venueName: g('venueName'), venueAddress: (travel && travel.status === 'ok') ? travel.matched : g('addr'),
       billingName: g('rqBillName'), billingPhone: g('rqBillPhone'), billingEmail: g('rqBillEmail'), heardAbout: g('rqHeard'),
       services: c.lines.map(l => l.name),
       budget: 'Calculator estimate ' + money(c.total) + (c.travelCustom ? ' (before custom travel quote)' : ''),
-      notes: g('rqNotes'), quote: buildQuote(),
+      notes: (g('addr2') ? 'Second location: ' + g('addr2') + '\n\n' : '') + g('rqNotes'), quote: buildQuote(),
       source: 'event-form', sourceDetail: 'calculator', status: 'new', createdAt: serverTimestamp()
     });
     btn.textContent = 'Sent to Belladonna';
@@ -1558,6 +1604,8 @@ async function sendRequest() {
     fail('We could not send this right now. Please try again in a moment, or email contact@belladonnanights.com.');
   }
 }
+$('loc2Add').addEventListener('click', () => { $('loc2Box').hidden = false; $('loc2Add').hidden = true; $('addr2').focus(); });
+$('loc2Rm').addEventListener('click', () => { $('addr2').value = ''; $('loc2Box').hidden = true; $('loc2Add').hidden = false; });
 $('rqSend').addEventListener('click', sendRequest);
 
 /* ───────── LOAD ───────── */
@@ -1568,7 +1616,7 @@ renderAll();
     if (snap.exists()) {
       const d = snap.data();
       if (d.settings) settings = { ...DEFAULT_SETTINGS, ...d.settings };
-      if (Array.isArray(d.items) && d.items.length) items = d.items;
+      if (Array.isArray(d.items) && d.items.length && d.itemsVer === 3) items = d.items;
       renderAll();
     }
   } catch (err) {
