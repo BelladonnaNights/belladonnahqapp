@@ -2071,6 +2071,15 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 <div class="modal-bg vmx" id="gigModal">
   <div class="modal vm-wide">
     <div class="vm-top"><button type="button" class="vm-back" onclick="closeGigModal()">&larr; Schedule</button><div class="vm-ttl"><i></i><span id="gigModalTitle">Schedule Gig</span><i class="r"></i></div><span></span></div>
+    <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>What and where</div>
+      <div class="form-group" id="gigBigNameRow" style="margin-bottom:0.8rem;"><label class="form-label">Event name</label><input type="text" class="form-input" id="gigBigName"></div>
+      <div class="vm-grid vm-g3">
+        <div class="form-group"><label class="form-label">Gig type</label><select class="form-input" id="gigKindSel" onchange="onGigKind(this.value)"></select></div>
+        <div class="form-group"><label class="form-label">Venue</label><select class="form-input" id="gigVenueSel" onchange="onGigVenue(this.value)"></select></div>
+        <div class="form-group"><label class="form-label">Host</label><select class="form-input" id="gigHostSel" onchange="onGigHost(this.value)"></select></div>
+      </div>
+
+    </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>When</div>
       <div class="vm-grid vm-g3">
         <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="gigDate" onchange="gigAutoTime()"></div>
@@ -2078,14 +2087,6 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
         <div class="form-group"><label class="form-label">End time</label><input type="time" class="form-input" id="gigEndTime"></div>
       </div>
       <div class="vm-hint" style="font-size:0.68rem;color:var(--text3);margin-top:0.6rem;">Times are optional. An end time lets auto sign-out kick in a few hours after the gig actually ends.</div>
-    </div>
-    <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>What and where</div>
-      <div class="vm-grid vm-g3">
-        <div class="form-group"><label class="form-label">Gig type</label><select class="form-input" id="gigKindSel" onchange="onGigKind(this.value)"></select></div>
-        <div class="form-group"><label class="form-label">Venue</label><select class="form-input" id="gigVenueSel" onchange="onGigVenue(this.value)"></select></div>
-        <div class="form-group"><label class="form-label">Host</label><select class="form-input" id="gigHostSel" onchange="onGigHost(this.value)"></select></div>
-      </div>
-      <div class="form-group" id="gigBigNameRow" style="margin-top:0.6rem;"><label class="form-label">Event name</label><input type="text" class="form-input" id="gigBigName"></div>
     </div>
     <div class="vm-sec" id="gigRepeatRow"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg>Repeat</div>
       <div class="vm-grid vm-g3">
@@ -2697,7 +2698,17 @@ function veRender(){
   if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
   el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
     return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div><div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
-      (open?'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
+      (open?veNameBox(p)+'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
+}
+function veNameBox(p){
+  const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
+  return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>';
+}
+function veRename(id,v){
+  v=String(v||'').trim();const p=veEvents().find(x=>x.id===id);if(!p)return;
+  const g=veGigOf(p);
+  if(g){g.bigName=v;persistGig(g,false);hqToast('Event name saved.');veRender();return;}
+  const ven=veVenueOf(p);veSave(p,{title:'Venue Event: '+(v||'Event')+(ven?' at '+ven:'')});hqToast('Event name saved.');
 }
 function veOpen(){veListen();veRender();}
 function veListen(){if(_veOn||!db)return;_veOn=true;
