@@ -2224,6 +2224,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec"><div class="og-box" data-ogsrc="vmName"></div></div>
     <div class="vm-sec" id="vmXf"></div>
     <div class="vm-sec" id="vmOffers"></div>
+    <div class="vm-sec" id="vmFeedback"></div>
 
     <div class="vm-sec" id="vmLead"><div id="vmLeadInfo"></div><div id="vmAll"></div></div>
 
@@ -2741,7 +2742,7 @@ function veRender(){
   const evs=_veVen?all.filter(p=>veVenueOf(p)===_veVen):all;
   if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
   el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
-    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
+    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+(veTime(p)?' \u00B7 '+esc(fmtGigTime(veTime(p))):'')+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
       (open?veNameBox(p)+'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
 }
 function veNameBox(p){
@@ -2764,12 +2765,14 @@ function hqPickName(kind,p){if(!p)return '';const it=((hqPickO||{})[kind]||[]).f
 function hqPickOptHtml(kind,cur){const items=(hqPickO||{})[kind]||[],has=cur&&cur.id&&items.some(x=>x.id===cur.id);
   return '<option value="">Not picked yet</option>'+(cur&&cur.id&&!has?'<option value="'+escAttr(cur.id)+'" selected>'+esc(cur.name||cur.id)+'</option>':'')+items.map(x=>'<option value="'+escAttr(x.id)+'"'+(cur&&cur.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');}
 function gigPicksTxt(s){const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));return o.join(' · ');}
+function veTime(p){const g=veGigOf(p);return time24((g&&g.time)||p.evTime||'')||'';}
+function veTimeSet(id,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,veGigOf(p)?{time:v||''}:{evTime:v||''});}
 function veNeedsLine(p,g){
   hqLoadPicks();
   const s=g||p,id=escAttr(p.id);
   const head=(k,label,on,r)=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.4rem"><label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'')+'</div>';
   const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0 0 1.4rem"><span style="width:90px">'+label+' '+(i+1)+'</span><select class="form-input" style="flex:1" onchange="veNeedPick(\''+id+'\',\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
-  const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><b style="font-weight:600">Needs</b>';
+  const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><div style="display:flex;gap:.6rem;align-items:center;margin-bottom:.4rem"><b style="font-weight:600">Event time</b><input type="time" class="form-input" style="width:auto" value="'+escAttr(veTime(p))+'" onchange="veTimeSet(\''+id+'\',this.value)"></div><b style="font-weight:600">Needs</b>';
   h+=head('bingo','Bingo',!!s.needBingo,s.bingoRounds||1);if(s.needBingo)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round',i,(s.bingoPicks||[])[i]||null);
   h+=head('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1);if(s.needTrivia)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round',i,(s.triviaPicks||[])[i]||null);
   h+=head('karaoke','Karaoke list',!!s.needKaraoke,null);if(s.needKaraoke)h+=row('karaoke','Karaoke list',0,s.karaokePick||null).replace(/ 1<\/span>/,'</span>');
@@ -7684,6 +7687,7 @@ function openVenueModal(id=null){
   try{renderVenueLeadInfo(id);}catch(e){}
   {const o=document.getElementById('vmAll');if(o){o.innerHTML=(venue&&window.hqVenueAll)?window.hqVenueAll(venue):'';o.dataset.vid=venue?venue.id:'';}}
   {const o=document.getElementById('vmOffers');if(o)o.innerHTML=(venue&&typeof offersBlock==='function')?offersBlock(venue.id,venue.name,'vm'):'<div style="font-size:.8rem;opacity:.7">Save the venue first, then reopen it to fill in what it offers.</div>';}
+  {const o=document.getElementById('vmFeedback');if(o){o.innerHTML='';if(venue&&window.hqVenueFeedback)window.hqVenueFeedback(venue,o);}}
   document.getElementById('vmInactive').checked=!!(venue&&venue.inactive);document.getElementById('vmStatus').value=venue?(venue.inactive?'inactive':(venue.trial?'trial':venue.noRecurring?'norecurring':(venue.recurring?'recurring':'active'))):'active';
   vmTrialToggle();
   const amounts=(venue&&venue.payAmounts)||{};
@@ -11337,6 +11341,25 @@ function invoiceRows(){
   out.forEach(r=>{const v=vs.find(x=>x.id===r.vid);r.name=v?v.name:'(removed venue)';});
   return out.sort((a,b)=>String(b.k).localeCompare(String(a.k))||String(a.name).localeCompare(String(b.name)));
 }
+window.hqVenueFeedback=async function(venue,box){
+  const key=venue.venueId||venue.id,vid=encodeURIComponent(key),nm=encodeURIComponent(venue.name||'');
+  const rep=PUB_BASE+'venue-report-card.html?vid='+vid+'&venue='+nm;
+  box.innerHTML='<div class="vm-sec-h">Report cards and check-ins</div><div style="font-size:.8rem;opacity:.7">Loading...</div>';
+  let cards=[],cks=[];
+  try{
+    const d=fdb();
+    const [a,b]=await Promise.all([d.collection('venueReportCards').where('venueId','==',key).get(),d.collection('venueCheckIns').where('venueId','==',key).get()]);
+    cards=a.docs.map(x=>Object.assign({id:x.id},x.data()));cks=b.docs.map(x=>Object.assign({id:x.id},x.data()));
+  }catch(e){box.innerHTML='<div class="vm-sec-h">Report cards and check-ins</div><div style="font-size:.8rem;color:#e0705f">Could not load: '+esc(e.message||e)+'</div>';return;}
+  const ts=x=>{const t=x&&x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():0;return t;};
+  cks.sort((x,y)=>ts(y)-ts(x));cards.sort((x,y)=>((y.updatedAt&&y.updatedAt.toMillis?y.updatedAt.toMillis():0)-(x.updatedAt&&x.updatedAt.toMillis?x.updatedAt.toMillis():0)));
+  const line=(k,t)=>t?'<div style="margin-top:.3rem"><b>'+k+':</b> <span style="white-space:pre-wrap">'+esc(t)+'</span></div>':'';
+  let h='<div class="vm-sec-h">Report cards and check-ins</div>';
+  h+='<div style="margin:.2rem 0 .6rem"><a class="btn-sm btn-gold" style="text-decoration:none" href="'+escAttr(rep)+'" target="_blank" rel="noopener">Make a report card</a></div>';
+  h+='<details><summary style="cursor:pointer;font-weight:600">Report cards ('+cards.length+')</summary>'+(cards.length?cards.map(c=>'<details style="margin:.4rem 0 0 1rem"><summary style="cursor:pointer">'+esc(c.month||'Month')+' &middot; '+esc(c.nights||'-')+' nights, avg '+esc(c.avg||'-')+', best '+esc(c.best||'-')+'</summary><div style="margin:.3rem 0 .3rem 1rem;font-size:.85rem">'+(c.prev?'<div>Last month average: '+esc(c.prev)+'</div>':'')+line('Highlights',c.high)+line('Coming up',c.next)+'<div style="margin-top:.5rem"><a class="btn-sm btn-gold" style="text-decoration:none" href="'+escAttr(rep+'&month='+encodeURIComponent(c.month||''))+'" target="_blank" rel="noopener">Open, edit or save the image</a></div></div></details>').join(''):'<div style="font-size:.8rem;opacity:.7;margin:.3rem 0 0 1rem">No report cards yet.</div>')+'</details>';
+  h+='<details style="margin-top:.5rem"><summary style="cursor:pointer;font-weight:600">Check-in answers ('+cks.length+')</summary>'+(cks.length?cks.map(c=>'<details style="margin:.4rem 0 0 1rem"><summary style="cursor:pointer">'+esc(c.createdAt&&c.createdAt.toDate?c.createdAt.toDate().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Check-in')+' &middot; from '+esc(c.name||'?')+' &middot; happy '+esc(c.happy)+'/5, host '+esc(c.host)+'/5, easy '+esc(c.easy)+'/5</summary><div style="margin:.3rem 0 .3rem 1rem;font-size:.85rem"><div><b>Crowd and sales:</b> '+esc(c.boost||'')+'</div>'+line('Keep doing',c.keep)+line('Change',c.change)+((c.interested||[]).length?'<div style="margin-top:.3rem"><b>Interested in:</b> '+esc(c.interested.join(', '))+'</div>':'')+(c.reachOut?'<div style="margin-top:.3rem"><b>Reach out:</b> '+esc(c.reachOut)+'</div>':'')+'</div></details>').join(''):'<div style="font-size:.8rem;opacity:.7;margin:.3rem 0 0 1rem">No check-in answers yet.</div>')+'</details>';
+  box.innerHTML=h;
+};
 window.hqInvHistory=function(id){
   const rows=invoiceRows().filter(r=>r.vid===id);
   if(!rows.length)return '<div style="opacity:.7">No invoices logged yet. They show here once Sigil\'s check is ticked.</div>';
@@ -11367,6 +11390,13 @@ function invoicesHtml(){
   h+=det('invhist','Invoice history ('+rows.length+')',hh,false);
   return h;
 }
+const PUB_BASE='https://belladonnanights.github.io/belladonnahqapp/';
+const CK_DEF={subject:'Checking in from Belladonna Nights',body:"Hi {contact},\n\nIt's Ahnna with Belladonna Nights. How are the nights going at {venue}? It takes about two minutes to tell us what is working and what you'd change:\n\n{link}\n\nIf it's going well, I'd appreciate an introduction to another owner or manager who would want the same.\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com"};
+function ckHqVenue(v){try{return (typeof venues!=='undefined'&&Array.isArray(venues))?venues.find(x=>x&&x.id===v.hqId):null;}catch(e){return null;}}
+function ckEmail(v){const hv=ckHqVenue(v)||{};const e=String(hv.email||'').trim();if(e)return e.split(/[,;\s]+/)[0];const c=String(v.contact||'');return /@/.test(c)?c.split(/[\s·,;]+/).filter(x=>/@/.test(x))[0]:'';}
+function ckLink(v){const hv=ckHqVenue(v)||{};return PUB_BASE+'venue-checkin.html?vid='+encodeURIComponent(hv.venueId||hv.id||v.id)+'&venue='+encodeURIComponent(v.name);}
+function ckTpl(){const t=((S.cfg.care||{}).checkinEmail)||{};return {subject:t.subject||CK_DEF.subject,body:t.body||CK_DEF.body};}
+function ckCompose(v){const hv=ckHqVenue(v)||{},t=ckTpl(),f=x=>String(x).replace(/\{venue\}/g,v.name).replace(/\{contact\}/g,v.contactName||hv.contactName||'there').replace(/\{link\}/g,ckLink(v));return {subject:f(t.subject),body:f(t.body)};}
 function careHtml(){
   const d=D();let h='';
   h+='<div class="tm-sec">Venue care: check in every 3 months ('+d.careDue.length+' due)</div>';
@@ -11378,8 +11408,10 @@ function careHtml(){
       (v.healthWhy?'<div class="t2"><b>Vesper\'s read:</b> '+esc(v.healthWhy)+'</div>':'')+checksHtml(v)+
       '<div class="t2">'+(v.lastCheckinAt?'Last check-in '+esc(fmtDay(v.lastCheckinAt)):'Never checked in')+(v.contactName||v.contact?' · '+esc([v.contactName,v.contact].filter(Boolean).join(' · ')):'')+'</div>'+
       '<div class="tm-row"><select class="tm-sel" style="width:auto" data-chg="careskip" data-id="'+esc(v.id)+'"><option value="on"'+(sk?'':' selected')+'>Check in every 3 months</option><option value="skip"'+(sk?' selected':'')+'>Skip, no check-ins</option></select><select class="tm-sel" style="width:auto" data-chg="venuehealth" data-id="'+esc(v.id)+'"><option value="good"'+(H==='good'?' selected':'')+'>Health: good</option><option value="watch"'+(H==='watch'?' selected':'')+'>Health: watch</option><option value="risk"'+(H==='risk'?' selected':'')+'>Health: at risk</option></select>'+
-      (due&&!has?'<button class="tm-b pri" data-act="carecheckin" data-id="'+esc(v.id)+'">Draft check-in</button>':'')+(due?'<button class="tm-b dim" data-act="careskipone" data-id="'+esc(v.id)+'" title="Skips this one check-in. The next one comes up in 3 months.">Skip this check-in</button>':'')+(has?'<span class="tm-tag">draft waiting</span>':'')+'<button class="tm-b dim" data-act="vtl" data-id="'+esc(v.id)+'">'+(S.open['tl_'+v.id]?'Hide timeline':'Timeline')+'</button></div>'+(S.open['tl_'+v.id]?timelineHtml(v):'')+'</div>';
+      (!sk&&!ne?'<button class="tm-b'+(due?' pri':'')+'" data-act="careemail" data-id="'+esc(v.id)+'" title="Opens Gmail (as the admin account) to the venue\'s business email with the check-in email and the link">Email check-in</button>':'')+(due&&!has?'<button class="tm-b" data-act="carecheckin" data-id="'+esc(v.id)+'">Draft check-in</button>':'')+(due?'<button class="tm-b dim" data-act="careskipone" data-id="'+esc(v.id)+'" title="Skips this one check-in. The next one comes up in 3 months.">Skip this check-in</button>':'')+(has?'<span class="tm-tag">draft waiting</span>':'')+'<button class="tm-b dim" data-act="vtl" data-id="'+esc(v.id)+'">'+(S.open['tl_'+v.id]?'Hide timeline':'Timeline')+'</button></div>'+(S.open['tl_'+v.id]?timelineHtml(v):'')+'</div>';
   });
+  const T=ckTpl();
+  h+=det('cktpl','Check-in email (what the Email check-in button sends)','<div class="tm-hint">Use {contact}, {venue} and {link}. The link goes to the venue check-in form for that venue. Line breaks are kept.</div><div class="tm-fg"><div><label class="tm-lbl">Subject</label><input class="tm-in" id="ck-tpl-s" value="'+esc(T.subject)+'"></div></div><div class="tm-fg"><div><label class="tm-lbl">Email</label><textarea class="tm-in" id="ck-tpl-b" style="min-height:220px;white-space:pre-wrap">'+esc(T.body)+'</textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="cktplsave">Save email</button><button class="tm-b dim" data-act="cktplreset">Back to the original wording</button></div>',false);
   return h;
 }
 async function ckSync(venueId,exceptId,newMs){
@@ -13010,6 +13042,19 @@ const A={
   async invadd(t){const v=($('#inv-add-v')||{}).value,m=($('#inv-add-m')||{}).value,d=($('#inv-add-d')||{}).value;if(!v||!m){toast('Pick a venue and a month.',true);return;}const ts=d?new Date(d+'T12:00:00').getTime():new Date(m+'-01T12:00:00').getTime();await sgSave({['invoices.v'+v+'.m'+m.replace('-','_')]:ts});toast('Added.',false);},
   async invundo(t){const g=invoiceState().all.find(x=>x.id===t.dataset.id);if(!g)return;await sgSave({['invoices.v'+g.id+'.'+g.k]:0});toast('Undone.',false);},
   async invcopy(t){const g=invoiceState().all.find(x=>x.id===t.dataset.id);if(!g)return;const mo=new Date(g.due+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});toast(await copy('Invoice for '+g.name+', '+mo+'\nPayment: '+g.method+'\nBilling date: '+fmtEv(g.due)+'\n'+(g.amount?'Amount: '+g.amount+'\n':(g.nights?'Per night: '+g.nights+'\n':''))+(g.note?'Notes: '+g.note+'\n':''))?'Copied.':'Copy failed.',false);},
+  async careemail(t){
+    const v=careVenues().find(x=>x.id===t.dataset.id);if(!v)return;
+    const em=ckEmail(v);
+    if(!em){toast('No business email for '+v.name+'. Add it under Business email on the venue in the Venues tab.',true);return;}
+    const m=ckCompose(v);
+    window.open(gmailHref({to:em,subject:m.subject,body:m.body}),'_blank');
+    const now=Date.now();
+    await col('agent_drafts').add({leadId:null,venueId:v.id,agent:'vesper',kind:'checkin',body:m.body,label:'Check-in: '+v.name,status:'approved',approvedAt:now,createdAt:now,via:'gmail',sentTo:em});
+    await ckSync(v.id,null,now);
+    movedTo(t,'Opened in Gmail to '+em+'. Logged as sent.');toast('Opened in Gmail. Logged as sent under Sent check-ins.',false);
+  },
+  async cktplsave(t){const sb=val('ck-tpl-s'),bd=(($('#ck-tpl-b')||{}).value||'').trim();await careSave({checkinEmail:{subject:sb,body:bd}});toast('Check-in email saved.',false);},
+  async cktplreset(t){if(!confirm('Go back to the original wording?'))return;await careSave({checkinEmail:firebase.firestore.FieldValue.delete()});toast('Back to the original wording.',false);},
   async carecheckin(t){
     const v=careVenues().find(x=>x.id===t.dataset.id);if(!v)return;
     await col('agent_drafts').add({leadId:null,venueId:v.id,agent:'sigil',kind:'checkin',body:careText(v),label:'Check-in: '+v.name,status:'pending',createdAt:Date.now()});
