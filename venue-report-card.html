@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belladonna Venue Report Card</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;1,400;1,500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080808;--panel:#111;--field:#181818;--edge:rgba(255,255,255,.11);--gold:#c9a84c;--gold-soft:#e8c96a;--text:#f0ede8;--muted:#b0a898;--dim:#817b71;--shine:linear-gradient(135deg,#c9a84c 0%,#f5df90 45%,#c9a84c 70%,#e2b84a 100%)}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:15px/1.6 'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.topbar{height:64px;border-bottom:1px solid var(--edge);display:flex;align-items:center;background:#0b0b0b}
+.navinner{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100% - 32px,940px);margin:auto}
+.tbrand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brandmark{width:32px;height:32px;display:grid;place-items:center;color:var(--gold);border:1px solid rgba(201,168,76,.45);border-radius:50%;font-size:18px}
+.brandwords{display:flex;gap:8px;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.065em}.brandwords span:last-child{color:var(--gold)}
+.navlink{font-size:12px;color:var(--muted);text-decoration:none}.navlink:hover{color:var(--gold-soft)}
+.wrap{width:min(100% - 32px,640px);margin:0 auto;padding:1.6rem 0 3rem}
+.brand{display:none}
+.gold-line{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.32),transparent);margin:1.4rem 0}
+h1{font:600 clamp(26px,6vw,38px)/1.2 'Cinzel',serif;letter-spacing:.015em;text-align:center}
+.sub{color:var(--muted);text-align:center;margin-top:.9rem;font-size:15px;line-height:1.8}
+.eyebrow{font:600 10px/1.4 'Cinzel',serif;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;text-align:center;margin-bottom:.8rem}
+.orn{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.32),transparent);margin:1.6rem 0;font-size:0;color:transparent}
+.panel{background:var(--panel);border:1px solid rgba(201,168,76,.25);border-radius:14px;padding:1.6rem 1.4rem;margin-bottom:1rem}
+.sec-title{font:600 12px 'Cinzel',serif;letter-spacing:.075em;color:var(--gold-soft);margin-bottom:.9rem}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;text-align:center;text-decoration:none;font:600 12px 'Cinzel',serif;letter-spacing:.06em;border-radius:8px;padding:13px 23px;min-height:52px;border:1px solid rgba(201,168,76,.35);color:var(--gold-soft);background:rgba(201,168,76,.045);transition:.18s}
+.btn:hover{background:rgba(201,168,76,.1)}
+.btn.solid{background:var(--shine);color:#17120a;border:1px solid #d5b362}
+.btn.solid:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+.form-label{font:600 11px 'Cinzel',serif;letter-spacing:.08em;color:#c8c0b2;display:block;margin-bottom:.5rem}
+.form-input,.form-textarea{width:100%;min-width:0;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:var(--field);color:var(--text);outline:none;padding:12px 13px;font-size:15px;min-height:48px;transition:border-color .15s}
+.form-input:focus{border-color:rgba(201,168,76,.68);box-shadow:0 0 0 2px rgba(201,168,76,.07)}
+.fg{margin-bottom:1.1rem}
+.err{color:#e0705f;font-size:.8rem;margin-top:.35rem;display:none}
+.has-err .form-input{border-color:#e0705f}.has-err .err{display:block}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.social{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:1rem}
+.social a{font:600 11px 'Cinzel',serif;letter-spacing:.08em;color:var(--muted);text-decoration:none;padding:.6rem 1rem}
+.social a:hover{color:var(--gold)}
+.foot{text-align:center;color:var(--dim);font-size:12px;margin-top:1.2rem}
+
+select.form-input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c9a84c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-position:right 14px center;background-repeat:no-repeat;padding-right:40px}
+.form-textarea{resize:vertical;min-height:110px}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.chip span{display:grid;place-items:center;min-width:62px;height:44px;padding:0 .8rem;border:1px solid rgba(255,255,255,.18);border-radius:7px;color:var(--muted);background:var(--field);font-size:13px;transition:.15s}
+.chip input:checked+span{background:rgba(201,168,76,.14);border-color:var(--gold);color:var(--gold-soft)}
+.chip input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.chip span:hover{border-color:rgba(201,168,76,.5)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.step{background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:1rem 1.1rem}
+.stepnum{font:24px 'Bebas Neue',sans-serif;color:var(--gold);letter-spacing:.04em}
+.steptitle{font-size:14px;font-weight:600}
+@media(max-width:640px){.steps{grid-template-columns:1fr}}
+.tog{display:flex;gap:.5rem;margin-bottom:1.2rem}.tog button{flex:1;min-height:48px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:var(--field);color:var(--muted);font:600 11px 'Cinzel',serif;letter-spacing:.06em;padding:0 .8rem}.tog button.on{background:var(--shine);color:#17120a;border-color:#d5b362}
+.soc-ico{display:flex;gap:.9rem;align-items:center;justify-content:center}.soc-ico a{color:var(--gold);display:inline-flex;padding:4px}.soc-ico a:hover{color:var(--gold-soft)}
+.navright{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.navright .soc-ico{justify-content:flex-end}
+.navlink{font:600 10px 'Cinzel',serif!important;letter-spacing:.14em;text-transform:uppercase}
+.foot{font:600 11px 'Cinzel',serif!important;letter-spacing:.14em;text-transform:uppercase}.foot a{color:var(--muted);text-decoration:none}.foot a:hover{color:var(--gold-soft)}.footsoc{margin-top:1.4rem}
+.brandwords{gap:5px!important}.brandmark{border:none!important;border-radius:0!important;width:36px!important;height:36px!important}.brandmark img{width:100%;height:100%;object-fit:contain}
+.chips.sq .chip span{min-width:48px}.chk{display:flex;gap:.6rem;align-items:center;color:var(--muted);font-size:14px}.chk input{width:20px;height:20px;accent-color:#c9a84c}
+
+.scale{display:flex;gap:.5rem}.scale .chip{flex:1}.scale .chip span{width:100%;min-width:0}
+.scalekey{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:.4rem}
+.chips.col{flex-direction:column}.chips.col .chip span{justify-content:start;padding:0 1rem;min-height:44px;height:auto;display:flex;align-items:center}
+.stat{font-size:13px;color:var(--muted);text-align:center;margin-top:.7rem;min-height:1.2em}
+canvas{width:100%;height:auto;border:1px solid rgba(201,168,76,.4);border-radius:8px;margin-top:1rem;background:#080808}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}@media(max-width:560px){.row3{grid-template-columns:1fr}}
+.btn.ghost{margin-top:.7rem}
+</style></head><body>
+<header class="topbar"><div class="navinner"><a class="tbrand" href="https://www.belladonnanights.com/"><span class="brandmark"><img src="logo.png" alt="Belladonna" onerror="this.parentNode.innerHTML='&#10022;'"></span><span class="brandwords"><span>Belladonna</span><span>Nights</span></span></a><div class="navright"><span class="soc-ico"><a href="https://www.facebook.com/belladonnaentertainment/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V13h2.8v8h3.1z"/></svg></a><a href="https://www.instagram.com/belladonna.nights/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a></span><a class="navlink" href="https://www.belladonnanights.com/">Visit website</a></div></div></header>
+<div class="wrap">
+<div class="gold-line"></div>
+<div class="eyebrow">For hosts and admins</div>
+<h1>Venue Report Card</h1>
+<p class="sub">Fill it in and the card draws itself. Everything saves by venue and month.</p>
+<div class="orn">&#10022; &#10022; &#10022;</div>
+<div class="panel"><div class="sec-title">The month</div>
+<div class="fg"><label class="form-label" for="venue">Venue</label><input class="form-input" id="venue"></div>
+<div class="fg"><label class="form-label" for="month">Month</label><input class="form-input" id="month"></div>
+<div class="row3">
+<div class="fg"><label class="form-label" for="nights">Nights hosted</label><input class="form-input" id="nights" type="number" inputmode="numeric"></div>
+<div class="fg"><label class="form-label" for="avg">Average headcount</label><input class="form-input" id="avg" type="number" inputmode="numeric"></div>
+<div class="fg"><label class="form-label" for="best">Best night headcount</label><input class="form-input" id="best" type="number" inputmode="numeric"></div></div>
+<div class="fg"><label class="form-label" for="prev">Last month average <span style="opacity:.6">(optional)</span></label><input class="form-input" id="prev" type="number" inputmode="numeric"></div>
+<div class="fg"><label class="form-label" for="high">Highlights</label><textarea class="form-textarea" id="high" rows="3"></textarea></div>
+<div class="fg"><label class="form-label" for="next">Coming up next</label><textarea class="form-textarea" id="next" rows="3"></textarea></div>
+<div class="stat" id="stat"></div></div>
+<canvas id="c" width="1080" height="1350"></canvas>
+<button class="btn solid" id="send" type="button" style="margin-top:1rem">Share or save image</button>
+<div class="orn">&#10022; &#10022; &#10022;</div>
+<div class="footsoc"><span class="soc-ico"><a href="https://www.facebook.com/belladonnaentertainment/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V13h2.8v8h3.1z"/></svg></a><a href="https://www.instagram.com/belladonna.nights/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a></span></div>
+<div class="foot"><a href="https://www.belladonnanights.com/">www.belladonnanights.com</a></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+const db=firebase.firestore(),TS=firebase.firestore.FieldValue.serverTimestamp;</script>
+<script>
+const Q=new URLSearchParams(location.search),VID=(Q.get('vid')||'').slice(0,80);
+const ids=["venue","month","nights","avg","best","prev","high","next"];
+const $=i=>document.getElementById(i),c=$("c"),x=c.getContext("2d");
+const v=i=>$(i).value.trim();
+const GOLD="#c9a84c",SOFT="#e8c96a",TEXT="#f0ede8",ROSE="#AC797B",PANEL="#111";
+let logo=null;{const im=new Image();im.onload=()=>{logo=im;draw();};im.src="logo.png";}
+function wrap(text,y,maxY){
+  x.font="36px 'DM Sans',sans-serif";x.fillStyle=TEXT;
+  text.split("\n").forEach(p=>{let line="";
+    p.split(" ").forEach(w=>{if(line&&x.measureText(line+" "+w).width>900){if(y<=maxY)x.fillText(line,540,y);y+=48;line=w;}else line=line?line+" "+w:w;});
+    if(y<=maxY)x.fillText(line,540,y);y+=48;});
+}
+function text(t,y,font,color){x.font=font;x.fillStyle=color;x.fillText(t,540,y,960);}
+function draw(){
+  x.textAlign="center";
+  x.fillStyle="#080808";x.fillRect(0,0,1080,1350);
+  x.strokeStyle=GOLD;x.lineWidth=4;x.strokeRect(30,30,1020,1290);
+  x.strokeStyle="rgba(201,168,76,.35)";x.lineWidth=1;x.strokeRect(44,44,992,1262);
+  if(logo){x.drawImage(logo,540-34,62,68,68);}
+  text("BELLADONNA ENTERTAINMENT",logo?170:110,"600 30px 'Cinzel',serif",GOLD);
+  text(v("venue")||"Venue Name",logo?250:200,"600 64px 'Cinzel',serif",TEXT);
+  text("REPORT CARD  |  "+(v("month")||"Month"),logo?305:265,"34px 'Bebas Neue',sans-serif",ROSE);
+  [["nights","Nights hosted",210],["avg","Avg headcount",540],["best","Best night",870]].forEach(s=>{
+    x.fillStyle=PANEL;x.fillRect(s[2]-150,350,300,200);x.strokeStyle="rgba(201,168,76,.3)";x.lineWidth=1;x.strokeRect(s[2]-150,350,300,200);
+    x.font="96px 'Bebas Neue',sans-serif";x.fillStyle=GOLD;x.fillText(v(s[0])||"-",s[2],465,280);
+    x.font="600 22px 'Cinzel',serif";x.fillStyle=TEXT;x.fillText(s[1].toUpperCase(),s[2],520,280);});
+  const a=Number(v("avg")),p=Number(v("prev"));
+  if(a&&p){const d=Math.round((a-p)/p*100);if(d>0)text("Average headcount up "+d+"% from last month",605,"600 30px 'DM Sans',sans-serif",SOFT);}
+  text("HIGHLIGHTS",690,"600 32px 'Cinzel',serif",GOLD);wrap(v("high"),750,930);
+  text("COMING UP",1020,"600 32px 'Cinzel',serif",GOLD);wrap(v("next"),1080,1230);
+  text("Thank you for having us.",1285,"italic 34px 'EB Garamond',serif",ROSE);
+}
+/* saved to Firebase by venue + month, so nothing lives only in the browser */
+const slug=()=>((VID||v("venue"))+"_"+v("month")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let tmr=null,loaded="";
+function stat(t){$("stat").textContent=t;}
+async function save(){const id=slug();if(!v("venue")||!v("month"))return;const d={updatedAt:TS(),venueId:VID};ids.forEach(i=>d[i]=v(i));
+  try{await db.collection("venueReportCards").doc(id).set(d,{merge:true});loaded=id;stat("Saved");}catch(e){stat("Not saved: "+(e.message||e));}}
+async function load(){const id=slug();if(!v("venue")||!v("month")||id===loaded)return;loaded=id;
+  try{const s=await db.collection("venueReportCards").doc(id).get();if(s.exists){const d=s.data();ids.forEach(i=>{if(i!=="venue"&&i!=="month")$(i).value=d[i]||"";});stat("Loaded what you saved for this month");}draw();}catch(e){}}
+ids.forEach(i=>$(i).addEventListener("input",()=>{draw();clearTimeout(tmr);tmr=setTimeout(save,900);}));
+["venue","month"].forEach(i=>$(i).addEventListener("change",load));
+$("send").onclick=()=>{c.toBlob(b=>{const name=(v("venue")||"venue").replace(/[^a-z0-9]+/gi,"-")+"-report-card.png",f=new File([b],name,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();});};
+if(Q.get('venue'))$('venue').value=Q.get('venue');if(Q.get('month'))$('month').value=Q.get('month');
+draw();load();
+if(document.fonts&&document.fonts.load){Promise.all(["600 30px Cinzel","34px 'Bebas Neue'","36px 'DM Sans'","italic 34px 'EB Garamond'"].map(f=>document.fonts.load(f))).then(draw).catch(()=>{});}
+</script></body></html>
