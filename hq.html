@@ -11341,6 +11341,34 @@ function invoiceRows(){
   out.forEach(r=>{const v=vs.find(x=>x.id===r.vid);r.name=v?v.name:'(removed venue)';});
   return out.sort((a,b)=>String(b.k).localeCompare(String(a.k))||String(a.name).localeCompare(String(b.name)));
 }
+const RC_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function rcLabel(mk){const a=mk.split('-');return RC_MONTHS[+a[1]-1]+' '+a[0];}
+function rcSlug(key,label){return (key+'_'+label).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function rcLastMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function rcNum(x){const m=String(x==null?'':x).match(/\d+(\.\d+)?/g);if(!m)return null;const n=m.slice(0,2).map(Number);return n.length>1&&/[-–to]/.test(String(x))?(n[0]+n[1])/2:n[0];}
+// Draws one month's report card from the host checkouts (shifts) and the HQ schedule. Returns null when there are no checkouts that month.
+async function rcDraw(venue,mk){
+  const key=venue.venueId||venue.id,nm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const a=mk.split('-'),y=+a[0],m=+a[1],pd=new Date(y,m-2,1),pk=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0');
+  const end=mk+'-31',start=pk+'-01';
+  const snap=await fdb().collection('shifts').where('date','>=',start).where('date','<=',end).get();
+  const mine=snap.docs.map(d=>d.data()).filter(s=>!s.cancelled&&(s.venueId?String(s.venueId)===String(key):nm(s.venue)===nm(venue.name))&&(s.status==='OFF'||s.checkoutTime||s.crowdSize));
+  const cur=mine.filter(s=>String(s.date||'').slice(0,7)===mk),prev=mine.filter(s=>String(s.date||'').slice(0,7)===pk);
+  if(!cur.length)return null;
+  const avgOf=L=>{const v=L.map(s=>rcNum(s.crowdSize)).filter(n=>n!=null);return v.length?Math.round(v.reduce((x,z)=>x+z,0)/v.length):null;};
+  const avg=avgOf(cur),pav=avgOf(prev);
+  let best=null,bestS=null;cur.forEach(s=>{const n=rcNum(s.crowdSize);if(n!=null&&(best==null||n>best)){best=n;bestS=s;}});
+  const dayTxt=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const hi=[];
+  if(bestS)hi.push('Best night: '+dayTxt(bestS.date)+', about '+Math.round(best)+' people.');
+  const sg=cur.map(s=>rcNum(s.singers)).filter(n=>n!=null);if(sg.length)hi.push('About '+Math.round(sg.reduce((x,z)=>x+z,0)/sg.length)+' singers a night on average.');
+  const en={};cur.forEach(s=>{const e=String(s.energyLevel||'').trim().toLowerCase();if(e)en[e]=(en[e]||0)+1;});const top=Object.entries(en).sort((p,q)=>q[1]-p[1])[0];if(top)hi.push('The room energy was mostly '+top[0]+'.');
+  const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+45*864e5).toISOString().slice(0,10);
+  const up=(typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(g=>g&&g.date>=today&&g.date<=lim&&g.status!=='cancelled'&&(g.venueId?String(g.venueId)===String(key):nm(g.venue)===nm(venue.name))&&(g.bigNight||/event/i.test(g.kind||''))).sort((p,q)=>(p.date+(p.time||'')).localeCompare(q.date+(q.time||''))).slice(0,4)
+    .map(g=>dayTxt(g.date)+': '+String(g.bigName||g.title||g.kind||'Special event').trim()+(g.time?' at '+fmtGigTime(g.time):''));
+  const label=rcLabel(mk);
+  return {id:rcSlug(key,label),data:{venue:venue.name,venueId:key,month:label,nights:String(cur.length),avg:avg==null?'':String(avg),best:best==null?'':String(Math.round(best)),prev:pav==null?'':String(pav),high:hi.join('\n'),next:up.join('\n'),auto:true,edited:false,drawnAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}};
+}
 window.hqVenueFeedback=async function(venue,box){
   const key=venue.venueId||venue.id,vid=encodeURIComponent(key),nm=encodeURIComponent(venue.name||'');
   const rep=PUB_BASE+'venue-report-card.html?vid='+vid+'&venue='+nm;
@@ -11351,14 +11379,27 @@ window.hqVenueFeedback=async function(venue,box){
     const [a,b]=await Promise.all([d.collection('venueReportCards').where('venueId','==',key).get(),d.collection('venueCheckIns').where('venueId','==',key).get()]);
     cards=a.docs.map(x=>Object.assign({id:x.id},x.data()));cks=b.docs.map(x=>Object.assign({id:x.id},x.data()));
   }catch(e){box.innerHTML='<div class="vm-sec-h">Report cards and check-ins</div><div style="font-size:.8rem;color:#e0705f">Could not load: '+esc(e.message||e)+'</div>';return;}
+  let drawNote='';
+  try{const lm=rcLastMonth(),sl=rcSlug(key,rcLabel(lm));
+    if(!cards.some(c=>c.id===sl)){const r=await rcDraw(venue,lm);if(r){await fdb().collection('venueReportCards').doc(r.id).set(r.data,{merge:true});cards.push(Object.assign({id:r.id},r.data,{updatedAt:{toMillis:()=>Date.now()}}));drawNote='Drew '+rcLabel(lm)+' from the host checkouts.';}}}catch(e){drawNote='';}
   const ts=x=>{const t=x&&x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():0;return t;};
   cks.sort((x,y)=>ts(y)-ts(x));cards.sort((x,y)=>((y.updatedAt&&y.updatedAt.toMillis?y.updatedAt.toMillis():0)-(x.updatedAt&&x.updatedAt.toMillis?x.updatedAt.toMillis():0)));
   const line=(k,t)=>t?'<div style="margin-top:.3rem"><b>'+k+':</b> <span style="white-space:pre-wrap">'+esc(t)+'</span></div>':'';
   let h='<div class="vm-sec-h">Report cards and check-ins</div>';
-  h+='<div style="margin:.2rem 0 .6rem"><a class="btn-sm btn-gold" style="text-decoration:none" href="'+escAttr(rep)+'" target="_blank" rel="noopener">Make a report card</a></div>';
+  h+='<div style="font-size:.8rem;opacity:.75;margin:.1rem 0 .5rem">Report cards are drawn from what hosts put in their checkouts (nights hosted, average and best crowd, singers, energy) plus the Venue Events coming up. Last month\'s card is drawn for you. '+esc(drawNote)+'</div><div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem"><input type="month" class="form-input" style="width:auto" data-rcm value="'+rcLastMonth()+'"><button type="button" class="btn-sm btn-gold" data-rcdraw>Draw from checkouts</button><a class="btn-sm" style="text-decoration:none" href="'+escAttr(rep)+'" target="_blank" rel="noopener">Make one by hand</a><span data-rcmsg style="font-size:.8rem;opacity:.8"></span></div>';
   h+='<details><summary style="cursor:pointer;font-weight:600">Report cards ('+cards.length+')</summary>'+(cards.length?cards.map(c=>'<details style="margin:.4rem 0 0 1rem"><summary style="cursor:pointer">'+esc(c.month||'Month')+' &middot; '+esc(c.nights||'-')+' nights, avg '+esc(c.avg||'-')+', best '+esc(c.best||'-')+'</summary><div style="margin:.3rem 0 .3rem 1rem;font-size:.85rem">'+(c.prev?'<div>Last month average: '+esc(c.prev)+'</div>':'')+line('Highlights',c.high)+line('Coming up',c.next)+'<div style="margin-top:.5rem"><a class="btn-sm btn-gold" style="text-decoration:none" href="'+escAttr(rep+'&month='+encodeURIComponent(c.month||''))+'" target="_blank" rel="noopener">Open, edit or save the image</a></div></div></details>').join(''):'<div style="font-size:.8rem;opacity:.7;margin:.3rem 0 0 1rem">No report cards yet.</div>')+'</details>';
   h+='<details style="margin-top:.5rem"><summary style="cursor:pointer;font-weight:600">Check-in answers ('+cks.length+')</summary>'+(cks.length?cks.map(c=>'<details style="margin:.4rem 0 0 1rem"><summary style="cursor:pointer">'+esc(c.createdAt&&c.createdAt.toDate?c.createdAt.toDate().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Check-in')+' &middot; from '+esc(c.name||'?')+' &middot; happy '+esc(c.happy)+'/5, host '+esc(c.host)+'/5, easy '+esc(c.easy)+'/5</summary><div style="margin:.3rem 0 .3rem 1rem;font-size:.85rem"><div><b>Crowd and sales:</b> '+esc(c.boost||'')+'</div>'+line('Keep doing',c.keep)+line('Change',c.change)+((c.interested||[]).length?'<div style="margin-top:.3rem"><b>Interested in:</b> '+esc(c.interested.join(', '))+'</div>':'')+(c.reachOut?'<div style="margin-top:.3rem"><b>Reach out:</b> '+esc(c.reachOut)+'</div>':'')+'</div></details>').join(''):'<div style="font-size:.8rem;opacity:.7;margin:.3rem 0 0 1rem">No check-in answers yet.</div>')+'</details>';
   box.innerHTML=h;
+  const bt=box.querySelector('[data-rcdraw]');
+  if(bt)bt.onclick=async function(){
+    const mk=(box.querySelector('[data-rcm]')||{}).value,msg=box.querySelector('[data-rcmsg]');if(!mk){msg.textContent='Pick a month.';return;}
+    const old=cards.find(c=>c.id===rcSlug(key,rcLabel(mk)));
+    if(old&&!confirm('This replaces the saved card for '+rcLabel(mk)+' with fresh numbers from the checkouts. Continue?'))return;
+    bt.textContent='Drawing...';
+    try{const r=await rcDraw(venue,mk);if(!r){msg.textContent='No host checkouts for this venue in '+rcLabel(mk)+'.';bt.textContent='Draw from checkouts';return;}
+      await fdb().collection('venueReportCards').doc(r.id).set(r.data,{merge:true});window.hqVenueFeedback(venue,box);}
+    catch(e){msg.textContent='Could not draw: '+(e.message||e);bt.textContent='Draw from checkouts';}
+  };
 };
 window.hqInvHistory=function(id){
   const rows=invoiceRows().filter(r=>r.vid===id);
