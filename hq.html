@@ -2692,7 +2692,7 @@ function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).l
 function veEvents(){
   const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
-    if(!g.date||g.date<t||g.status==='cancelled'||!(g.bigNight||/event/i.test(g.kind||'')))return;
+    if(!g.date||g.date<t||g.status==='cancelled'||!(g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
@@ -4899,7 +4899,7 @@ function renderGigCalendar(){
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
         const c=calGigColor(g.kind,isCancelled,g.bigNight);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}${(()=>{const n=[];if(g.needBingo)n.push('Bingo '+(g.bingoRounds||1));if(g.needTrivia)n.push('Trivia '+(g.triviaRounds||1));if(g.needKaraoke)n.push('Karaoke list');return n.length?'<div style="font-size:.85em;opacity:.9">'+n.join(' \u00B7 ')+(gigPicksTxt(g)?'<br>'+esc(gigPicksTxt(g)):'')+'</div>':'';})()}</div>`;
+        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
@@ -11364,7 +11364,7 @@ async function rcDraw(venue,mk){
   const sg=cur.map(s=>rcNum(s.singers)).filter(n=>n!=null);if(sg.length)hi.push('About '+Math.round(sg.reduce((x,z)=>x+z,0)/sg.length)+' singers a night on average.');
   const en={};cur.forEach(s=>{const e=String(s.energyLevel||'').trim().toLowerCase();if(e)en[e]=(en[e]||0)+1;});const top=Object.entries(en).sort((p,q)=>q[1]-p[1])[0];if(top)hi.push('The room energy was mostly '+top[0]+'.');
   const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+45*864e5).toISOString().slice(0,10);
-  const up=(typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(g=>g&&g.date>=today&&g.date<=lim&&g.status!=='cancelled'&&(g.venueId?String(g.venueId)===String(key):nm(g.venue)===nm(venue.name))&&(g.bigNight||/event/i.test(g.kind||''))).sort((p,q)=>(p.date+(p.time||'')).localeCompare(q.date+(q.time||''))).slice(0,4)
+  const up=(typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(g=>g&&g.date>=today&&g.date<=lim&&g.status!=='cancelled'&&(g.venueId?String(g.venueId)===String(key):nm(g.venue)===nm(venue.name))&&(g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke)).sort((p,q)=>(p.date+(p.time||'')).localeCompare(q.date+(q.time||''))).slice(0,4)
     .map(g=>dayTxt(g.date)+': '+String(g.bigName||g.title||g.kind||'Special event').trim()+(g.time?' at '+fmtGigTime(g.time):''));
   const label=rcLabel(mk);
   return {id:rcSlug(key,label),data:{venue:venue.name,venueId:key,month:label,nights:String(cur.length),avg:avg==null?'':String(avg),best:best==null?'':String(Math.round(best)),prev:pav==null?'':String(pav),high:hi.join('\n'),next:up.join('\n'),auto:true,edited:false,drawnAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}};
