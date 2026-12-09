@@ -135,7 +135,7 @@ function draw(){
 const slug=()=>((VID||v("venue"))+"_"+v("month")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 let tmr=null,loaded="";
 function stat(t){$("stat").textContent=t;}
-async function save(){const id=slug();if(!v("venue")||!v("month"))return;const d={updatedAt:TS(),venueId:VID};ids.forEach(i=>d[i]=v(i));
+async function save(){const id=slug();if(!v("venue")||!v("month"))return;const d={updatedAt:TS(),venueId:VID,edited:true};ids.forEach(i=>d[i]=v(i));
   try{await db.collection("venueReportCards").doc(id).set(d,{merge:true});loaded=id;stat("Saved");}catch(e){stat("Not saved: "+(e.message||e));}}
 async function load(){const id=slug();if(!v("venue")||!v("month")||id===loaded)return;loaded=id;
   try{const s=await db.collection("venueReportCards").doc(id).get();if(s.exists){const d=s.data();ids.forEach(i=>{if(i!=="venue"&&i!=="month")$(i).value=d[i]||"";});stat("Loaded what you saved for this month");}draw();}catch(e){}}
