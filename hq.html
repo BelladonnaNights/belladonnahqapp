@@ -14518,7 +14518,7 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
     }).sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
   }
   function gigPay(g){var a=D.adj[g.id];if(a&&a.pay!=null&&a.pay!=='')return Number(a.pay)||0;return rateOf(realHost(g.host));}
-  function kindOf(g){var k=String(kindOf(g)||'').toLowerCase();if(/private/.test(k))return '';if(/karaoke/.test(k))return 'Karaoke';if(/bingo/.test(k))return 'Bingo';if(/trivia/.test(k))return 'Trivia';if(/event/.test(k))return 'Events';return '';}
+  function kindOf(g){var k=String(g.kind||'').toLowerCase();if(/private/.test(k))return '';if(/karaoke/.test(k))return 'Karaoke';if(/bingo/.test(k))return 'Bingo';if(/trivia/.test(k))return 'Trivia';if(/event/.test(k))return 'Events';return '';}
   function sameV(v,g){var ids=[v.venueId,v.id].filter(Boolean).map(String);if(g.venueId&&ids.indexOf(String(g.venueId))>=0)return true;var a=nm(g.venue),b=nm(v.name);if(!a||!b)return false;return a===b||(Math.min(a.length,b.length)>=5&&(a.indexOf(b)===0||b.indexOf(a)===0));}
   function isDone(g){return g.date<today();}
   function venueGigs(v,gigs){return gigs.filter(function(g){return kindOf(g)&&sameV(v,g);});}
