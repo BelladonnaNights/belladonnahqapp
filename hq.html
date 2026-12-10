@@ -14496,12 +14496,14 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
       var g=typeof gigSchedule!=='undefined'?gigSchedule:[],v=typeof venues!=='undefined'?venues:[];
       var mm='';try{[invMonth,payMonth].forEach(function(k){if(k)mm+=JSON.stringify(monthGigs(k).map(function(x){return [x.id,x.host,x.kind,x.venue];}));});}catch(e){}
       var n=mm+JSON.stringify([g.map(function(x){return [x.id,x.date,x.kind,x.host,x.venue,x.venueId,x.status];}),v.map(function(x){return [x.id,x.name,x.payAmounts];}),(typeof roster!=='undefined'?roster:[]).map(function(x){return [x.id,x.name,x.lastName,x.pay];})]);
-      if(n!==sig){var first=sig==='';sig=n;if(!first)refresh(true);}
-    },1500);
+      if(n!==sig){var first=sig==='';sig=n;if(!first)refresh(true);}else if(dirty)refresh(true);
+    },1000);
   }
   function vis(id){var r=document.getElementById(id);return r&&r.offsetParent!==null&&r.children.length>0;}
+  var dirty=false;
+  function typing(){var a=document.activeElement;if(!a)return false;var ok=a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|number|date|search|)$/.test(a.type||''));if(!ok)return false;var i=document.getElementById('invRoot'),p=document.getElementById('payRoot');return !!((i&&i.contains(a))||(p&&p.contains(a)));}
   function refresh(soft){
-    var a=document.activeElement;if(soft&&a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&(vis('invRoot')&&document.getElementById('invRoot').contains(a)||vis('payRoot')&&document.getElementById('payRoot').contains(a)))return;
+    if(soft&&typing()){dirty=true;return;}dirty=false;
     if(vis('invRoot')&&document.getElementById('invMonthM'))window.invRender();
     if(vis('payRoot')&&document.getElementById('payMonthM'))window.payRender();
   }
@@ -14591,14 +14593,15 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
   window.invRender=function(){
     var root=document.getElementById('invRoot');if(!root)return;
     var gigs=monthGigs(invMonth),vs=(typeof venues!=='undefined'?venues:[]).filter(function(v){return !v.inactive||venueGigs(v,gigs).length;});
-    var out=[],none=[],gT=0,gP=0,miss=0;
-    vs.forEach(function(v){var I=buildInvoice(v,gigs);if(I){out.push(I);gT+=I.tot;gP+=I.pay;I.L.forEach(function(g){if(!g._skip&&!g._pay)miss++;});}else if(!v.inactive&&!v.noRecurring)none.push(v.name);});
+    var out=[],none=[],gT=0,gP=0,miss=0,ml=[];
+    vs.forEach(function(v){var I=buildInvoice(v,gigs);if(I){out.push(I);gT+=I.tot;gP+=I.pay;I.L.forEach(function(g){if(!g._skip&&!g._pay){miss++;ml.push({g:g,v:I.v});}});}else if(!v.inactive&&!v.noRecurring)none.push(v.name);});
     out.sort(function(a,b){return a.v.name.localeCompare(b.v.name);});
     var h='<div class="section-header"><div class="section-title">Invoices</div></div>'+monthBar('invMonth',invMonth,'invSetMonth','<span style="font-size:.78rem;opacity:.7">Counts every night this month, including ones still coming up. Cancelled nights are left out.</span>');
-    h+='<div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:0 0 1rem;font-size:.9rem"><span>All invoices <b>'+money(gT)+'</b></span><span>Host pay <b>&minus;'+money(gP)+'</b></span><span>Our income <b style="color:var(--gold)">'+money(gT-gP)+'</b></span>'+(miss?'<span style="color:#e0705f;font-size:.8rem">'+miss+' night'+(miss>1?'s have':' has')+' no host pay yet (no host, or no pay set in their profile)</span>':'')+'</div>';
+    h+='<div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:0 0 1rem;font-size:.9rem"><span>All invoices <b>'+money(gT)+'</b></span><span>Host pay <b>&minus;'+money(gP)+'</b></span><span>Our income <b style="color:var(--gold)">'+money(gT-gP)+'</b></span>'+'</div>';
+    if(miss)h+='<details data-ok="miss" '+opn('miss')+' style="margin:0 0 1rem;background:var(--bg2,#111);border:1px solid #e0705f;border-radius:10px;padding:.2rem .9rem"><summary style="cursor:pointer;padding:.5rem 0;color:#e0705f;font-size:.85rem">'+miss+' night'+(miss>1?'s have':' has')+' no host pay yet. Click to see which.</summary>'+ml.map(function(x){var g=x.g,hn=realHost(g.host),why=!hn?'No host assigned':'No '+KL[kindOf(g)]+' rate in '+hn+'\'s profile';return '<div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;padding:.35rem 0;border-top:1px solid rgba(255,255,255,.08);font-size:.84rem"><span style="width:120px">'+E(dLong(g.date))+'</span><span>'+E(KL[kindOf(g)])+' &middot; '+E(x.v.name)+'</span><span style="color:#e0705f">'+E(why)+'</span>'+(hn?'<button class="btn-sm" onclick="invEditHost(\''+E(hn)+'\')">Edit in profile</button>':'')+'</div>';}).join('')+'</details>';
     h+=out.length?out.map(function(I){return invHtml(I,invMonth,invFocus===I.v.id);}).join(''):'<div class="empty-state">No nights for '+E(monthLabel(invMonth))+' yet.</div>';
     if(none.length)h+='<details data-ok="nonights" '+opn('nonights')+' style="margin-top:.6rem"><summary style="cursor:pointer;font-size:.8rem;opacity:.8">Venues with no nights this month ('+none.length+')</summary><div style="font-size:.82rem;margin:.4rem 0 0 1rem">'+none.map(E).join(', ')+'</div></details>';
-    h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Prices come from each venue\'s Karaoke, Bingo, Trivia and Events amounts (Edit Venue). If a price is a range, the lower number is used until you change it under Night by night. Host pay uses the pay-per-night you set on the Hosts tab under Host Pay. Venues are matched to nights by name because the schedule only stores the venue name.</div>';
+    h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Prices come from each venue\'s Karaoke, Bingo, Trivia and Events amounts (Edit Venue). If a price is a range, the lower number is used until you change it under Night by night. Host pay uses the pay per night in each host\'s profile (Hosts, Host Roster, Edit Host). Venues are matched to nights by name because the schedule only stores the venue name.</div>';
     keep(function(){root.innerHTML=h;});
     if(invFocus){var el=document.getElementById('inv-'+invFocus);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}invFocus='';}
   };
@@ -14635,11 +14638,11 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
     if(!hs.length)h+='<div class="empty-state">No nights with a host for '+E(monthLabel(payMonth))+' yet.</div>';
     hs.forEach(function(x){
       var k=nm(x.name),all=x.pc===x.L.length;
-      h+='<details data-ok="pay:'+E(k)+'" '+opn('pay:'+k)+' style="background:var(--bg2,#111);border:1px solid var(--border,#333);border-radius:10px;margin:0 0 .6rem;padding:.2rem .9rem"><summary style="cursor:pointer;padding:.6rem 0;display:flex;gap:.9rem;align-items:center;flex-wrap:wrap"><input type="checkbox" title="Paid for every night this month" '+(all?'checked':'')+' onclick="event.stopPropagation()" onchange="payAll(\''+E(k)+'\',this.checked)" style="width:18px;height:18px"><b>'+E(x.name)+'</b><span style="opacity:.75;font-size:.8rem">'+x.L.length+' scheduled, '+x.L.filter(isDone).length+' done, '+x.pc+' paid</span><span style="margin-left:auto;font-size:.85rem">Owed <b>'+money(x.owed)+'</b> &middot; Paid '+money(x.paid)+'</span></summary>'
+      h+='<details data-ok="pay:'+E(k)+'" '+opn('pay:'+k)+' style="background:var(--bg2,#111);border:1px solid var(--border,#333);border-radius:10px;margin:0 0 .6rem;padding:.2rem .9rem"><summary style="cursor:pointer;padding:.6rem 0;display:flex;gap:.9rem;align-items:center;flex-wrap:wrap"><b>'+E(x.name)+'</b><span style="opacity:.75;font-size:.8rem">'+x.L.length+' scheduled, '+x.L.filter(isDone).length+' done, '+x.pc+' paid</span><span style="margin-left:auto;font-size:.85rem">Owed <b>'+money(x.owed)+'</b> &middot; Paid '+money(x.paid)+'</span></summary>'
         +'<div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem;font-size:.82rem"><span style="opacity:.7">Pay per night</span>'+KINDS.map(function(q){return '<span>'+KL[q]+' '+money(rateOf(x.name,q))+'</span>';}).join('')+'<button class="btn-sm" onclick="invEditHost(\''+E(x.name)+'\')">Edit in profile</button></div>'
         +x.L.map(function(g){var on=!!D.paid[g.id];return '<label style="display:flex;gap:.7rem;align-items:center;padding:.3rem 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:.85rem"><input type="checkbox" '+(on?'checked':'')+' onchange="payTick(\''+E(g.id)+'\',this.checked)" style="width:18px;height:18px"><span style="width:120px">'+E(dLong(g.date))+'</span><span>'+E(KL[kindOf(g)]||kindOf(g))+' &middot; '+E(g.venue||'')+'</span><span style="margin-left:auto">'+money(gigPay(g))+'</span>'+(on?'<span style="font-size:.78rem;opacity:.85" onclick="event.preventDefault()">paid on <input type="date" class="form-input" style="width:auto;padding:.15rem .4rem" value="'+E(D.paid[g.id])+'" onclick="event.stopPropagation()" onchange="payDate(\''+E(g.id)+'\',this.value)"></span>':'')+'</label>';}).join('')+'</details>';
     });
-    h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Hosts are matched to nights by the host name on the schedule. A night with no host assigned isn\'t listed. Set each host\'s pay per night here once and it carries to every invoice.</div>';
+    h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Hosts are matched to nights by the host name on the schedule. A night with no host assigned isn\'t listed. Each host\'s pay per night is set in their profile and carries to every invoice.</div>';
     keep(function(){root.innerHTML=h;});
   };
   window.paySetMonth=function(v){if(!v)return;payMonth=v;window.payRender();};
