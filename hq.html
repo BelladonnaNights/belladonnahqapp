@@ -1989,6 +1989,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="form-group"><label class="form-label">Facebook</label><input type="text" class="form-input" id="rmFacebook"></div>
     <div class="form-group"><label class="form-label">TikTok</label><input type="text" class="form-input" id="rmTikTok"></div>
     </div>
+    <div class="form-group"><label class="form-label">Pay per night ($)</label><div style="display:flex;gap:.6rem;flex-wrap:wrap"><label style="font-size:.78rem">Karaoke<br><input type="text" class="form-input" id="rmPayKaraoke" style="width:92px"></label><label style="font-size:.78rem">Music Bingo<br><input type="text" class="form-input" id="rmPayBingo" style="width:92px"></label><label style="font-size:.78rem">Trivia<br><input type="text" class="form-input" id="rmPayTrivia" style="width:92px"></label><label style="font-size:.78rem">Events<br><input type="text" class="form-input" id="rmPayEvents" style="width:92px"></label></div><div class="vm-hint">What this host is paid per night. It feeds the Invoices and Host Pay screens.</div></div>
     <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" id="rmNotes" style="min-height:70px;"></textarea></div>
     </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 6h11l3 2.500-3 2.500H5zM19 14H8l-3 2.500L8 19h11z"/></svg>Belladonna account link</div><div class="vm-grid vm-g2">
@@ -7282,6 +7283,7 @@ function openRosterModal(id=null){
   document.getElementById('rmLastName').value=host?host.lastName||'':'';
   document.getElementById('rmHostId').value=host?host.hostId||'':'';
   lockRmHostId();
+  {const pp=(host&&host.pay)||{};['Karaoke','Bingo','Trivia','Events'].forEach(k=>{const el=document.getElementById('rmPay'+k);if(el)el.value=pp[k]==null?'':pp[k];});}
   // No Host ID on this roster entry yet but its Gateway account has one (matched by email)? Pre-fill it — it only saves when you press Save.
   if(host&&!host.hostId&&host.gatewayEmail){const m=matchGatewayAccount('',host.gatewayEmail);if(m&&m.hostId)document.getElementById('rmHostId').value=m.hostId;}
   document.getElementById('rmGatewayEmail').value=host?host.gatewayEmail||'':'';
@@ -7315,6 +7317,7 @@ function saveRoster(){
   const hostId=document.getElementById('rmHostId').value.trim();
   const gatewayEmail=document.getElementById('rmGatewayEmail').value.trim().toLowerCase();
   const prof={};[['rmEmail','email'],['rmPhone','phone'],['rmDress','dress'],['rmInstagram','instagram'],['rmFacebook','facebook'],['rmTikTok','tiktok'],['rmNotes','notes']].forEach(([i,k])=>{const el=document.getElementById(i);prof[k]=el?el.value.trim():'';});
+  {const pay={};['Karaoke','Bingo','Trivia','Events'].forEach(k=>{const el=document.getElementById('rmPay'+k);const n=el?String(el.value).replace(/[^0-9.]/g,''):'';if(n!=='')pay[k]=Number(n);});prof.pay=pay;}
   const locationId=document.getElementById('rmLocation').value;
   const skills=[...document.querySelectorAll('#skillChips .selected-skill')].map(el=>el.dataset.v||el.textContent);
   const vs=[...document.querySelectorAll('#venueChips .selected-venue')].map(el=>el.textContent);
@@ -14491,7 +14494,8 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
     var sig='';
     setInterval(function(){
       var g=typeof gigSchedule!=='undefined'?gigSchedule:[],v=typeof venues!=='undefined'?venues:[];
-      var n=JSON.stringify([g.map(function(x){return [x.id,x.date,x.kind,x.host,x.venue,x.venueId,x.status];}),v.map(function(x){return [x.id,x.name,x.payAmounts];})]);
+      var mm='';try{[invMonth,payMonth].forEach(function(k){if(k)mm+=JSON.stringify(monthGigs(k).map(function(x){return [x.id,x.host,x.kind,x.venue];}));});}catch(e){}
+      var n=mm+JSON.stringify([g.map(function(x){return [x.id,x.date,x.kind,x.host,x.venue,x.venueId,x.status];}),v.map(function(x){return [x.id,x.name,x.payAmounts];}),(typeof roster!=='undefined'?roster:[]).map(function(x){return [x.id,x.name,x.lastName,x.pay];})]);
       if(n!==sig){var first=sig==='';sig=n;if(!first)refresh(true);}
     },1500);
   }
@@ -14507,17 +14511,31 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
   function werr(e){WARN='Could not save to Firebase: '+((e&&e.message)||e);window.invRender&&refresh();}
   function savePay(){try{db.collection('hq_data').doc('hostpay').set({value:JSON.stringify({rates:D.rates,paid:D.paid})}).catch(werr);}catch(e){werr(e);}}
   function saveAdj(){try{db.collection('hq_data').doc('invoiceadj').set({value:JSON.stringify(D.adj)}).catch(werr);}catch(e){werr(e);}}
-  function rateOf(h){var r=D.rates[nm(h)];return r==null||r===''?0:Number(r)||0;}
+  function hostRec(h){var k=nm(h);return (typeof roster!=='undefined'?roster:[]).find(function(x){return nm(x.name)===k||nm((x.name||'')+' '+(x.lastName||''))===k;})||null;}
+  function rateOf(h,kind){var r=hostRec(h),p=r&&r.pay;if(p&&p[kind]!=null&&p[kind]!=='')return Number(p[kind])||0;var o=D.rates[nm(h)];return o==null||o===''?0:Number(o)||0;}
+  function editHost(h){var r=hostRec(h);if(r&&typeof openRosterModal==='function')openRosterModal(r.id);}
   function realHost(h){var x=String(h||'').trim();return x&&!/^unassigned$/i.test(x)?x:'';}
   function monthGigs(mk){
+    var p=mk.split('-'),y=+p[0],m=+p[1],n=new Date(y,m,0).getDate(),out=[];
+    if(typeof getDashboardGigsForDate==='function'){
+      for(var d=1;d<=n;d++){
+        var dk=mk+'-'+String(d).padStart(2,'0'),dow=new Date(dk+'T12:00:00').getDay(),items=[];
+        try{items=getDashboardGigsForDate(dk,dow)||[];}catch(e){items=[];}
+        items.forEach(function(it){
+          if(!it||it.cancelled)return;
+          var h=String(it.host||'').trim();
+          out.push({id:it.hqGigId||('x:'+dk+'|'+nm(it.venue)+'|'+nm(it.kind)),date:dk,kind:it.kind,venue:it.venue,host:/^unassigned$/i.test(h)?'':h,time:it.time||'',bigName:'',status:'scheduled'});
+        });
+      }
+      return out.sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
+    }
     return (typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(function(g){
-      if(!g||!g.date||String(g.date).slice(0,7)!==mk)return false;
-      if(g.status==='cancelled')return false;
+      if(!g||!g.date||String(g.date).slice(0,7)!==mk||g.status==='cancelled')return false;
       try{if(gigCheckoutCancelled(g))return false;}catch(e){}
       return true;
     }).sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
   }
-  function gigPay(g){var a=D.adj[g.id];if(a&&a.pay!=null&&a.pay!=='')return Number(a.pay)||0;return rateOf(realHost(g.host));}
+  function gigPay(g){var a=D.adj[g.id];if(a&&a.pay!=null&&a.pay!=='')return Number(a.pay)||0;return rateOf(realHost(g.host),kindOf(g));}
   function kindOf(g){var k=String(g.kind||'').toLowerCase();if(/private/.test(k))return '';if(/karaoke/.test(k))return 'Karaoke';if(/bingo/.test(k))return 'Bingo';if(/trivia/.test(k))return 'Trivia';if(/event/.test(k))return 'Events';return '';}
   function sameV(v,g){var ids=[v.venueId,v.id].filter(Boolean).map(String);if(g.venueId&&ids.indexOf(String(g.venueId))>=0)return true;var a=nm(g.venue),b=nm(v.name);if(!a||!b)return false;return a===b||(Math.min(a.length,b.length)>=5&&(a.indexOf(b)===0||b.indexOf(a)===0));}
   function isDone(g){return g.date<today();}
@@ -14552,7 +14570,7 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
     h+='<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .8rem"><button class="btn-sm" onclick="invSeeVenue(\''+vid+'\')">See venue</button><button class="btn-sm btn-gold" onclick="invCopy(\''+vid+'\')">Copy for QuickBooks</button><span data-invmsg="'+vid+'" style="font-size:.78rem;opacity:.8;align-self:center"></span></div>';
     var hostsHere={};I.L.forEach(function(g){var r=realHost(g.host);if(r)hostsHere[nm(r)]=r;});
     var hk=Object.keys(hostsHere);
-    if(hk.length)h+='<div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;margin:0 0 .7rem;font-size:.82rem"><span style="opacity:.7">Pay per night</span>'+hk.map(function(k){return '<span>'+E(hostsHere[k])+' $ <input class="form-input" style="width:76px" value="'+(D.rates[k]==null?'':D.rates[k])+'" onchange="payRate(\''+E(k)+'\',this.value)"></span>';}).join('')+'</div>';
+    if(hk.length)h+='<div style="display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;margin:0 0 .7rem;font-size:.82rem"><span style="opacity:.7">Host pay per night</span>'+hk.map(function(k){var nmH=hostsHere[k],ks=KINDS.filter(function(x){return I.L.some(function(g){return kindOf(g)===x&&nm(realHost(g.host))===k;});});return '<span>'+E(nmH)+': '+ks.map(function(x){return KL[x]+' '+money(rateOf(nmH,x));}).join(', ')+' <button class="btn-sm" onclick="invEditHost(\''+E(nmH)+'\')">Edit in profile</button></span>';}).join('')+'</div>';
     h+='<div style="font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin:.2rem 0 .3rem">What to enter in QuickBooks</div>';
     KINDS.forEach(function(k){var a=(I.byKind[k]||[]).filter(function(g){return !g._skip;});if(!a.length)return;
       var s=a.reduce(function(x,g){return x+g._amt;},0),pr=(v.payAmounts||{})[k];
@@ -14573,11 +14591,11 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
   window.invRender=function(){
     var root=document.getElementById('invRoot');if(!root)return;
     var gigs=monthGigs(invMonth),vs=(typeof venues!=='undefined'?venues:[]).filter(function(v){return !v.inactive||venueGigs(v,gigs).length;});
-    var out=[],none=[],gT=0,gP=0;
-    vs.forEach(function(v){var I=buildInvoice(v,gigs);if(I){out.push(I);gT+=I.tot;gP+=I.pay;}else if(!v.inactive&&!v.noRecurring)none.push(v.name);});
+    var out=[],none=[],gT=0,gP=0,miss=0;
+    vs.forEach(function(v){var I=buildInvoice(v,gigs);if(I){out.push(I);gT+=I.tot;gP+=I.pay;I.L.forEach(function(g){if(!g._skip&&!g._pay)miss++;});}else if(!v.inactive&&!v.noRecurring)none.push(v.name);});
     out.sort(function(a,b){return a.v.name.localeCompare(b.v.name);});
     var h='<div class="section-header"><div class="section-title">Invoices</div></div>'+monthBar('invMonth',invMonth,'invSetMonth','<span style="font-size:.78rem;opacity:.7">Counts every night this month, including ones still coming up. Cancelled nights are left out.</span>');
-    h+='<div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:0 0 1rem;font-size:.9rem"><span>All invoices <b>'+money(gT)+'</b></span><span>Host pay <b>&minus;'+money(gP)+'</b></span><span>Our income <b style="color:var(--gold)">'+money(gT-gP)+'</b></span></div>';
+    h+='<div style="display:flex;gap:1.4rem;flex-wrap:wrap;margin:0 0 1rem;font-size:.9rem"><span>All invoices <b>'+money(gT)+'</b></span><span>Host pay <b>&minus;'+money(gP)+'</b></span><span>Our income <b style="color:var(--gold)">'+money(gT-gP)+'</b></span>'+(miss?'<span style="color:#e0705f;font-size:.8rem">'+miss+' night'+(miss>1?'s have':' has')+' no host pay yet (no host, or no pay set in their profile)</span>':'')+'</div>';
     h+=out.length?out.map(function(I){return invHtml(I,invMonth,invFocus===I.v.id);}).join(''):'<div class="empty-state">No nights for '+E(monthLabel(invMonth))+' yet.</div>';
     if(none.length)h+='<details data-ok="nonights" '+opn('nonights')+' style="margin-top:.6rem"><summary style="cursor:pointer;font-size:.8rem;opacity:.8">Venues with no nights this month ('+none.length+')</summary><div style="font-size:.82rem;margin:.4rem 0 0 1rem">'+none.map(E).join(', ')+'</div></details>';
     h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Prices come from each venue\'s Karaoke, Bingo, Trivia and Events amounts (Edit Venue). If a price is a range, the lower number is used until you change it under Night by night. Host pay uses the pay-per-night you set on the Hosts tab under Host Pay. Venues are matched to nights by name because the schedule only stores the venue name.</div>';
@@ -14587,6 +14605,7 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
   window.invSetMonth=function(v){if(!v)return;invMonth=v;window.invRender();};
   window.invAdj=function(id,k,val){var a=D.adj[id]||(D.adj[id]={});if(k==='skip'){if(val)a.skip=true;else delete a.skip;}else{var n=String(val).replace(/[^0-9.]/g,'');if(n==='')delete a[k];else a[k]=Number(n);}
     if(!Object.keys(a).length)delete D.adj[id];saveAdj();window.invRender();};
+  window.invEditHost=function(n){editHost(n);};
   window.invSeeVenue=function(id){if(typeof openVenueModal==='function')openVenueModal(id);};
   window.invCopy=function(id){var v=(typeof venues!=='undefined'?venues:[]).find(function(x){return x.id===id;});if(!v)return;var I=buildInvoice(v,monthGigs(invMonth));if(!I)return;var t=copyText(I,invMonth),m=document.querySelector('[data-invmsg="'+id+'"]');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){if(m)m.textContent='Copied';},function(){if(m)m.textContent='Could not copy';});};
@@ -14617,13 +14636,14 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
     hs.forEach(function(x){
       var k=nm(x.name),all=x.pc===x.L.length;
       h+='<details data-ok="pay:'+E(k)+'" '+opn('pay:'+k)+' style="background:var(--bg2,#111);border:1px solid var(--border,#333);border-radius:10px;margin:0 0 .6rem;padding:.2rem .9rem"><summary style="cursor:pointer;padding:.6rem 0;display:flex;gap:.9rem;align-items:center;flex-wrap:wrap"><input type="checkbox" title="Paid for every night this month" '+(all?'checked':'')+' onclick="event.stopPropagation()" onchange="payAll(\''+E(k)+'\',this.checked)" style="width:18px;height:18px"><b>'+E(x.name)+'</b><span style="opacity:.75;font-size:.8rem">'+x.L.length+' scheduled, '+x.L.filter(isDone).length+' done, '+x.pc+' paid</span><span style="margin-left:auto;font-size:.85rem">Owed <b>'+money(x.owed)+'</b> &middot; Paid '+money(x.paid)+'</span></summary>'
-        +'<div style="display:flex;gap:.6rem;align-items:center;margin:.2rem 0 .6rem"><label class="form-label" style="margin:0">Pay per night $</label><input class="form-input" style="width:90px" value="'+(D.rates[k]==null?'':D.rates[k])+'" onchange="payRate(\''+E(k)+'\',this.value)"><span style="font-size:.75rem;opacity:.7">Used for every night this host works, here and on the venue invoices.</span></div>'
-        +x.L.map(function(g){var on=!!D.paid[g.id];return '<label style="display:flex;gap:.7rem;align-items:center;padding:.3rem 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:.85rem"><input type="checkbox" '+(on?'checked':'')+' onchange="payTick(\''+E(g.id)+'\',this.checked)" style="width:18px;height:18px"><span style="width:120px">'+E(dLong(g.date))+'</span><span>'+E(KL[kindOf(g)]||kindOf(g))+' &middot; '+E(g.venue||'')+'</span><span style="margin-left:auto">'+money(gigPay(g))+(on?' &middot; paid '+E(dShort(D.paid[g.id])):'')+'</span></label>';}).join('')+'</details>';
+        +'<div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem;font-size:.82rem"><span style="opacity:.7">Pay per night</span>'+KINDS.map(function(q){return '<span>'+KL[q]+' '+money(rateOf(x.name,q))+'</span>';}).join('')+'<button class="btn-sm" onclick="invEditHost(\''+E(x.name)+'\')">Edit in profile</button></div>'
+        +x.L.map(function(g){var on=!!D.paid[g.id];return '<label style="display:flex;gap:.7rem;align-items:center;padding:.3rem 0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:.85rem"><input type="checkbox" '+(on?'checked':'')+' onchange="payTick(\''+E(g.id)+'\',this.checked)" style="width:18px;height:18px"><span style="width:120px">'+E(dLong(g.date))+'</span><span>'+E(KL[kindOf(g)]||kindOf(g))+' &middot; '+E(g.venue||'')+'</span><span style="margin-left:auto">'+money(gigPay(g))+'</span>'+(on?'<span style="font-size:.78rem;opacity:.85" onclick="event.preventDefault()">paid on <input type="date" class="form-input" style="width:auto;padding:.15rem .4rem" value="'+E(D.paid[g.id])+'" onclick="event.stopPropagation()" onchange="payDate(\''+E(g.id)+'\',this.value)"></span>':'')+'</label>';}).join('')+'</details>';
     });
     h+='<div style="font-size:.74rem;opacity:.65;margin-top:1rem">Hosts are matched to nights by the host name on the schedule. A night with no host assigned isn\'t listed. Set each host\'s pay per night here once and it carries to every invoice.</div>';
     keep(function(){root.innerHTML=h;});
   };
   window.paySetMonth=function(v){if(!v)return;payMonth=v;window.payRender();};
+  window.payDate=function(id,v){if(v)D.paid[id]=v;savePay();window.payRender();};
   window.payTick=function(id,on){if(on)D.paid[id]=today();else delete D.paid[id];savePay();window.payRender();};
   window.payAll=function(k,on){monthGigs(payMonth).forEach(function(g){if(nm(realHost(g.host))!==k)return;if(on){if(!D.paid[g.id])D.paid[g.id]=today();}else delete D.paid[g.id];});savePay();window.payRender();};
   window.payRate=function(k,v){var n=String(v).replace(/[^0-9.]/g,'');if(n==='')delete D.rates[k];else D.rates[k]=Number(n);savePay();window.payRender();};
