@@ -14496,16 +14496,21 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
       var g=typeof gigSchedule!=='undefined'?gigSchedule:[],v=typeof venues!=='undefined'?venues:[];
       var mm='';try{[invMonth,payMonth].forEach(function(k){if(k)mm+=JSON.stringify(monthGigs(k).map(function(x){return [x.id,x.host,x.kind,x.venue];}));});}catch(e){}
       var n=mm+JSON.stringify([g.map(function(x){return [x.id,x.date,x.kind,x.host,x.venue,x.venueId,x.status];}),v.map(function(x){return [x.id,x.name,x.payAmounts];}),(typeof roster!=='undefined'?roster:[]).map(function(x){return [x.id,x.name,x.lastName,x.pay];})]);
-      if(n!==sig){var first=sig==='';sig=n;if(!first)refresh(true);}else if(dirty)refresh(true);
+      if(n!==sig){var first=sig==='';sig=n;if(!first)refresh(true);}
+      pump();
     },1000);
   }
   function vis(id){var r=document.getElementById(id);return r&&r.offsetParent!==null&&r.children.length>0;}
   var dirty=false;
   function typing(){var a=document.activeElement;if(!a)return false;var ok=a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|number|date|search|)$/.test(a.type||''));if(!ok)return false;var i=document.getElementById('invRoot'),p=document.getElementById('payRoot');return !!((i&&i.contains(a))||(p&&p.contains(a)));}
+  var stI=true,stP=true;
   function refresh(soft){
-    if(soft&&typing()){dirty=true;return;}dirty=false;
-    if(vis('invRoot')&&document.getElementById('invMonthM'))window.invRender();
-    if(vis('payRoot')&&document.getElementById('payMonthM'))window.payRender();
+    if(soft&&typing()){dirty=true;return;}dirty=false;stI=stP=true;pump();
+  }
+  function pump(){
+    if(typing())return;
+    if(stI&&vis('invRoot')&&document.getElementById('invMonthM')){stI=false;window.invRender();}
+    if(stP&&vis('payRoot')&&document.getElementById('payMonthM')){stP=false;window.payRender();}
   }
   document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-ok'))OP[t.getAttribute('data-ok')]=t.open;},true);
   function opn(k){return OP[k]?'open':'';}
