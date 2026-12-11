@@ -95,6 +95,7 @@
     if(FACEBOOK_URL){ f.href=FACEBOOK_URL; f.style.display='inline-flex'; }
     if(INSTAGRAM_URL){ i.href=INSTAGRAM_URL; i.style.display='inline-flex'; }
     if(FACEBOOK_URL||INSTAGRAM_URL) w.style.display='flex'; })();
+  var TIP_A_HOST = 'https://belladonnanights.github.io/belladonna-tools/tip-a-host.html';
   var pendingTrivia = false;
   var CUR = {venue:'', date:''};
   // Same recipe the Bingo app uses, so players and the host land in one shared game
@@ -152,6 +153,7 @@
     h += '<button class="choice" onclick="go(\'upcoming\')"><div class="c-t">Upcoming Events <span>&rarr;</span></div><div class="c-s">'+(more ? 'See what\'s coming up at '+esc(d.venue)+' &mdash; nights, themes and bingo categories.' : 'Nothing else is posted yet &mdash; check back soon.')+'</div></button>';
     h += '<button class="choice" onclick="location.href=\'shoutout.html?v=\'+encodeURIComponent(slug)"><div class="c-t">Shout-Outs &amp; Song Requests <span>&rarr;</span></div><div class="c-s">Dedicate a message to the big screen, or request a song for the interim music.</div></button>';
     if(live.some(function(n){return n.kind==='Karaoke';})) h += quizButton();
+    h += '<a class="choice" href="'+TIP_A_HOST+'"><div class="c-t">Tip a Host <span>&rarr;</span></div><div class="c-s">Loved your host tonight? Send them a thank-you.</div></a>';
     return h + moreBlock();
   }
 
