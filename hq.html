@@ -12863,7 +12863,7 @@ const A={
       S.cfg.briefing=S.cfg.briefing||{};S.cfg.briefing.done=Object.assign({},S.cfg.briefing.done||{},patch);
       keys.forEach(k=>delete S.bchk[k]);renderBrief();
       try{await col('agent_config').doc('briefing').set({done:patch},{merge:true});}
-      catch(e){nk.forEach(k=>{try{delete S.cfg.briefing.done[k];}catch(_){}});renderBrief();toast('Could not save that. Try again.',true);return;}
+      catch(e){nk.forEach(k=>{try{delete S.cfg.briefing.done[k];}catch(_){}});renderBrief();console.error(e);toast('Could not save that: '+((e&&(e.code||e.message))||'unknown error'),true);return;}
     }
     if(rk.length){const p={};rk.forEach(k=>{p['items.'+k.slice(4)+'.done']=true;p['items.'+k.slice(4)+'.doneAt']=Date.now();});await remSave(p);}
     keys.forEach(k=>delete S.bchk[k]);toast(only?'Done. Filed away.':'Saved. Filed away for this week.');
@@ -12873,7 +12873,7 @@ const A={
     const k=t.dataset.key;
     try{if(S.cfg.briefing&&S.cfg.briefing.done)delete S.cfg.briefing.done[k];}catch(e){}
     renderBrief();
-    try{await col('agent_config').doc('briefing').update({['done.'+k]:firebase.firestore.FieldValue.delete()});}catch(e){toast('Could not undo that. Try again.',true);}
+    try{await col('agent_config').doc('briefing').update({['done.'+k]:firebase.firestore.FieldValue.delete()});}catch(e){console.error(e);toast('Could not undo that: '+((e&&(e.code||e.message))||'unknown error'),true);}
   },
   briefinfo(t){const k=t.dataset.key,r=BINFO[k];if(!r)return;const n=r.n,ag=agent(n.a),m=n.mail;
     const row=(l,v)=>v?'<div style="margin:.5rem 0"><div style="font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65">'+esc(l)+'</div><div style="white-space:pre-wrap;line-height:1.5">'+v+'</div></div>':'';
