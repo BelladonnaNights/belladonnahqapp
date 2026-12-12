@@ -9877,33 +9877,44 @@ function gzList(arr){
   if(open)h+='</ul>';
   return h;
 }
-// Gives every Gazette item a short headline (n.head) and, for the long ones, a tidy breakdown (n.det) for the pop-up.
+function gzIso(t){return String(t).replace(/\b\d{4}-(\d{2})-(\d{2})\b/g,(m,a,b)=>(+a)+'/'+(+b));}
+// One complete line for the page. It is never cut off mid-sentence and never ends in "...".
+function gzHeadline(first){
+  let s=gzIso(String(first||'').replace(/[.!?]+$/,'').trim()),m;
+  if((m=s.match(/^(.+?),\s*(\d{1,2}\/\d{1,2}):\s*(.+?)\s+(wrote|said|noted|left|texted|emailed)\b/i)))return m[3]+' left a note at '+m[1]+' on '+m[2];
+  if((m=s.match(/^(.+?),\s*(\d{1,2}\/\d{1,2})\s*\(([^)]*)\)/))){const bits=m[3].split(/,\s*/).filter(x=>x&&!/^crowd\b/i.test(x));return (bits[0]?bits[0]+"'s ":'A ')+(bits[1]?bits[1]+' ':'')+'checkout at '+m[1]+' on '+m[2]+' needs a look';}
+  if(s.length<=120)return s;
+  const q=s.search(/[:—]\s*['"‘“]/);if(q>=25)return s.slice(0,q);
+  const c=s.lastIndexOf(', ',120);if(c>=40)return s.slice(0,c);
+  return s;
+}
+// Gives every Gazette item a one-line headline (n.head) and, for the long ones, a tidy breakdown (n.det) for the pop-up.
 function gzPrep(n){
-  const txt=gzPlain(n.text);
-  if(n.task){
-    const t=n.task,s=gzSplitLong(t.title||''),own=Array.isArray(t.details)?t.details:(t.details?gzSentences(t.details):null);
-    const meta=[],when=s.when||[gzDate(t.date),t.time].filter(Boolean).join(', '),host=t.host||s.host;
-    if(when)meta.push(when);
-    if(host)meta.push('Host: '+host);
-    if(t.venue&&gzPlain(s.title).toLowerCase().indexOf(String(t.venue).toLowerCase())<0)meta.push('Venue: '+t.venue);
-    s.meta.forEach(m=>meta.push(m));
-    if(t.date)meta.push('Due: '+gzDate(t.date));
-    n.det={title:s.title||gzPlain(t.title),meta:meta,heading:t.heading?gzPlain(t.heading):s.heading,bullets:own&&own.length?own.map(gzPlain):s.bullets};
-    n.head=s.structured?s.title+' needs attention':gzCut(gzPlain(t.title),70);
-    n.tag=t.days==null?'':(t.days<0?'overdue':t.days===0?'due today':'due in '+t.days+' day'+(t.days===1?'':'s'));
-    return;
-  }
-  if(txt.length>70){
-    const s=gzSplitLong(n.text),b=gzBulletize(n.body);
+  const t=n.task||null,src=t?(t.title||''):n.text,txt=gzPlain(src);
+  const own=t?(Array.isArray(t.details)?t.details:(t.details?gzSentences(t.details):null)):null;
+  if(t||txt.length>70){
+    const s=gzSplitLong(src),b=t?[]:gzBulletize(n.body),meta=[];
+    let title,bullets,heading='';
     if(s.structured){
-      const meta=[];if(s.when)meta.push(s.when);if(s.host)meta.push('Host: '+s.host);s.meta.forEach(m=>meta.push(m));
+      const when=s.when||(t?[gzDate(t.date),t.time].filter(Boolean).join(', '):''),host=(t&&t.host)||s.host;
+      if(when)meta.push(when);if(host)meta.push('Host: '+host);
+      title=s.title;heading=s.heading;bullets=s.bullets.concat(b);
       n.head=s.title+' needs attention';
-      n.det={title:s.title,meta:meta,heading:s.heading,bullets:s.bullets.concat(b)};
     }else{
-      const sents=gzSentences(n.text),first=(sents[0]||txt).replace(/[.!?]+$/,'');
-      n.head=gzCut(first,70);
-      n.det={title:first,meta:[],heading:'',bullets:sents.slice(1).concat(b)};
+      const sents=gzSentences(src),first=(sents[0]||txt).replace(/[.!?]+$/,'');
+      title=gzIso(first);heading='';bullets=sents.slice(1).map(gzIso).concat(b);
+      n.head=gzHeadline(first);
+      if(t){const w=[gzDate(t.date),t.time].filter(Boolean).join(', ');if(w)meta.push(w);if(t.host)meta.push('Host: '+t.host);}
     }
+    if(t){
+      if(t.venue&&gzPlain(title).toLowerCase().indexOf(String(t.venue).toLowerCase())<0)meta.push('Venue: '+t.venue);
+      if(s.structured)s.meta.forEach(m=>meta.push(m));
+      if(t.date)meta.push('Due: '+gzDate(t.date));
+      n.tag=t.days==null?'':(t.days<0?'overdue':t.days===0?'due today':'due in '+t.days+' day'+(t.days===1?'':'s'));
+      if(t.heading)heading=gzPlain(t.heading);
+      if(own&&own.length)bullets=own.map(gzPlain);
+    }else if(s.structured)s.meta.forEach(m=>meta.push(m));
+    n.det={title:title,meta:meta,heading:heading,bullets:bullets};
     return;
   }
   n.head=txt;
@@ -10642,7 +10653,7 @@ function draftCard(dr,withPrice){
         (dr.kind!=='dm'&&dr.kind!=='colddm'?'<button class="tm-b" data-act="opengmail" data-id="'+esc(dr.id)+'" title="Opens Gmail as '+ADMIN_MAIL+' with the address, subject and text filled in">Open in Gmail</button>':'')
       :'<button class="tm-b pri" data-act="approve" data-id="'+esc(dr.id)+'">Approve &amp; copy</button>'+
         ((l&&/[^\s@]+@[^\s@]+\.[^\s@]+/.test(String(l.contact||'')))?'<button class="tm-b" data-act="opengmail" data-id="'+esc(dr.id)+'" title="Opens Gmail as '+ADMIN_MAIL+' with the address, subject and text filled in">Open in Gmail</button>':''))+
-    '<button class="tm-b dim" data-act="skipdraft" data-id="'+esc(dr.id)+'" title="Not right now. It can come back later">Skip</button>'+(dr.leadId?'<button class="tm-b dim" data-act="blockdraft" data-id="'+esc(dr.id)+'" title="Never work this one again">Do not use</button>':'')+'</div></div>';
+    '<button class="tm-b dim" data-act="skipdraft" data-id="'+esc(dr.id)+'" title="Not right now. It can come back later">Skip</button>'+(dr.leadId?'<button class="tm-b dim" data-act="blockdraft" data-id="'+esc(dr.id)+'" title="Never work this one again">Do not use</button>':'')+'<button class="tm-b dim red" data-act="deletedraft" data-id="'+esc(dr.id)+'" title="Delete this draft for good">Delete</button></div></div>';
 }
 function pasteBox(kind,leadId,label){
   return '<textarea class="tm-ta" style="min-height:80px;margin-top:.5rem" data-paste="'+esc(leadId||'')+'|'+kind+'" ></textarea>'+
@@ -11069,7 +11080,7 @@ function vOutreach(){
   if(!coldP.length)h+='<div class="tm-empty">No cold emails or DMs waiting for review.</div>';
   coldP.forEach(x=>h+=draftCard(x,false));
   const skC=S.drafts.filter(x=>x.status==='skipped'&&OT_KIND[x.kind]).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  h+=det('coldsk','Skipped cold emails ('+skC.length+')',skC.length?skC.map(x=>'<div class="tm-item"><div class="t1"><b>'+esc(x.label||'Cold email')+'</b> <span class="tm-tag">drafted '+esc(fmtDay(x.createdAt))+'</span></div><textarea class="tm-ta" style="margin-top:.5rem" data-skb="'+esc(x.id)+'">'+esc(x.body||'')+'</textarea><div class="tm-row"><button class="tm-b pri" data-act="unskipdraft" data-id="'+esc(x.id)+'">Put back in Leads/Cold Emails</button><button class="tm-b" data-act="skcopy" data-id="'+esc(x.id)+'">Copy</button></div></div>').join(''):'<div class="tm-empty">No skipped cold emails.</div>',false);
+  h+=det('coldsk','Skipped cold emails ('+skC.length+')',skC.length?skC.map(x=>'<div class="tm-item"><div class="t1"><b>'+esc(x.label||'Cold email')+'</b> <span class="tm-tag">drafted '+esc(fmtDay(x.createdAt))+'</span></div><textarea class="tm-ta" style="margin-top:.5rem" data-skb="'+esc(x.id)+'">'+esc(x.body||'')+'</textarea><div class="tm-row"><button class="tm-b pri" data-act="unskipdraft" data-id="'+esc(x.id)+'">Put back in Leads/Cold Emails</button><button class="tm-b" data-act="skcopy" data-id="'+esc(x.id)+'">Copy</button><button class="tm-b dim red" data-act="deletedraft" data-id="'+esc(x.id)+'" title="Delete this draft for good">Delete</button></div></div>').join(''):'<div class="tm-empty">No skipped cold emails.</div>',false);
   h+=sponsorSection();
   h+=outreachHistory();
   h+=blockSection();
@@ -13167,6 +13178,7 @@ const A={
   kgdl(t){const set=t.dataset.set,b=new Blob([kgCsvText(set)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(set==='gigs'?'gigs-run-by-others':'people-we-know')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);},
   async sendrewrite(t){const id=t.dataset.id,dr=S.drafts.find(x=>x.id===id);if(!dr)return;keepEdit('d'+id);const cp=copy(rewritePrompt(dr,optState('d'+id,dr.body).text));await col('agent_drafts').doc(id).update({rewrite:{at:Date.now()}});const _rw=dr.agent==='raven'?'Raven':'Quill';movedTo(t,'Sent to '+_rw+' for rewrite');toast('Sent to '+_rw+'.'+(await cp?' The prompt is copied too if you want it now in your own chat.':''),false);},
   async libqueue(){const f=libRead();S.lib=f;const ta=document.getElementById('lib-paste'),body=ta?ta.value.trim():'';if(!body){toast('Paste the replies first.',true);return;}await col('agent_drafts').add({leadId:null,agent:'quill',kind:'reply',body:body,label:'Reply: '+(f.venue||f.name||'unknown'),status:'pending',createdAt:Date.now()});if(ta)ta.value='';toast('Added to Drafts waiting, with the options and highlight tools.');},
+  async deletedraft(t){if(!confirm('Delete this draft for good? This cannot be undone.'))return;try{await col('agent_drafts').doc(t.dataset.id).delete();toast('Draft deleted.',false);}catch(e){toast('Could not delete that: '+(e.code||e.message),true);}},
   async unskipdraft(t){const ta=document.querySelector('[data-skb="'+t.dataset.id+'"]');const u={status:'pending'};if(ta)u.body=ta.value;await col('agent_drafts').doc(t.dataset.id).update(u);toast('Back in Leads/Cold Emails.');},
   async skcopy(t){const ta=document.querySelector('[data-skb="'+t.dataset.id+'"]');toast(await copy(ta?ta.value:'')?'Copied.':'Copy failed.',false);},
   async copydraft2(t){const ta=document.querySelector('[data-ckb="'+t.dataset.id+'"]'),dr=S.drafts.find(x=>x.id===t.dataset.id);toast(await copy(ta?ta.value:(dr&&dr.body)||'')?'Copied.':'Copy failed.',false);},
