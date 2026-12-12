@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Host Bible — Belladonna Entertainment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0a0a0a; --surface:#131313; --surface2:#1c1c1c;
+      --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.13);
+      --text:#f0ede8; --text2:#b0a898; --text3:#7a7266;
+      --gold:#c9a84c; --gold2:#e8c96a; --gold3:#f5df90;
+      --gold-shine:linear-gradient(135deg,#c9a84c 0%,#f5df90 45%,#c9a84c 70%,#e2b84a 100%);
+      --gold-dim:rgba(201,168,76,.10); --gold-border:rgba(201,168,76,.28); --gold-border2:rgba(201,168,76,.5);
+      --success:#4a9e72; --success-bg:rgba(74,158,114,.15); --success-border:rgba(74,158,114,.3);
+      --danger:#c05050; --danger-bg:rgba(192,80,80,.15); --danger-border:rgba(192,80,80,.3);
+      --radius:10px; --radius-lg:18px;
+      --font:'DM Sans',sans-serif; --display:'Bebas Neue',sans-serif; --serif:'EB Garamond',serif; --cinzel:'Cinzel',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{font-size:16px;-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:64px;}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.65;min-height:100vh;
+      background-image:radial-gradient(ellipse 70% 38% at 50% 0%,rgba(201,168,76,.10),transparent 70%);background-repeat:no-repeat;}
+    a{color:var(--gold);text-decoration:none;}
+
+    .wrap{max-width:780px;margin:0 auto;padding:2.5rem 1rem 5rem;}
+
+    /* Header */
+    .brand-line{text-align:center;font-family:var(--cinzel);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+    .title{font-family:var(--display);font-size:clamp(3.4rem,13vw,6.4rem);line-height:.95;letter-spacing:.05em;text-align:center;
+      background:var(--gold-shine);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      filter:drop-shadow(0 0 22px rgba(201,168,76,.32));}
+    .tagline{text-align:center;font-family:var(--serif);font-style:italic;font-size:19px;color:var(--text2);margin-top:12px;}
+    .readtime{text-align:center;font-family:var(--cinzel);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);margin-top:10px;}
+
+    .ornament{display:flex;align-items:center;gap:10px;margin:1.75rem 0;}
+    .ornament-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.4),transparent);}
+    .ornament-diamond{width:6px;height:6px;background:var(--gold);transform:rotate(45deg);flex-shrink:0;box-shadow:0 0 6px rgba(201,168,76,.5);}
+
+    /* Jump bar */
+    .jump{position:sticky;top:0;z-index:50;margin:0 -1rem 1.5rem;padding:10px 1rem;background:rgba(10,10,10,.92);backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;justify-content:center;}
+    .jump::-webkit-scrollbar{display:none;}
+    .jump a{flex-shrink:0;font-family:var(--cinzel);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);
+      border:1px solid var(--border2);border-radius:999px;padding:7px 14px;transition:all .15s;}
+    .jump a:hover{color:var(--gold2);border-color:var(--gold-border2);background:var(--gold-dim);}
+    @media(max-width:640px){.jump{justify-content:flex-start;}}
+
+    /* Section cards */
+    .sec{background:var(--surface);border:1px solid var(--gold-border);border-radius:var(--radius-lg);padding:1.75rem 1.5rem;margin-bottom:1.5rem;
+      box-shadow:0 0 34px rgba(201,168,76,.06), inset 0 0 0 1px rgba(255,255,255,.015);}
+    .sec-num{font-family:var(--cinzel);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:4px;}
+    .sec h2{font-family:var(--display);font-size:clamp(2rem,6vw,2.7rem);letter-spacing:.06em;font-weight:400;text-align:center;
+      background:var(--gold-shine);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;margin-bottom:1.25rem;}
+    .sec h3{font-family:var(--cinzel);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);margin:1.6rem 0 .7rem;padding-bottom:6px;border-bottom:1px solid var(--gold-border);}
+    .sec h3:first-of-type{margin-top:.4rem;}
+    .sec p{font-family:var(--font);font-style:normal;font-size:16px;color:var(--text2);margin-bottom:.85rem;}
+    .sec p.creed{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.75;text-align:center;color:var(--text);}
+    .sec p.lead{color:var(--text);font-size:17px;}
+    .sec p.rule{border:1px solid var(--gold-border);background:var(--gold-dim);border-radius:var(--radius);padding:12px 16px;color:var(--gold3);margin-top:1.2rem;margin-bottom:0;}
+    .sec p.quote{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--gold2);margin:.2rem 0;text-align:center;}
+    .sec strong{color:var(--text);font-weight:600;}
+
+    ul.bul,ol.num{list-style:none;margin:0 0 .9rem;}
+    ul.bul li,ol.num li{position:relative;padding:5px 0 5px 24px;color:var(--text2);font-size:16px;}
+    ul.bul li::before{content:"";position:absolute;left:5px;top:15px;width:6px;height:6px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 5px rgba(201,168,76,.5);}
+    ol.num{counter-reset:n;}
+    ol.num li{counter-increment:n;padding-left:34px;}
+    ol.num li::before{content:counter(n);position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--gold-border2);
+      background:var(--gold-dim);color:var(--gold2);font-family:var(--cinzel);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;}
+
+    /* Tick-able checklists */
+    ul.chk{list-style:none;margin:0 0 .9rem;}
+    ul.chk li{padding:0;}
+    ul.chk label{display:flex;gap:12px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:16px;transition:background .15s;}
+    ul.chk label:hover{background:rgba(201,168,76,.05);}
+    ul.chk input{position:absolute;opacity:0;pointer-events:none;}
+    ul.chk .box{flex-shrink:0;width:20px;height:20px;margin-top:2px;border-radius:6px;border:1px solid var(--gold-border2);background:var(--bg);display:flex;align-items:center;justify-content:center;transition:all .15s;}
+    ul.chk .box::after{content:"";width:9px;height:5px;border-left:2px solid #0a0a0a;border-bottom:2px solid #0a0a0a;transform:rotate(-45deg) translate(1px,-1px);opacity:0;}
+    ul.chk input:checked + .box{background:var(--gold);box-shadow:0 0 10px rgba(201,168,76,.45);}
+    ul.chk input:checked + .box::after{opacity:1;}
+    ul.chk input:checked ~ .txt{color:var(--text3);text-decoration:line-through;text-decoration-color:rgba(201,168,76,.4);}
+    ul.chk input:focus-visible + .box{outline:2px solid var(--gold2);outline-offset:2px;}
+    .chk-note{font-family:var(--cinzel);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);text-align:center;margin-bottom:.8rem;}
+
+    /* Sign */
+    .sign-text{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.7;color:var(--text);text-align:center;margin-bottom:1.4rem;}
+    .sign-grid{display:grid;grid-template-columns:1fr 200px;gap:14px;}
+    @media(max-width:560px){.sign-grid{grid-template-columns:1fr;}}
+    label.fl{display:block;font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+    .sec input[type=text],.sec input[type=date]{width:100%;font-family:var(--font);font-size:16px;padding:12px 16px;border:1px solid var(--gold-border);border-radius:var(--radius);
+      background:var(--bg);color:var(--text);transition:border-color .2s,box-shadow .2s;color-scheme:dark;}
+    .sec input.sigline{font-family:var(--serif);font-style:italic;font-size:22px;}
+    .sec input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.15);}
+    .btn{display:block;width:100%;margin-top:1.1rem;font-family:var(--cinzel);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+      padding:14px 28px;border-radius:999px;border:1px solid var(--gold-border2);background:var(--gold-dim);color:var(--gold2);cursor:pointer;transition:all .2s;
+      box-shadow:0 0 22px rgba(201,168,76,.10);}
+    .btn:hover{background:var(--gold);color:#000;box-shadow:0 0 28px rgba(201,168,76,.4);}
+    .btn:disabled{opacity:.45;cursor:not-allowed;}
+    .msg-err{display:none;margin-top:12px;font-size:14px;color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-border);padding:10px 14px;border-radius:var(--radius);}
+    .signed-box{display:none;text-align:center;padding:1.4rem 1rem;border:1px solid var(--success-border);background:var(--success-bg);border-radius:var(--radius-lg);}
+    .signed-box .big{font-family:var(--display);font-size:2rem;letter-spacing:.06em;color:var(--success);}
+    .signed-box .small{font-size:14px;color:var(--text2);margin-top:4px;}
+
+    footer{text-align:center;font-family:var(--cinzel);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-top:2rem;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <div class="brand-line">Belladonna Entertainment</div>
+      <h1 class="title">The Host Bible</h1>
+      <p class="tagline" style="font-family:var(--serif);font-style:italic;">You're the vibe.</p>
+      <div class="readtime">A quick read before training &middot; and a quick reference for every gig</div>
+    </header>
+
+    <div class="ornament"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>
+
+    <nav class="jump" aria-label="Sections">
+      <a href="#creed">Creed</a>
+      <a href="#role">Role</a>
+      <a href="#essentials">Essentials</a>
+      <a href="#night">Running the Night</a>
+      <a href="#sign">Sign</a>
+    </nav>
+
+    <!-- I. THE CREED -->
+    <section class="sec" id="creed">
+      <div class="sec-num">I</div>
+      <h2>The Creed</h2>
+      <p class="creed">You're not just working a gig. You're carrying the Belladonna Entertainment name &ndash; our standard of atmosphere, professionalism, and presence.</p>
+      <p class="creed">When you host under our banner, you set the tone the moment you walk in. The sound check, the first smile, the first track &ndash; those aren't small things. They're the opening scene of a night people will remember.</p>
+      <p class="creed">A Belladonna Entertainment Host doesn't just play music. They conduct an experience. You've been chosen for a reason: reliability, personality, adaptability, and the ability to read a crowd like a language. This isn't about perfection &ndash; it's about precision with personality. No one can replicate your personality &ndash; but they will judge our entire company by it.</p>
+    </section>
+
+    <!-- II. THE ROLE -->
+    <section class="sec" id="role">
+      <div class="sec-num">II</div>
+      <h2>The Role</h2>
+      <p class="lead">At its core, your job is simple:<br><strong>Make sure everyone &ndash; venue, crowd, and company &ndash; walks away glad you were there.</strong></p>
+      <ul class="bul">
+        <li>Look like you tried &ndash; no pajama energy.</li>
+        <li>One piece of Belladonna merch.</li>
+        <li>You represent the brand, not just yourself.</li>
+        <li>You are the liaison between the venue and our brand. You represent us to them.</li>
+      </ul>
+      <p>Belladonna Entertainment is built on autonomy and trust. We don't micromanage; we select people who don't need to be.</p>
+      <h3>Every host is expected to</h3>
+      <ul class="bul">
+        <li>Take initiative before waiting for instruction.</li>
+        <li>Communicate clearly and consistently.</li>
+        <li>Protect the brand's integrity &ndash; no drama, no ego, no shortcuts.</li>
+      </ul>
+      <p>There's a difference between &ldquo;fun chaos&rdquo; and &ldquo;unprofessional mess.&rdquo; Belladonna Entertainment earned its reputation one night at a time &ndash; don't undo that in one careless moment.</p>
+      <p>We believe in calm command &ndash; hosts who can laugh through a glitch, solve a problem quietly, and make the night seem effortless.</p>
+    </section>
+
+    <!-- III. THE ESSENTIALS -->
+    <section class="sec" id="essentials">
+      <div class="sec-num">III</div>
+      <h2>The Essentials</h2>
+      <p class="lead" style="text-align:center;margin-bottom:.3rem;"><strong>Before the Show</strong></p>
+      <p style="text-align:center;">Your setup is your stage. It should look intentional, branded, and ready before your scheduled start time.</p>
+      <div class="chk-note">Tap to tick items off as you set up</div>
+
+      <h3>Equipment</h3>
+      <ul class="chk">
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">PA system powered on and tested</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">At least 2 microphones checked and working</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Screen or display active and showing the correct source</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Mixer levels set &ndash; no feedback, no clipping</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Lighting powered on and positioned</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Backup track loaded and ready to go</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">All cords wrapped clean and out of foot traffic</span></label></li>
+      </ul>
+
+      <h3>Branding</h3>
+      <ul class="chk">
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Belladonna wallpaper displayed on your laptop/screen</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">QR code signs placed visibly &ndash; tips, Linktree, and any event-specific codes</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Branded coasters, stickers, or mousepad on or near the booth (whatever we've supplied for you)</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Belladonna Potion sign up if applicable</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">At least one Belladonna item on your person (once we've supplied one for you)</span></label></li>
+      </ul>
+
+      <h3>Software</h3>
+      <ul class="chk">
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">KaraFun / VirtualDJ / Bingo app open and loaded</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Running karaoke list accessible and signed into your Google account</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Event report form pulled up and ready for end of night</span></label></li>
+      </ul>
+
+      <h3>Venue Check-In</h3>
+      <ul class="chk">
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Introduce yourself to the bartender on shift &ndash; they are your ally</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Confirm start time and any venue-specific notes with staff</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Know where the breaker/power source is in case of emergency</span></label></li>
+        <li><label><input type="checkbox"><span class="box"></span><span class="txt">Confirm your setup is not blocking service flow or fire exits</span></label></li>
+      </ul>
+
+      <h3>Attendance</h3>
+      <ul class="bul">
+        <li>Arrive 15&ndash;20 minutes early.</li>
+        <li>In an emergency, call or text your Lead right away and tell the venue.</li>
+        <li>No-shows end in termination.</li>
+      </ul>
+
+      <h3>Gear</h3>
+      <ul class="bul">
+        <li>The gear is company property and must be returned when you leave.</li>
+      </ul>
+
+      <p class="rule"><strong style="color:var(--gold2);">The Rule:</strong> If you wouldn't want Ahnna or Eddy to walk in and see it &ndash; fix it before shift start time.</p>
+    </section>
+
+    <!-- IV. RUNNING THE NIGHT -->
+    <section class="sec" id="night">
+      <div class="sec-num">IV</div>
+      <h2>Running the Night</h2>
+
+      <h3>Before your shift</h3>
+      <ul class="bul">
+        <li>Make a post on social media making it known where you're gonna light it up tonight. Tag <strong>@BelladonnaEntertainment</strong> and use <strong>#BelladonnaNights</strong> and/or <strong>#BelladonnaEntertainment</strong> in your posts.</li>
+      </ul>
+
+      <h3>Start of night</h3>
+      <ul class="bul">
+        <li>Sign in using the Host Hub.</li>
+        <li>Be on time, which means early &ndash; arrive 15&ndash;20 minutes before showtime so setup is READY by start time.</li>
+        <li>Keep your area clean, cords tidy, and set up discreet.</li>
+        <li>Have your own intro variation that fits your style but still sounds Belladonna.</li>
+        <li>Mention Belladonna Entertainment in your opening speech and wherever you can. This is YOUR brand too now.</li>
+      </ul>
+      <p class="quote">&ldquo;Let's make bad decisions sound good.&rdquo;</p>
+      <p class="quote">&ldquo;It's your funeral &ndash; pick a song.&rdquo;</p>
+
+      <h3>During the show &ndash; your vibe</h3>
+      <ol class="num">
+        <li>Use your provided running karaoke list. Must have Google account access. Included in training.</li>
+        <li>You're the one setting the tone. Keep it moving, keep it smooth.</li>
+        <li>Crowd Reset Ritual: If energy dips, guide them by playing one power track or hosting a mini-theme round, like 5-minute trivia.</li>
+        <li>Never drink near the mixer.</li>
+        <li>Use energy breaks between singers &ndash; short jokes, announcements, or quick songs.</li>
+        <li>Read the room &ndash; if energy dips, adjust with faster songs or light interaction.</li>
+        <li>Fair order rotation. Strive to be as fair as possible for your rotation order.</li>
+        <li>Dead air is a no-no. Keep the music flowing. Don't ever let silence last more than 30 seconds. Always have a backup track ready.</li>
+        <li>Don't scream into the mic. Don't let other people scream into the mics.</li>
+        <li>Don't get drunk. Three-drink maximum per night (unless otherwise stated for that venue).</li>
+        <li>Don't disappear for smoke breaks mid-rotation.</li>
+        <li>Don't bad-mouth other hosts or venues.</li>
+        <li>Don't make guests uncomfortable (this should be common sense).</li>
+        <li>If something breaks or disappears, let your Lead know.</li>
+        <li>If something fails mid-show, keep talking &ndash; don't let silence kill the vibe. (&ldquo;Looks like the mic's shy tonight &ndash; give us one sec.&rdquo;)</li>
+        <li>No explicit tracks unless the venue or your Lead okays it.</li>
+      </ol>
+
+      <h3>The people</h3>
+      <ul class="bul">
+        <li>People should not be grabbing your mics or tossing them around. Otherwise, they WILL lose mic privileges.</li>
+        <li>Don't roast people unless they're in on it. Sharp wit is good; sarcasm that alienates guests is not.</li>
+        <li>No discriminatory or offensive humor.</li>
+        <li>You're the cool older sibling of the night &ndash; teasing, supporting, vibing.</li>
+        <li>Always lead applause &ndash; if you don't, no one will.</li>
+        <li>Drunk idiot? Kill it with kindness or hand it to staff. Never argue with drunk guests &ndash; redirect or charm.</li>
+        <li>No arguing on the mic. Keep your mic off when frustrated.</li>
+        <li>No drama. Ever.</li>
+        <li>Protect your crowd &ndash; if someone's being creepy or aggressive, handle it fast and calm.</li>
+        <li>Be nice to bartenders &ndash; they're your best allies.</li>
+        <li>Keep people laughing.</li>
+        <li>If someone bombs, save them with humor and a quick redirect.</li>
+      </ul>
+
+      <h3>Brand presence</h3>
+      <p>You're representing the Belladonna Entertainment name every time you plug in. Visible at every gig:</p>
+      <ul class="bul">
+        <li>Belladonna wallpaper on computer</li>
+        <li>Light display if set up permits</li>
+        <li>Branded QR code signs for tips &amp; Belladonna Linktree</li>
+        <li>Branded coasters, mousepad, stickers, etc.</li>
+        <li>Sign for &ldquo;Belladonna Potion&rdquo;</li>
+        <li>Hosts should wear at least one Belladonna item &ndash; shirt, hoodie, lanyard, etc. If someone asks about it: &ldquo;It's Belladonna merch &ndash; there's a QR link on the table if you want to check it out.&rdquo; You don't have to sell merch &ndash; just wear it. (Once provided to you)</li>
+      </ul>
+
+      <h3>Closing the night</h3>
+      <ul class="bul">
+        <li>Close with a signature outro song in the last 15 minutes.</li>
+        <li>Wrap up the booth: clean up, wrap cords, and cover equipment.</li>
+        <li>Send your Event Report within 24 hours.</li>
+      </ul>
+    </section>
+
+    <!-- V. SIGN -->
+    <section class="sec" id="sign">
+      <div class="sec-num">V</div>
+      <h2>Acknowledgment &amp; Signature</h2>
+
+      <div id="sign-form">
+        <p class="sign-text">I acknowledge that I have read, understood, and agreed to adhere to the standards, policies, and operational expectations outlined in the Belladonna Entertainment Host Bible.</p>
+        <div class="sign-grid">
+          <div>
+            <label class="fl" for="sig-name">Type your full name to sign</label>
+            <input type="text" id="sig-name" class="sigline" autocomplete="name" maxlength="100"/>
+          </div>
+          <div>
+            <label class="fl" for="sig-date">Date</label>
+            <input type="date" id="sig-date"/>
+          </div>
+        </div>
+        <div class="msg-err" id="sig-err"></div>
+        <button class="btn" id="sig-btn" type="button">Sign the Host Bible</button>
+      </div>
+
+      <div class="signed-box" id="signed-box">
+        <div class="big">&#10022; Signed</div>
+        <div class="small" id="signed-line"></div>
+      </div>
+    </section>
+
+    <footer>Belladonna Entertainment</footer>
+  </div>
+
+  <!-- Works even if the database script is slow to load -->
+  <script>
+    (function(){
+      function pad(n){return String(n).padStart(2,"0");}
+      var d=new Date();
+      window.__today = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+      var di=document.getElementById("sig-date");
+      if(di) di.value = window.__today;
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",
+      authDomain: "belladonna-hq.firebaseapp.com",
+      projectId: "belladonna-hq",
+      storageBucket: "belladonna-hq.firebasestorage.app",
+      messagingSenderId: "1021873183587",
+      appId: "1:1021873183587:web:def283bb7b5ca48e4f9156"
+    });
+    const db = getFirestore(app);
+
+    const nameEl = document.getElementById("sig-name");
+    const dateEl = document.getElementById("sig-date");
+    const btn = document.getElementById("sig-btn");
+    const errEl = document.getElementById("sig-err");
+    const formEl = document.getElementById("sign-form");
+    const boxEl = document.getElementById("signed-box");
+    const lineEl = document.getElementById("signed-line");
+
+    function prettyDate(iso) {
+      const p = String(iso).split("-");
+      if (p.length !== 3) return iso;
+      return new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString("en-US", {month:"long", day:"numeric", year:"numeric"});
+    }
+    function showSigned(name, iso) {
+      formEl.style.display = "none";
+      boxEl.style.display = "block";
+      lineEl.textContent = name + " · " + prettyDate(iso);
+    }
+    function showErr(msg) { errEl.textContent = msg; errEl.style.display = "block"; }
+
+    // Remember on this device that it was signed (the signature itself is saved in the database)
+    try {
+      const saved = JSON.parse(localStorage.getItem("hostBibleSigned") || "null");
+      if (saved && saved.name && saved.date) showSigned(saved.name, saved.date);
+    } catch (e) {}
+
+    btn.addEventListener("click", async () => {
+      errEl.style.display = "none";
+      const name = nameEl.value.trim().replace(/\s+/g, " ");
+      const date = dateEl.value;
+      if (name.length < 2) { showErr("Please type your full name to sign."); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showErr("Please choose the date."); return; }
+
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        await addDoc(collection(db, "hostBibleSignatures"), {
+          name: name,
+          signedDate: date,
+          signedAt: serverTimestamp()
+        });
+        try { localStorage.setItem("hostBibleSigned", JSON.stringify({name, date})); } catch (e) {}
+        showSigned(name, date);
+      } catch (e) {
+        console.error(e);
+        showErr("Your signature could not be saved. Please try again in a moment.");
+        btn.disabled = false;
+        btn.textContent = "Sign the Host Bible";
+      }
+    });
+  </script>
+</body>
+</html>
