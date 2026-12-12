@@ -1109,6 +1109,11 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     </div>
 
     <div class="section-header">
+      <div class="section-title">Host Bible Signatures</div>
+    </div>
+    <div id="hbSigList" style="margin-bottom:1.6rem;"></div>
+
+    <div class="section-header">
       <div class="section-title">Additional Written Instructions</div>
     </div>
     <div class="rte-toolbar" id="rteToolbar-host" style="display:none;">
@@ -2002,6 +2007,12 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
         <span id="rmHostSetupStatus" style="font-size:0.78rem;color:var(--text2);"></span>
         <button class="btn-sm" type="button" onclick="viewHostSetupForRoster()">View Answers</button>
         <button class="btn-sm" type="button" onclick="viewStarsForRoster()">View Stars</button>
+      </div>
+    </div>
+    <div class="form-group" id="rmBibleWrap">
+      <label class="form-label">Host Bible</label>
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+        <span id="rmBibleStatus" style="font-size:0.78rem;color:var(--text2);"></span>
       </div>
     </div>
     </div>
@@ -2987,6 +2998,7 @@ function showSub(tab,id,el){
   document.querySelectorAll(`#panel-${tab} .subtab`).forEach(t=>t.classList.remove('active'));
   document.getElementById(`sub-${tab}-${id}`).classList.add('active');el.classList.add('active');
   if(tab==='hosts'&&id==='history')refreshSigninLog();
+  if(tab==='hosts'&&id==='onboarding')hbStart();
   if(tab==='schedule'&&id==='cal')renderGigCalendar();
   if(tab==='schedule'&&id==='table')renderScheduleSpreadsheet();
 }
@@ -7290,6 +7302,7 @@ function openRosterModal(id=null){
   [['rmEmail','email'],['rmPhone','phone'],['rmDress','dress'],['rmInstagram','instagram'],['rmFacebook','facebook'],['rmTikTok','tiktok'],['rmNotes','notes']].forEach(([i,k])=>{const el=document.getElementById(i);if(el)el.value=host?host[k]||'':'';});
   {const nb=document.getElementById('rmHostIdNext');if(nb){nb.style.display=(host&&host.hostId)?'none':'';nb.textContent='Assign next';nb.disabled=false;}}
   renderRosterHostSetupStatus(host);
+  renderRosterBibleStatus(host);
   renderHostRegularGigs(host);
   const locSel=document.getElementById('rmLocation');
   locSel.innerHTML=locations.map(l=>`<option value="${l.code}">${l.label}</option>`).join('');
@@ -8475,10 +8488,74 @@ function clearBan(uid){
   });
 }
 
+// ── HOST BIBLE SIGNATURES — written by the public host-bible.html page (collection hostBibleSignatures).
+// A signature is matched to a roster host by the name typed on the page; anything that doesn't
+// match shows up in Host Onboarding with a picker so it can be attached to the right host by hand.
+let hbSigs=[],hbUnsub=null,hbErr='';
+function hbNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function hbMs(g){try{return g.signedAt&&g.signedAt.toMillis?g.signedAt.toMillis():0;}catch(e){return 0;}}
+function hbPretty(iso){const p=String(iso||'').split('-');if(p.length!==3)return iso||'';return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function hbHostFor(sig){
+  if(sig.hostRosterId){const h=roster.find(x=>x.id===sig.hostRosterId);if(h)return h;}
+  const n=hbNorm(sig.name);if(!n)return null;
+  const m=roster.filter(h=>hbNorm((h.name||'')+(h.lastName||''))===n);
+  return m.length===1?m[0]:null;
+}
+function hbStart(){
+  if(hbUnsub||typeof db==='undefined'||!db)return;
+  try{
+    hbUnsub=db.collection('hostBibleSignatures').onSnapshot(sn=>{
+      hbErr='';
+      hbSigs=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>hbMs(b)-hbMs(a));
+      renderHbList();
+      if(editRosterId){const h=roster.find(x=>x.id===editRosterId);if(h)renderRosterBibleStatus(h);}
+    },e=>{hbUnsub=null;hbErr=e&&e.message?e.message:'Could not load';renderHbList();});
+  }catch(e){hbUnsub=null;}
+}
+function renderRosterBibleStatus(host){
+  const wrap=document.getElementById('rmBibleWrap'),st=document.getElementById('rmBibleStatus');
+  if(!wrap||!st)return;
+  if(!host){wrap.style.display='none';return;}
+  wrap.style.display='';
+  hbStart();
+  if(hbErr){st.textContent='Could not load signatures ('+hbErr+')';return;}
+  const mine=hbSigs.filter(sg=>{const h=hbHostFor(sg);return h&&h.id===host.id;});
+  if(!mine.length){st.style.color='var(--text2)';st.textContent=hbUnsub?'Not signed yet':'Loading…';return;}
+  st.style.color='var(--success,#4a9e72)';
+  st.textContent='✓ Signed '+hbPretty(mine[0].signedDate)+(mine.length>1?' (latest of '+mine.length+')':'');
+}
+function renderHbList(){
+  const el=document.getElementById('hbSigList');if(!el)return;
+  if(hbErr){el.innerHTML='<div style="font-size:0.8rem;color:var(--text3);">Could not load signatures: '+esc(hbErr)+'</div>';return;}
+  if(!hbSigs.length){el.innerHTML='<div style="font-size:0.8rem;color:var(--text3);">No one has signed the Host Bible yet.</div>';return;}
+  const hosts=roster.filter(h=>!h.retired).slice().sort((a,b)=>((a.name||'')+(a.lastName||'')).localeCompare((b.name||'')+(b.lastName||'')));
+  const opts=hosts.map(h=>'<option value="'+esc(h.id)+'">'+esc((h.name||'')+(h.lastName?' '+h.lastName:''))+'</option>').join('');
+  el.innerHTML=hbSigs.map(sg=>{
+    const h=hbHostFor(sg);
+    const who=h
+      ?'<span style="color:var(--success,#4a9e72);font-size:0.75rem;">✓ '+esc((h.name||'')+(h.lastName?' '+h.lastName:''))+'</span>'
+      :'<select onchange="hbAttach(\''+esc(sg.id)+'\',this.value)" style="font-size:0.75rem;max-width:180px;"><option value="">Not matched — attach to host…</option>'+opts+'</select>';
+    return '<div style="display:flex;align-items:center;gap:0.8rem;flex-wrap:wrap;padding:0.55rem 0.2rem;border-bottom:1px solid var(--border2);">'
+      +'<div style="flex:1;min-width:140px;"><div style="font-size:0.88rem;color:var(--text);">'+esc(sg.name||'')+'</div>'
+      +'<div style="font-size:0.7rem;color:var(--text3);">Signed '+esc(hbPretty(sg.signedDate))+'</div></div>'
+      +who
+      +'<button class="btn-sm" type="button" title="Delete this signature" onclick="hbDelete(\''+esc(sg.id)+'\')">✕</button></div>';
+  }).join('');
+}
+function hbAttach(sigId,hostId){
+  if(!hostId)return;
+  db.collection('hostBibleSignatures').doc(sigId).update({hostRosterId:hostId}).then(()=>hqToast('Signature attached to host.')).catch(e=>hqToast('Not saved: '+e.message,true));
+}
+function hbDelete(sigId){
+  if(!confirm('Delete this signature?'))return;
+  db.collection('hostBibleSignatures').doc(sigId).delete().then(()=>hqToast('Signature deleted.')).catch(e=>hqToast('Not deleted: '+e.message,true));
+}
+
 // ── INIT ── renders immediately, Firebase syncs in background
 function init(){
   loadStorage();
   loadRoster();
+  hbStart();
   loadCalEvents();
   evListen();
   loadRanks();
