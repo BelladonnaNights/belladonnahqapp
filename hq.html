@@ -5404,10 +5404,11 @@ function saveGig(){
 function deleteExternalGig(it){
   if(!it||!it.kind||!it.venue||!it.dk)return;
   if(it.source==='Venue schedule'){
-    if(!confirm('Cancel '+it.kind+' at '+it.venue+' on '+it.dk+'?\n\nThis cancels this one night only. To stop the night for good, change or remove it in Edit Venue.'))return;
-    materializeSlotGig(it,{status:'cancelled'});
-    editingExternalGig=null;closeGigModal();document.getElementById('dashGigDetailModal').classList.remove('open');
-    setTimeout(()=>{try{renderScheduleAll();renderDashboardWeek();}catch(e){}},300);
+    // A regular night from Edit Venue: Delete removes it from the Schedule (this night, or this and all future nights).
+    // To keep it on the calendar as cancelled, use "Edit full gig…" and tick "Mark this gig as cancelled".
+    pendingGigScopeAction={type:'delete-slot',it};
+    closeGigModal();document.getElementById('dashGigDetailModal').classList.remove('open');
+    openGigScopeModal('Delete Regular Night');
     return;
   }
   const kind=plannerKindKey(it.kind);
@@ -5474,6 +5475,19 @@ function resolveGigScope(scope){
   const action=pendingGigScopeAction;
   if(!action){closeGigScopeModal();return;}
   if(action.type==='delete-ext'){resolveExternalDelete(scope,action);closeGigScopeModal();return;}
+  if(action.type==='delete-slot'){
+    const it=action.it,k=rnKey(it.venue,it.kind);
+    // any one-off HQ record for this night (e.g. one that was cancelled) goes too
+    const doomed=gigSchedule.filter(x=>rnKey(x.venue,x.kind)===k&&(scope==='one'?x.date===it.dk:x.date>=it.dk));
+    doomed.forEach(x=>persistGig(x,true));
+    gigSchedule=gigSchedule.filter(x=>!doomed.includes(x));
+    saveGigScheduleLocal();
+    rnMark({venue:it.venue,kind:it.kind,date:it.dk},scope!=='one');
+    editingExternalGig=null;
+    try{hqToast(scope==='one'?'Night deleted.':'This and all future nights deleted.');}catch(e){}
+    renderScheduleAll();try{renderDashboardWeek();}catch(e){}
+    closeGigScopeModal();return;
+  }
   const g=action.gig;
   if(action.type==='edit'){
     if(scope==='one'){
