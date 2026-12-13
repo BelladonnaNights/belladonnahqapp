@@ -290,6 +290,26 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 #gigChips .chip{border-radius:6px;padding:.5rem 1.1rem;border:1px solid rgba(201,169,110,.3);background:#0c0c0c;color:var(--text2);letter-spacing:.1em}
 #gigChips .chip.selected-skill{background:var(--gold);border-color:var(--gold2);color:#000;font-weight:600}
 .modal-bg.vmx .tip-pay-row.vm-slot{border-radius:6px;border-color:rgba(201,169,110,.3);background:rgba(255,255,255,.015)}
+.modal-bg.vmx .vm-toggle{cursor:pointer;user-select:none;}
+.modal-bg.vmx .vm-toggle::after{content:'▾';margin-left:auto;color:var(--gold);font-size:.9rem;letter-spacing:0;}
+.modal-bg.vmx .vm-sec.vm-collapsed>.vm-toggle::after{content:'▸';}
+.modal-bg.vmx .vm-sec.vm-collapsed>*:not(.vm-toggle){display:none!important;}
+.modal-bg.vmx .vm-sec.vm-collapsed>.vm-toggle{margin-bottom:0;}
+.vm-slot .vm-host-hist{grid-column:1/-1;border-top:1px dashed rgba(201,169,110,.25);padding-top:.5rem;}
+.vm-host-hist summary{cursor:pointer;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);padding:.2rem 0;}
+.vm-hist-h{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin:.55rem 0 .35rem;}
+.vm-hist-h span{text-transform:none;letter-spacing:0;color:var(--text4);}
+.vm-hist-row{display:flex;gap:.4rem;align-items:center;margin-bottom:.35rem;flex-wrap:wrap;}
+.vm-hist-row select{flex:1 1 150px;min-width:130px;}
+.vm-hist-row input[type=date]{flex:0 0 140px;}
+.vm-hist-row label{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);}
+.vm-hist-row .vm-slot-del{width:36px;height:2rem;}
+.vm-worked-row{display:flex;gap:.5rem;align-items:center;margin-bottom:.3rem;flex-wrap:wrap;}
+.vm-worked-d{min-width:110px;font-size:.78rem;color:var(--text2);}
+.vm-worked-row select{flex:0 1 200px;}
+.vm-worked-tag{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);border:1px solid var(--border);padding:.1rem .4rem;border-radius:3px;}
+.vm-worked-tag.fill{color:#c9a0dc;border-color:#c9a0dc;}
+.vm-worked-none{font-size:.74rem;color:var(--text3);}
 #vmOffers .offers-box{border:none!important;padding:0!important;margin:0!important}
 #vmOffers .offers-box>div:first-child{display:flex;align-items:center;gap:.9rem;font-size:.8rem!important;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);font-weight:600!important;margin-bottom:.8rem!important}
 #vmOffers .offers-box>div:first-child::before{content:'';width:24px;height:24px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9a96e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.500l9 5 9-5'/%3E%3C/svg%3E") no-repeat center/contain}
@@ -2017,7 +2037,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     </div>
     </div>
     <div class="form-group" id="rmRegularWrap" style="display:none;">
-      <label class="form-label">Regular Gigs <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(weekly nights this host permanently runs — saves immediately)</span></label>
+      <label class="form-label">Regular Gigs <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(weekly nights this host is assigned to — change these in Venues → Edit Venue)</span></label>
       <div id="rmRegularList"></div>
       <select class="form-input" id="rmRegularAdd" onchange="addRegularNightToHost(this)" style="margin-top:0.4rem;"></select>
     </div>
@@ -3644,7 +3664,7 @@ function fetchBingoGigsForDate(dk,dow){
     const venue=(bingoVenuesMap&&bingoVenuesMap[e.venueId])?bingoVenuesMap[e.venueId].name:'Unknown Venue';
     const roundNames=(e.rounds||e.categoryIds||[]).map(cid=>(bingoCategoriesMap&&bingoCategoriesMap[cid])?bingoCategoriesMap[cid].title:null).filter(Boolean);
     const bv=(bingoVenuesMap&&bingoVenuesMap[e.venueId])||{};
-    return {venue,host:e.host||bv.host||'Unassigned',regularHost:bv.host||'',time:e.time||vmxMasterTime('Bingo',venue,dow)||bv.time||'',dk,kindKey:'Bingo',pVenueId:e.venueId,pEntryId:e.id||null,kind:'Bingo',cancelled:false,source:'Bingo App',venueNote:e.venueNote||'',notes:(roundNames.length?'Rounds: '+roundNames.join(', '):'')+(e.notes?(roundNames.length?' — ':'')+e.notes:'')};
+    return {venue,hostExplicit:!!e.host,host:e.host||bv.host||'Unassigned',regularHost:bv.host||'',time:e.time||vmxMasterTime('Bingo',venue,dow)||bv.time||'',dk,kindKey:'Bingo',pVenueId:e.venueId,pEntryId:e.id||null,kind:'Bingo',cancelled:false,source:'Bingo App',venueNote:e.venueNote||'',notes:(roundNames.length?'Rounds: '+roundNames.join(', '):'')+(e.notes?(roundNames.length?' — ':'')+e.notes:'')};
   });
 }
 function startOfWeekMonday(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -3682,7 +3702,7 @@ function vmTrialToggle(){const w=document.getElementById('vmEndDateWrap'),s=docu
 // nothing shows on the schedule before a venue's start date, or after a trial's end date
 function hqVenueOffSchedule(name,dk){const k=normVenueName(name);const v=(venues||[]).find(x=>x&&normVenueName(x.name)===k);if(!v)return false;if(v.startDate&&dk<v.startDate)return true;if(v.trial&&v.trialEnd&&dk>v.trialEnd)return true;return false;}
 function getExternalGigsForDate(dk,dow){
-  return getExternalGigsForDate0(dk,dow).filter(it=>!hqVenueOffSchedule(it.venue,dk)&&!rnIsRemoved(it));
+  return getExternalGigsForDate0(dk,dow).filter(it=>!hqVenueOffSchedule(it.venue,dk)&&!rnIsRemoved(it)).map(haFix);
 }
 function getExternalGigsForDate0(dk,dow){
   const out=[];
@@ -3705,7 +3725,7 @@ function getExternalGigsForDate0(dk,dow){
       if(!hasExplicitRecord&&!recurs)return;
       const cancelled=!!(override&&override.status==='cancelled');
       const kind=kindKey==='Events'?((override&&override.eventKind)||v.eventKind||'Events'):kindKey;
-      out.push({venue:v.name,host:(override&&override.host)||v.host||'Unassigned',regularHost:v.host||'',time:(override&&override.time)||vmxMasterTime(kindKey,v.name,dow)||v.time||'',dk,kindKey,pVenueId:id,kind,cancelled,source:src,venueNote:(override&&override.venueNote)||'',notes:override&&override.themeName?override.themeName:(override&&override.note?override.note:'')});
+      out.push({venue:v.name,hostExplicit:!!(override&&override.host),host:(override&&override.host)||v.host||'Unassigned',regularHost:v.host||'',time:(override&&override.time)||vmxMasterTime(kindKey,v.name,dow)||v.time||'',dk,kindKey,pVenueId:id,kind,cancelled,source:src,venueNote:(override&&override.venueNote)||'',notes:override&&override.themeName?override.themeName:(override&&override.note?override.note:'')});
     });
   });
   out.push(...fetchBingoGigsForDate(dk,dow).filter(it=>!hqVenuesForDate.has(normVenueName(it.venue)+'|Bingo')));
@@ -3721,7 +3741,7 @@ function getExternalGigsForDate0(dk,dow){
         if(seen.has(key)||hqVenuesForDate.has(key))return;
         if(!plannerVenueRunsOn({day:vmxAbbr(sl.day),cadence:sl.cadence||'weekly',cadenceAnchor:sl.anchor||'',status:sl.status||'active'},dk))return;
         seen.add(key);
-        out.push({venue:hv.name,host:hv.host||'Unassigned',regularHost:hv.host||'',time:sl.time||'',dk,kindKey:kk,kind:sl.kind,cancelled:false,source:'Venue schedule',venueNote:'',notes:''});
+        out.push({venue:hv.name,hostExplicit:false,host:sl.host||hv.host||'Unassigned',regularHost:sl.host||hv.host||'',time:sl.time||'',dk,kindKey:kk,kind:sl.kind,cancelled:false,source:'Venue schedule',venueNote:'',notes:''});
       });
     });
   }catch(e){}
@@ -3742,6 +3762,7 @@ function getDashboardGigsForDate(dk,dow){
     out.push({venue:g.venue,host:(rec&&rec.host)||g.host||'Unassigned',regularHost:regularHostForGig(g),time:gigTimeFor(g),dk,hqGigId:g.id,kind:g.kind||'Gig',cancelled:g.status==='cancelled'||(rec&&rec.status==='cancelled')||gigCheckoutCancelled(g),source:'HQ Schedule',venueNote:(rec&&rec.venueNote)||'',notes:(rec&&rec.themeName)||g.notes||''});
   });
   out.push(...getExternalGigsForDate(dk,dow));
+  out.forEach(haFix);
   // the same venue + kind listed twice on one date (duplicate venue records) shows once
   {const best={};out.forEach(it=>{const k=normVenueName(it.venue)+'|'+(plannerKindKey(it.kind)||it.kind);const sc=(it.hqGigId?4:0)+(it.notes?2:0)+((it.host&&it.host!=='Unassigned')?1:0);if(!best[k]||sc>best[k].sc)best[k]={it,sc};});
    const keep=new Set(Object.values(best).map(x=>x.it));for(let i=out.length-1;i>=0;i--)if(!keep.has(out[i]))out.splice(i,1);}
@@ -3839,7 +3860,7 @@ function showDashGigDetail(idx,fromSchedule){
       ${it.dk?`<div><b style="color:var(--text3)">Date:</b> ${esc(it.dk)}${it.time?' · '+esc(fmtGigTime(it.time)):''}</div>`:''}
       ${dashNote(it)?`<div><b style="color:var(--text3)">Theme:</b> ${esc(dashNote(it))}</div>`:''}
       ${it.venueNote?`<div style="color:var(--gold)"><b>★ Note from the venue:</b> ${esc(it.venueNote)}</div>`:''}
-      <div><b style="color:var(--text3)">Host:</b>
+      <div><b style="color:var(--text3)">Host for this night only:</b>
         <select class="dash-host-sel${fill?' fill':''}" style="width:auto;min-width:160px;margin-top:0;" onchange="onDashHostChange(${idx},this,${fromSchedule?'true':'false'})">${hostOptionsHtml(it.host)}</select>
       </div>
       ${fill?`<div style="color:#c9a0dc;font-size:0.72rem;">Fill-in for regular host ${esc(it.regularHost)}</div>`:(it.regularHost?`<div style="font-size:0.72rem;color:var(--text3)">Regular host: ${esc(it.regularHost)}</div>`:'')}
@@ -3959,6 +3980,7 @@ function gigTimeFor(g){
   return slot?slot.time:'';
 }
 function regularHostForGig(g){
+  {const h=haHostOn(g.venue,g.kind,g.date);if(h!==undefined)return h;}
   const dow=new Date(g.date+'T12:00:00').getDay();
   const pv=findPlannerVenue(g.kind,g.venue,dow);
   if(pv&&pv.v.host)return pv.v.host;
@@ -4024,15 +4046,15 @@ function onDashHostChange(idx,sel,fromSchedule){
   if(!it)return;
   const newHost=sel.value;
   if(newHost===(it.host||'Unassigned'))return;
-  pendingHostChange={it,newHost};
   document.getElementById('dashGigDetailModal').classList.remove('open');
-  // Putting the regular host back = simply clearing the fill-in, no question needed.
-  if(it.regularHost&&newHost===it.regularHost){confirmHostChange('once');return;}
-  const perm=canMakePermanent(it);
-  document.getElementById('hostScopeTitle').textContent='Change host — '+it.venue;
-  document.getElementById('hostScopeBody').innerHTML=`${esc(it.kind)} on <b>${esc(it.dk||'')}</b>: <b>${esc(it.host||'Unassigned')}</b> → <b>${esc(newHost)}</b>.<br>Is this a one-time swap (someone called out) or the new regular host for this night?`;
-  document.getElementById('hostScopeAlwaysBtn').style.display=perm?'':'none';
-  document.getElementById('hostScopeModal').classList.add('open');
+  // Here a host change is always a one-night fill-in. The regular (assigned) host is set only in Venues → Edit Venue.
+  (async()=>{
+    try{
+      await applyHostChange(it,newHost,'once');
+      hqToast(it.regularHost&&newHost===it.regularHost?'Back to the regular host for '+(it.dk||'that night')+'.':'Fill-in saved for '+(it.dk||'that night')+' only.');
+    }catch(e){alert('Could not change the host: '+(e&&e.message||e));}
+    renderDashboardWeek();renderGigCalendar();
+  })();
 }
 function cancelHostChange(){pendingHostChange=null;document.getElementById('hostScopeModal').classList.remove('open');renderDashboardWeek();renderGigCalendar();}
 async function confirmHostChange(scope){
@@ -4143,11 +4165,11 @@ function renderHostRegularGigs(host){
   const wrap=document.getElementById('rmRegularWrap');if(!wrap)return;
   if(!host){wrap.style.display='none';return;}
   wrap.style.display='';
-  const nights=allPlannerNights();
-  const mine=nights.filter(n=>normVenueName(n.host)===normVenueName(host.name));
-  document.getElementById('rmRegularList').innerHTML=mine.length?mine.map(n=>`<div class="night-host-row"><span style="flex:1">${esc(nightLabel(n))}</span><button class="btn-sm" onclick="removeRegularNight('${n.kind}','${n.id}')">Remove</button></div>`).join(''):'<div style="font-size:0.7rem;color:var(--text3)">No regular nights assigned yet.</div>';
-  const others=nights.filter(n=>normVenueName(n.host)!==normVenueName(host.name));
-  document.getElementById('rmRegularAdd').innerHTML='<option value="">+ Make regular host of a night…</option>'+others.map(n=>`<option value="${n.kind}|${n.id}">${esc(nightLabel(n))}${n.host?' (now: '+esc(n.host)+')':''}</option>`).join('');
+  const today=haToday(),nm=normVenueName(host.name),DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const mine=Object.values(hostAssign||{}).filter(a=>{if(!a||!a.list)return false;const e=haPick(a.list,today);return e&&normVenueName(e.host)===nm;})
+    .sort((a,b)=>(a.venue||'').localeCompare(b.venue||'')||a.dow-b.dow);
+  document.getElementById('rmRegularList').innerHTML=mine.length?mine.map(a=>`<div class="night-host-row"><span style="flex:1">${esc(a.venue)} — ${esc(a.kind==='Events'?'Venue Event':a.kind)} · ${DN[a.dow]}</span></div>`).join(''):'<div style="font-size:0.7rem;color:var(--text3)">No regular nights assigned.</div>';
+  const add=document.getElementById('rmRegularAdd');if(add)add.style.display='none';
 }
 async function addRegularNightToHost(sel){
   const host=roster.find(h=>h.id===editRosterId);if(!host||!sel.value)return;
@@ -4190,9 +4212,229 @@ function rnClear(g){
   if(removedNights.from[k]&&g.date>=removedNights.from[k]){delete removedNights.from[k];ch=true;}
   if(ch)rnSave();
 }
+
+// ── HOST ASSIGNMENTS: one history per venue night ──────────────────────────────────────────────
+// A "night" = venue + kind + weekday. Each night keeps a list of who the REGULAR (assigned) host was and
+// from/to what date, so changing the host later never rewrites who hosted before. It is set ONLY in
+// Edit Venue (Nights & Hosts). A one-night swap (fill-in) is made from the dashboard and never touches it.
+// Saved in Firestore: hq_data/host-assignments.  Shape: {key:{venue,kind,dow,list:[{id,host,from,to}]}}
+let hostAssign={},hostAssignLoaded=false,_haSeeded=false;
+function haVenueKey(name){
+  const k=normVenueName(name);
+  const v=(venues||[]).find(x=>x&&normVenueName(x.name)===k);
+  return v?(v.venueId||('hq:'+v.id)):'n:'+k;
+}
+function haKind(kind){return plannerKindKey(kind)||kind||'';}
+function haKey(name,kind,dow){return haVenueKey(name)+'|'+haKind(kind)+'|'+dow;}
+function haDow(day){return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].indexOf(VMX_DAY_FULL[vmxAbbr(day)]||day);}
+function haToday(){return dateToKey(new Date());}
+function haId(){return 'ha'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function haOk(kk){return kk==='Bingo'||kk==='Trivia'||kk==='Karaoke'||kk==='Events';}
+function haGet(name,kind,dow){const e=hostAssign[haKey(name,kind,dow)];return e&&e.list?e.list:null;}
+function haPick(list,dk){
+  return list.filter(e=>(!e.from||e.from<=dk)&&(!e.to||dk<=e.to)).sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]||null;
+}
+// the regular host on a date: a name, '' = nobody assigned that day, undefined = no history for this night yet
+function haHostOn(name,kind,dk){
+  if(!name||!dk)return undefined;
+  const kk=haKind(kind);if(!haOk(kk))return undefined;
+  const L=haGet(name,kk,new Date(dk+'T12:00:00').getDay());
+  if(!L||!L.length)return undefined;
+  const hit=haPick(L,dk);
+  return hit?(hit.host||''):'';
+}
+// dashboard / calendar items: put the regular host for that date on the item
+function haFix(it){
+  if(!it||!it.dk)return it;
+  const h=haHostOn(it.venue,it.kindKey||it.kind,it.dk);
+  if(h===undefined)return it;
+  it.regularHost=h;
+  if(!it.hqGigId&&!it.hostExplicit)it.host=h||'Unassigned';
+  return it;
+}
+function haLoad(){
+  try{const r=LS.get('host-assignments');if(r)hostAssign=JSON.parse(r)||{};}catch(e){}
+  if(!db){hostAssignLoaded=true;return;}
+  db.collection('hq_data').doc('host-assignments').get().then(snap=>{
+    if(snap.exists){try{hostAssign=JSON.parse(snap.data().value)||{};LS.set('host-assignments',JSON.stringify(hostAssign));}catch(e){}}
+    hostAssignLoaded=true;
+    try{renderScheduleAll();renderDashboardWeek();}catch(e){}
+    haSeedSoon();
+  }).catch(()=>{});
+}
+function haSave(){
+  LS.set('host-assignments',JSON.stringify(hostAssign));
+  if(db){try{db.collection('hq_data').doc('host-assignments').set({value:JSON.stringify(hostAssign)}).catch(cloudSaveFailed);}catch(e){cloudSaveFailed(e);}}
+}
+function haPrevDay(dk){const d=new Date(dk+'T12:00:00');d.setDate(d.getDate()-1);return dateToKey(d);}
+// start a new regular host on a date: whoever was running then ends the day before
+function haStart(list,host,since){
+  const prev=haPrevDay(since);
+  const out=[];
+  list.forEach(e=>{
+    e=Object.assign({},e);
+    if(e.from&&e.from>=since&&(!e.to||e.to>=since))return;      // superseded
+    if(!e.to||e.to>=since)e.to=prev;
+    out.push(e);
+  });
+  out.push({id:haId(),host:host||'',from:since,to:''});
+  return out;
+}
+function haSort(list){return list.sort((a,b)=>(a.from||'').localeCompare(b.from||''));}
+// Called when Edit Venue saves its nights: record history edits + any host change, and make the slot's host the current one.
+function haApplyRows(v,rows,oldSlots){
+  if(!hostAssignLoaded){hqToast('Host history is still loading — save the venue once more in a moment so the host change is recorded.',true);return;}
+  const today=haToday();let changed=false;
+  rows.forEach(r=>{
+    if(!r||!r.kind||!r.day)return;
+    const kk=haKind(r.kind);if(!haOk(kk))return;
+    const dow=haDow(r.day);if(dow<0)return;
+    const key=haKey(v.name,kk,dow);
+    // the night moved to another weekday or type: its history moves with it
+    const o=oldSlots&&oldSlots[r.id];
+    if(o&&o.kind&&o.day){
+      const od=haDow(o.day),ok=haKind(o.kind);
+      if(od>=0&&(od!==dow||ok!==kk)){
+        const k2=haKey(v.name,ok,od);
+        if(hostAssign[k2]&&!hostAssign[key]){hostAssign[key]=Object.assign({},hostAssign[k2],{kind:kk,dow});delete hostAssign[k2];changed=true;}
+      }
+    }
+    let list=Array.isArray(r.hist)?r.hist.map(e=>({id:e.id||haId(),host:e.host||'',from:e.from||'',to:e.to||''})).filter(e=>e.host||e.from||e.to)
+      :((hostAssign[key]&&hostAssign[key].list)||[]).map(e=>Object.assign({},e));
+    if((r.host||'')!==(r.hostOrig||'')){
+      list=haStart(list,r.host||'',r.since||today);
+    }else if(!list.length&&r.host){
+      list=[{id:haId(),host:r.host,from:'',to:''}];
+    }
+    haSort(list);
+    const before=JSON.stringify(hostAssign[key]&&hostAssign[key].list||[]);
+    if(JSON.stringify(list)!==before||!hostAssign[key]){hostAssign[key]={venue:v.name,kind:kk,dow,list};changed=true;}
+    else hostAssign[key].venue=v.name;
+    const cur=haPick(list,today);
+    if(list.length)r.host=cur?(cur.host||''):'';       // the slot's host = who is the regular host today
+  });
+  if(changed)haSave();
+}
+// Keep the Planner / Bingo venue records (and upcoming gigs still carrying the old host) in step with the current regular host.
+async function haSyncRecords(v){
+  if(!rtdb||!v||!v.name||!plannerReady())return 0;
+  const today=haToday(),upd={};let n=0;
+  const vn=normVenueName(v.name);
+  const sameVenue=r=>r&&((r.venueId&&v.venueId&&r.venueId===v.venueId)||normVenueName(r.name)===vn);
+  const maps={Trivia:plannerVenues,Karaoke:plannerKaraokeVenues,Events:plannerEventVenues};
+  const gmaps={Trivia:plannerGigs,Karaoke:plannerKaraokeGigs,Events:plannerEventGigs};
+  Object.values(hostAssign).forEach(a=>{
+    if(!a||!a.list||haVenueKey(a.venue)!==haVenueKey(v.name))return;
+    const kk=a.kind,dow=a.dow;
+    const cur=haHostOn(v.name,kk,today);if(cur===undefined)return;
+    const curV=cur||null;
+    const stale=h=>(h||'')!==(cur||'');
+    if(kk==='Bingo'){
+      Object.entries(bingoVenuesMap||{}).filter(([id,b])=>sameVenue(b)).forEach(([id,b])=>{
+        const oldH=b.host||'';
+        if(stale(oldH)){upd['bingo/landing/venues/'+id+'/host']=cur||'';n++;
+          (bingoScheduleList||[]).filter(e=>e&&e.id&&e.venueId===id&&e.date>=today&&new Date(e.date+'T12:00:00').getDay()===dow&&(e.host||'')===oldH&&oldH)
+            .forEach(e=>{upd['bingo/landing/schedule/'+e.id+'/host']=curV;});
+          syncGigs(oldH);}
+      });
+    }else{
+      const vm=maps[kk]||{},gm=gmaps[kk]||{};
+      Object.entries(vm).filter(([id,pv])=>sameVenue(pv)&&PLANNER_DAY_MAP[pv.day]===dow).forEach(([id,pv])=>{
+        const oldH=pv.host||'';
+        if(stale(oldH)){upd[VMX_KIND_PATH[kk]+'/'+id+'/host']=cur||'';n++;
+          Object.entries(gm[id]||{}).forEach(([dk,rec])=>{if(dk>=today&&rec&&oldH&&rec.host===oldH)upd[PLANNER_KIND_PATHS[kk].g+'/'+id+'/'+dk+'/host']=curV;});
+          syncGigs(oldH);}
+      });
+    }
+    function syncGigs(oldH){
+      if(!oldH)return;
+      gigSchedule.filter(g=>g.date>=today&&haKind(g.kind)===kk&&normVenueName(g.venue)===vn&&new Date(g.date+'T12:00:00').getDay()===dow&&g.host===oldH)
+        .forEach(g=>{g.host=cur||'Unassigned';persistGig(g,false);});
+    }
+  });
+  if(n)await rtdb.ref().update(upd);
+  return n;
+}
+// First run: every night that already has an assigned host in Edit Venue becomes the first entry in its history.
+async function haSeed(){
+  let changed=false;
+  (venues||[]).forEach(v=>{
+    if(!v||!v.name)return;
+    venueEditorSlots(v).forEach(sl=>{
+      const kk=haKind(sl.kind);if(!haOk(kk)||!sl.host||!vmxLive(sl.status))return;
+      const dow=haDow(sl.day);if(dow<0)return;
+      const key=haKey(v.name,kk,dow);
+      if(hostAssign[key])return;
+      hostAssign[key]={venue:v.name,kind:kk,dow,list:[{id:haId(),host:sl.host,from:'',to:''}]};changed=true;
+    });
+  });
+  if(changed)haSave();
+  try{for(const v of (venues||[]))await haSyncRecords(v);}catch(e){console.warn('haSync',e);}
+  try{renderScheduleAll();renderDashboardWeek();}catch(e){}
+}
+function haSeedSoon(){
+  if(_haSeeded)return;let tries=0;
+  const t=setInterval(()=>{
+    if(++tries>60){clearInterval(t);return;}
+    if(!hostAssignLoaded||!(venues||[]).length||!window.__vmxMaster||!Object.keys(window.__vmxMaster).length||!plannerReady())return;
+    clearInterval(t);_haSeeded=true;haSeed();
+  },1500);
+}
+// "Who worked" for one night (last 8 weeks): the date's own host if there is one, else the regular host. Fixing a name saves right away.
+function haWorkedHtml(venueName,r){
+  const kk=haKind(r.kind),dow=haDow(r.day);
+  if(!venueName||dow<0||!haOk(kk))return '';
+  const vn=normVenueName(venueName),rows=[];
+  const runs=dk=>plannerVenueRunsOn({day:vmxAbbr(r.day),cadence:r.cadence||'weekly',cadenceAnchor:r.anchor||'',status:'active'},dk);
+  for(let i=0;i<56;i++){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);
+    if(d.getDay()!==dow)continue;
+    const dk=dateToKey(d);
+    const g=gigSchedule.find(x=>x.date===dk&&normVenueName(x.venue)===vn&&haKind(x.kind)===kk);
+    if(!g&&!runs(dk))continue;
+    if(rnIsRemoved({venue:venueName,kind:kk,dk}))continue;
+    const reg=haHostOn(venueName,kk,dk)||'';
+    let rec=null;try{rec=plannerRecordForGig({kind:kk,venue:venueName,date:dk});}catch(e){}
+    const gh=g&&g.host&&g.host!=='Unassigned'?g.host:'';
+    const host=(rec&&rec.host)||gh||reg;
+    const signed=[...new Set((shiftsData||[]).filter(s=>s.date===dk&&normVenueName(s.venue)===vn).map(s=>s.hostName).filter(Boolean))];
+    rows.push({dk,host,reg,signed,cancelled:!!(g&&g.status==='cancelled')||!!(rec&&rec.status==='cancelled')});
+  }
+  if(!rows.length)return '<div class="vm-worked-none">No nights in the last 8 weeks.</div>';
+  return rows.map(w=>`<div class="vm-worked-row"><span class="vm-worked-d">${esc(new Date(w.dk+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))}</span>
+    <select class="form-input vm-worked-sel" data-v="${escAttr(venueName)}" data-k="${kk}" data-d="${w.dk}" onchange="haSetWorked(this)">${hostOptionsHtml(w.host||'Unassigned')}</select>
+    ${w.cancelled?'<span class="vm-worked-tag">cancelled</span>':''}${w.host&&w.reg&&w.host!==w.reg?'<span class="vm-worked-tag fill">fill-in</span>':''}${w.signed.length&&!w.signed.includes(w.host)?`<span class="vm-worked-tag">signed in: ${esc(w.signed.join(', '))}</span>`:''}</div>`).join('');
+}
+function haSetWorked(sel){
+  const venue=sel.dataset.v,kk=sel.dataset.k,dk=sel.dataset.d,host=sel.value;
+  const vn=normVenueName(venue);
+  const g=gigSchedule.find(x=>x.date===dk&&normVenueName(x.venue)===vn&&haKind(x.kind)===kk);
+  if(g){g.host=host;persistGig(g,false);}
+  else{
+    const dow=new Date(dk+'T12:00:00').getDay();
+    materializeSlotGig({dk,kind:kk,venue,time:vmxMasterTime(kk,venue,dow)||'',host},{host});
+  }
+  hqToast('Saved: '+(host==='Unassigned'?'no host':host)+' on '+dk+'.');
+  try{renderScheduleAll();renderDashboardWeek();}catch(e){}
+}
+function haHistRowHtml(e){
+  return `<div class="vm-hist-row"><select class="form-input vm-hist-host" onchange="vmMarkDirty()">${hostOptionsHtml(e.host||'Unassigned')}</select>
+    <label>From</label><input type="date" class="form-input vm-hist-from" value="${escAttr(e.from||'')}" oninput="vmMarkDirty()">
+    <label>To</label><input type="date" class="form-input vm-hist-to" value="${escAttr(e.to||'')}" oninput="vmMarkDirty()">
+    <button type="button" class="vm-slot-del" title="Remove this entry" onclick="this.closest('.vm-hist-row').remove();vmMarkDirty()">✕</button></div>`;
+}
+function vmHistAdd(btn){
+  const list=btn.closest('.vm-host-hist').querySelector('.vm-hist-list');
+  list.insertAdjacentHTML('beforeend',haHistRowHtml({host:'',from:'',to:''}));vmMarkDirty();
+}
+function vmSlotHostChanged(sel){
+  const row=sel.closest('.tip-pay-row'),w=row.querySelector('.vm-since-wrap');
+  if(w)w.style.display=(sel.value!==(row.dataset.hostorig||''))?'':'none';
+  vmMarkDirty();
+}
 let gigSchedule=[],editingGigId=null,pendingGigDate=null,selectedGigVenue='',selectedGigHost='Unassigned',selectedGigKind='';
 function loadGigSchedule(){
-  rnLoad();
+  rnLoad();haLoad();
   try{const g=LS.get('gig-schedule');if(g){gigSchedule=JSON.parse(g);gigSchedule.forEach(noteGigLoc);}}catch(e){}
   if(db){db.collection('gig_schedule').get().then(snap=>{if(!snap.empty){gigSchedule=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>locationScopeMatches(g.locationId));gigSchedule.forEach(noteGigLoc);renderScheduleAll();renderDashboardWeek();scheduleTipScheduleSync();autoSyncMissingToPlanner();}}).catch(()=>{});}
 }
@@ -4395,6 +4637,7 @@ async function vmxSaveHQSlots(v,rows){
     if(!v.venueId){v.venueId=m.id;persist('venues-list',venues);}
     const old=m.rec.slots||{};const slots={};const seen=new Set();const upd={};
     const legacy=await vmxReadAll();
+    try{haApplyRows(v,rows,old);}catch(e){console.warn('haApplyRows',e);}
     for(const r of rows){
       if(!r.kind||!r.day)continue;
       let sid=r.id&&old[r.id]?r.id:('hq-'+(r.id||Date.now().toString(36)+Math.random().toString(36).slice(2,5)));
@@ -4437,6 +4680,7 @@ async function vmxSaveHQSlots(v,rows){
     upd['venues/'+m.id+'/noRecurring']=!!v.noRecurring;
     upd['venues/'+m.id+'/active']=!v.inactive;
     await rtdb.ref().update(upd);
+    try{await haSyncRecords(v);}catch(e){console.warn('haSyncRecords',e);}
     window.__vmxMaster=Object.assign({},window.__vmxMaster||{},{[m.id]:Object.assign({},m.rec,{slots})});
     let msg='';
     try{
@@ -5501,7 +5745,7 @@ function resolveGigScope(scope){
       persistGig(g,false);
       const mates=gigSchedule.filter(x=>x.seriesId===g.seriesId&&x.id!==g.id&&x.date>=action.origDate);
       mates.forEach(m=>{
-        m.time=action.changes.time;m.endTime=action.changes.endTime;m.kind=action.changes.kind;m.venue=action.changes.venue;m.host=action.changes.host;m.notes=action.changes.notes;m.status=action.changes.status;
+        m.time=action.changes.time;m.endTime=action.changes.endTime;m.kind=action.changes.kind;m.venue=action.changes.venue;m.notes=action.changes.notes;m.status=action.changes.status;
         persistGig(m,false);
       });
     }
@@ -7647,8 +7891,21 @@ function renderVenueGigSlotRows(slots){
   const el=document.getElementById('vmGigSlotRows');
   if(!el)return;
   const lab=t=>`<div class="vm-slot-lbl">${t}</div>`;
-  el.innerHTML=(slots||[]).map(s=>`
-    <div class="tip-pay-row vm-slot" data-slotid="${s.id}">
+  const _ev=editVenueId?(venues||[]).find(x=>x.id===editVenueId):null;
+  const vname=_ev?_ev.name:'';
+  const today=haToday();
+  el.innerHTML=(slots||[]).map(s=>{
+    const dowN=haDow(s.day);
+    const L=vname?haGet(vname,s.kind,dowN):null;
+    const hist=Array.isArray(s.hist)?s.hist:(L?L.map(e=>Object.assign({},e)):[]);
+    let cur=s.host||'';
+    if(s.hostOrig===undefined&&vname){const h=haHostOn(vname,s.kind,today);if(h!==undefined)cur=h;}
+    const hostOrig=s.hostOrig!==undefined?s.hostOrig:cur;
+    const hostNow=s.hostOrig!==undefined?(s.host||''):cur;
+    const hostList=['',...(roster||[]).map(h=>h.name)].concat(hostNow&&!(roster||[]).some(h=>h.name===hostNow)?[hostNow]:[]);
+    const worked=_ev?haWorkedHtml(vname,s):'';
+    return `
+    <div class="tip-pay-row vm-slot" data-slotid="${s.id}" data-hostorig="${escAttr(hostOrig)}">
       <div>${lab('Type')}<select class="form-input vm-slot-kind">${['Karaoke','Bingo','Trivia','Events','Private Events'].map(k=>`<option value="${k}"${s.kind===k?' selected':''}>${k==='Events'?'Venue Event':k}</option>`).join('')}</select></div>
       <div>${lab('Night')}<select class="form-input vm-slot-day">${VENUE_GIG_SLOT_DAYS.map(d=>`<option value="${d}"${s.day===d?' selected':''}>${d}</option>`).join('')}</select></div>
       <div>${lab('How often')}<select class="form-input vm-slot-cadence" onchange="this.closest('.tip-pay-row').querySelector('.vm-slot-anchor-wrap').style.display=this.value==='weekly'?'none':''">${[['weekly','Every week'],['biweekly','Every other week'],['monthly','Once a month'],['single','One time']].map(([k,l])=>`<option value="${k}"${(s.cadence||'weekly')===k?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -7656,10 +7913,18 @@ function renderVenueGigSlotRows(slots){
       <div class="vm-slot-anchor-wrap" style="${(s.cadence||'weekly')==='weekly'?'display:none':''}">${lab('Example date it runs')}<input type="date" class="form-input vm-slot-anchor" value="${s.anchor||''}"></div>
       <div>${lab('Start')}<input type="time" class="form-input vm-slot-time" value="${s.time||''}"></div>
       <div>${lab('End')}<input type="time" class="form-input vm-slot-endtime" value="${s.endTime||''}"></div>
-      <div>${lab('Assigned host')}<select class="form-input vm-slot-host">${['',...(roster||[]).map(h=>h.name)].concat(s.host&&!(roster||[]).some(h=>h.name===s.host)?[s.host]:[]).map(h=>`<option value="${String(h).replace(/"/g,'&quot;')}"${(s.host||'')===h?' selected':''}>${h||'Unassigned'}</option>`).join('')}</select></div>
-      <div>${lab('Pay')}<input type="text" class="form-input vm-slot-price" placeholder="e.g. $150" value="${(s.price||'').toString().replace(/"/g,'&quot;')}"></div>
+      <div>${lab('Assigned host')}<select class="form-input vm-slot-host" onchange="vmSlotHostChanged(this)">${hostList.map(h=>`<option value="${String(h).replace(/"/g,'&quot;')}"${hostNow===h?' selected':''}>${h||'Unassigned'}</option>`).join('')}</select>
+        <div class="vm-since-wrap" style="${hostNow!==hostOrig?'':'display:none;'}">${lab('Starts')}<input type="date" class="form-input vm-slot-since" value="${escAttr(s.since||today)}" oninput="vmMarkDirty()"></div></div>
+      <div>${lab('Pay')}<input type="text" class="form-input vm-slot-price" value="${(s.price||'').toString().replace(/"/g,'&quot;')}"></div>
       <button class="vm-slot-del" type="button" title="Remove this night" onclick="this.closest('.tip-pay-row').remove();vmMarkDirty()">✕</button>
-    </div>`).join('');
+      <details class="vm-host-hist">
+        <summary>Host history</summary>
+        <div class="vm-hist-h">Assigned hosts <span>— who the regular host was, and from when. Pick a different Assigned host above to start a new one; the old host keeps their dates.</span></div>
+        <div class="vm-hist-list">${hist.map(haHistRowHtml).join('')}</div>
+        <button type="button" class="btn-sm" onclick="vmHistAdd(this)">+ Add a host</button>
+        ${_ev?`<div class="vm-hist-h" style="margin-top:.8rem;">Who worked <span>— last 8 weeks. Change a name to correct it; this saves right away.</span></div><div class="vm-worked">${worked}</div>`:''}
+      </details>
+    </div>`;}).join('');
 }
 function addVenueGigSlotRow(){
   const rows=readVenueGigSlotRows();
@@ -7677,6 +7942,9 @@ function readVenueGigSlotRows(){
     endTime:row.querySelector('.vm-slot-endtime').value,
     price:row.querySelector('.vm-slot-price').value.trim(),
     host:row.querySelector('.vm-slot-host').value,
+    hostOrig:row.dataset.hostorig||'',
+    since:(row.querySelector('.vm-slot-since')||{}).value||'',
+    hist:[...row.querySelectorAll('.vm-hist-row')].map(h=>{const v=h.querySelector('.vm-hist-host').value;return {host:v==='Unassigned'?'':v,from:h.querySelector('.vm-hist-from').value,to:h.querySelector('.vm-hist-to').value};}),
     status:row.querySelector('.vm-slot-status').value
   }));
 }
@@ -7742,9 +8010,31 @@ function openVenueModal(id=null){
   try{const PI=(venue&&venue.prospectInfo)||{},LI=(venue&&venue.leadInfo)||{},LD=(venue&&leadForVenue(venue))||{};document.getElementById('vmXf').innerHTML=xfHtml('vmx',XF_VENUE);xfFill('vmx',XF_VENUE,[venue,PI,LI,LD]);pfFill(PF_V,[venue,PI,LI,LD],PF_V_NEW);}catch(e){}
   document.getElementById('venueModal').classList.add('open');
   try{ogRefresh();}catch(e){}
+  try{vmxCollapsible();}catch(e){console.warn('collapsible',e);}
   document.body.style.overflow='hidden';
   const _m=document.querySelector('#venueModal .modal');if(_m)_m.scrollTop=0;
   window._vmDirty=false;
+}
+// Every section of Edit Venue folds up by clicking its title. Sections with no title of their own get one.
+function vmxCollapsible(){
+  const modal=document.querySelector('#venueModal .modal');if(!modal)return;
+  if(!modal.dataset.vmcBound){
+    modal.dataset.vmcBound='1';
+    modal.addEventListener('click',e=>{
+      const h=e.target.closest('.vm-toggle');if(!h||!modal.contains(h))return;
+      const sec=h.closest('.vm-sec');if(sec)sec.classList.toggle('vm-collapsed');
+    });
+  }
+  const names={vmXf:'More Details',vmOffers:'What This Venue Offers',vmFeedback:'Feedback',vmLead:'Lead Info'};
+  [...modal.querySelectorAll(':scope > .vm-sec')].forEach((sec,i)=>{
+    if(sec.dataset.vmc)return;sec.dataset.vmc='1';
+    const own=[...sec.children].find(c=>c.classList&&c.classList.contains('vm-sec-h'));
+    if(own){own.classList.add('vm-toggle');return;}
+    const title=names[sec.id]||(sec.querySelector('.og-box')?'Online Listing':(i===0?'Venue Basics':'Details'));
+    const w=document.createElement('div');w.className='vm-sec';w.dataset.vmc='1';
+    const h=document.createElement('div');h.className='vm-sec-h vm-toggle';h.textContent=title;
+    sec.parentNode.insertBefore(w,sec);sec.classList.remove('vm-sec');w.appendChild(h);w.appendChild(sec);
+  });
 }
 function closeVenueModal(){document.getElementById('venueModal').classList.remove('open');document.body.style.overflow='';window._vmDirty=false;editVenueId=null;}
 // ── Edit Venue: collapsible Backend Admin, unsaved-change tracking, click outside to close ──
