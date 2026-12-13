@@ -4418,19 +4418,39 @@ function haSetWorked(sel){
   try{renderScheduleAll();renderDashboardWeek();}catch(e){}
 }
 function haHistRowHtml(e){
-  return `<div class="vm-hist-row"><select class="form-input vm-hist-host" onchange="vmMarkDirty()">${hostOptionsHtml(e.host||'Unassigned')}</select>
-    <label>From</label><input type="date" class="form-input vm-hist-from" value="${escAttr(e.from||'')}" oninput="vmMarkDirty()">
-    <label>To</label><input type="date" class="form-input vm-hist-to" value="${escAttr(e.to||'')}" oninput="vmMarkDirty()">
-    <button type="button" class="vm-slot-del" title="Remove this entry" onclick="this.closest('.vm-hist-row').remove();vmMarkDirty()">✕</button></div>`;
+  return `<div class="vm-hist-row"><select class="form-input vm-hist-host" onchange="vmMarkDirty();vmNightsAutoSave(150)">${hostOptionsHtml(e.host||'Unassigned')}</select>
+    <label>From</label><input type="date" class="form-input vm-hist-from" value="${escAttr(e.from||'')}" onchange="vmMarkDirty();vmNightsAutoSave(500)">
+    <label>To</label><input type="date" class="form-input vm-hist-to" value="${escAttr(e.to||'')}" onchange="vmMarkDirty();vmNightsAutoSave(500)">
+    <button type="button" class="vm-slot-del" title="Remove this entry" onclick="this.closest('.vm-hist-row').remove();vmMarkDirty();vmNightsAutoSave(150)">✕</button></div>`;
 }
 function vmHistAdd(btn){
   const list=btn.closest('.vm-host-hist').querySelector('.vm-hist-list');
   list.insertAdjacentHTML('beforeend',haHistRowHtml({host:'',from:'',to:''}));vmMarkDirty();
 }
-function vmSlotHostChanged(sel){
-  const row=sel.closest('.tip-pay-row'),w=row.querySelector('.vm-since-wrap');
-  if(w)w.style.display=(sel.value!==(row.dataset.hostorig||''))?'':'none';
-  vmMarkDirty();
+function vmSlotHostChanged(sel){vmMarkDirty();vmNightsAutoSave(150);}
+// Host changes and host-history edits in Edit Venue save the moment they are made (no Save Venue click needed).
+let _vmNSaving=false,_vmNPending=false,_vmNTimer=null;
+function vmNightsAutoSave(delay){
+  if(!editVenueId)return;                       // a brand-new venue saves with Save Venue
+  clearTimeout(_vmNTimer);
+  _vmNTimer=setTimeout(vmNightsRun,delay==null?500:delay);
+}
+async function vmNightsRun(){
+  if(_vmNSaving){_vmNPending=true;return;}
+  const v=(venues||[]).find(x=>x.id===editVenueId);if(!v)return;
+  _vmNSaving=true;
+  try{
+    const rows=readVenueGigSlotRows();
+    if(JSON.stringify(rows)!==window._vmSlotSnap){
+      const openIdx=[...document.querySelectorAll('#vmGigSlotRows .vm-host-hist')].map(d=>d.open);
+      await vmxSaveHQSlots(v,rows);
+      renderVenueGigSlotRows(fillSlotTimes(venueEditorSlots(v),v.name));
+      document.querySelectorAll('#vmGigSlotRows .vm-host-hist').forEach((d,i)=>{if(openIdx[i])d.open=true;});
+      window._vmSlotSnap=JSON.stringify(readVenueGigSlotRows());
+    }
+  }catch(e){console.warn('vmNightsRun',e);hqToast('Could not save the host change: '+((e&&e.message)||e),true);}
+  _vmNSaving=false;
+  if(_vmNPending){_vmNPending=false;vmNightsAutoSave(50);}
 }
 let gigSchedule=[],editingGigId=null,pendingGigDate=null,selectedGigVenue='',selectedGigHost='Unassigned',selectedGigKind='';
 function loadGigSchedule(){
@@ -7914,12 +7934,12 @@ function renderVenueGigSlotRows(slots){
       <div>${lab('Start')}<input type="time" class="form-input vm-slot-time" value="${s.time||''}"></div>
       <div>${lab('End')}<input type="time" class="form-input vm-slot-endtime" value="${s.endTime||''}"></div>
       <div>${lab('Assigned host')}<select class="form-input vm-slot-host" onchange="vmSlotHostChanged(this)">${hostList.map(h=>`<option value="${String(h).replace(/"/g,'&quot;')}"${hostNow===h?' selected':''}>${h||'Unassigned'}</option>`).join('')}</select>
-        <div class="vm-since-wrap" style="${hostNow!==hostOrig?'':'display:none;'}">${lab('Starts')}<input type="date" class="form-input vm-slot-since" value="${escAttr(s.since||today)}" oninput="vmMarkDirty()"></div></div>
+        <div class="vm-since-wrap" style="display:none;">${lab('Starts')}<input type="date" class="form-input vm-slot-since" value="${escAttr(s.since||today)}" oninput="vmMarkDirty()"></div></div>
       <div>${lab('Pay')}<input type="text" class="form-input vm-slot-price" value="${(s.price||'').toString().replace(/"/g,'&quot;')}"></div>
       <button class="vm-slot-del" type="button" title="Remove this night" onclick="this.closest('.tip-pay-row').remove();vmMarkDirty()">✕</button>
       <details class="vm-host-hist">
         <summary>Host history</summary>
-        <div class="vm-hist-h">Assigned hosts <span>— who the regular host was, and from when. Pick a different Assigned host above to start a new one; the old host keeps their dates.</span></div>
+        <div class="vm-hist-h">Assigned hosts <span>— who the regular host was, and from when. Pick a different Assigned host above and it starts today (the old host keeps their dates); fix any date here. Saves right away.</span></div>
         <div class="vm-hist-list">${hist.map(haHistRowHtml).join('')}</div>
         <button type="button" class="btn-sm" onclick="vmHistAdd(this)">+ Add a host</button>
         ${_ev?`<div class="vm-hist-h" style="margin-top:.8rem;">Who worked <span>— last 8 weeks. Change a name to correct it; this saves right away.</span></div><div class="vm-worked">${worked}</div>`:''}
