@@ -1062,7 +1062,6 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       <div class="stat-card"><div class="stat-label">On Shift Now</div><div class="stat-value" id="statOn">—</div><div class="stat-sub">active</div></div>
       <div class="stat-card"><div class="stat-label">Total Roster</div><div class="stat-value" id="statTotal">—</div><div class="stat-sub">hosts</div></div>
       <div class="stat-card"><div class="stat-label">Shifts Today</div><div class="stat-value" id="statToday">—</div><div class="stat-sub">completed</div></div>
-      <div class="stat-card"><div class="stat-label">Unpaid</div><div class="stat-value" id="statUnpaid">—</div><div class="stat-sub">pending</div></div>
     </div>
     <div class="section-header">
       <div class="section-title">Currently On Shift</div>
@@ -1101,7 +1100,6 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
         <option value="checkin">Check-Ins</option>
         <option value="checkout">Check-Outs</option>
         <option value="cancelled">Cancelled Gigs</option>
-        <option value="notpaid">Marked "No" on Paid</option>
         <option value="unreviewed">Unreviewed Only</option>
       </select>
       <select class="roster-filter-select" id="signinVenueFilter" onchange="renderSigninLog()"><option value="">All Venues</option></select>
@@ -1291,7 +1289,6 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     </div>
     <div style="display:flex;gap:0.6rem;">
       <div class="form-group" style="flex:1;"><label class="form-label">Venue Busy</label><input type="text" class="form-input" id="seVenueBusy"></div>
-      <div class="form-group" style="flex:1;"><label class="form-label">Got Paid</label><input type="text" class="form-input" id="seGotPaid"></div>
       <div class="form-group" style="flex:1;"><label class="form-label">Tip Scale</label><input type="text" class="form-input" id="seTips"></div>
     </div>
     <div class="form-group"><label class="form-label">Issues</label><textarea class="form-input" id="seIssues" rows="2"></textarea></div>
@@ -1363,7 +1360,6 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
         <option value="topnight">Sort: Best Single Night</option>
         <option value="crowd">Sort: Avg Crowd</option>
         <option value="energy">Sort: Energy</option>
-        <option value="paid">Sort: Pay Rate</option>
         <option value="az">Sort: A–Z</option>
       </select>
       <button class="btn-sm" id="perfClearBtn" onclick="document.getElementById('perfFrom').value='';document.getElementById('perfTo').value='';renderVenueStats();">Clear Dates</button>
@@ -3044,7 +3040,7 @@ async function fetchSheetData(){
     document.getElementById('homeError').style.display='none';
   }catch(e){
     const err=document.getElementById('homeError');err.style.display='block';err.textContent='Could not load shift data: '+e.message;
-    ['liveCount','statOn','statTotal','statToday','statUnpaid'].forEach(id=>document.getElementById(id).textContent='0');
+    ['liveCount','statOn','statTotal','statToday'].forEach(id=>document.getElementById(id).textContent='0');
     document.getElementById('hostList').innerHTML='<div class="empty-state">No data loaded.</div>';
   }
 }
@@ -3055,7 +3051,6 @@ function renderHosts(hosts){
   document.getElementById('statOn').textContent=on.length;
   document.getElementById('statTotal').textContent=hosts.length;
   document.getElementById('statToday').textContent=hosts.filter(h=>h.signIn&&h.signIn.startsWith(today)).length;
-  document.getElementById('statUnpaid').textContent=hosts.filter(h=>h.paid==='FALSE'&&h.status==='OFF').length;
   const list=document.getElementById('hostList');
   if(!on.length){list.innerHTML='<div class="empty-state">No hosts currently on shift.</div>';return;}
   list.innerHTML=on.map(h=>`<div class="host-row"><div class="host-info"><div class="host-avatar">${h.name.charAt(0).toUpperCase()}</div><div><div class="host-name-text">${h.name}</div><div class="host-time">${h.signIn?'Since '+h.signIn:'—'}</div></div></div><div style="display:flex;align-items:center;gap:0.6rem;"><div class="status-pill">On Shift</div><button class="btn-sm" onclick="manualSignOut('${h.id}')">Sign out</button></div></div>`).join('');
@@ -3135,7 +3130,6 @@ function getFilteredSigninGroups(){
     if(typeF==='cancelled'&&!g.cancelled)return false;
     if(typeF==='checkin'&&!g.hasCheckin)return false;
     if(typeF==='checkout'&&!g.hasCheckout)return false;
-    if(typeF==='notpaid'&&!g.notPaid)return false;
     if(typeF==='unreviewed'&&g.reviewed)return false;
     if(venueF&&g.venue!==venueF)return false;
     if(from&&g.date<from)return false;
@@ -3195,7 +3189,6 @@ function openSigninEditModal(id){
   document.getElementById('seSingers').value=s.singers||'';
   document.getElementById('seEnergy').value=s.energyLevel||'';
   document.getElementById('seVenueBusy').value=s.venueBusy||'';
-  document.getElementById('seGotPaid').value=s.gotPaid||'';
   document.getElementById('seTips').value=s.tipScale||'';
   document.getElementById('seIssues').value=s.issues||'';
   document.getElementById('seCheckinNotes').value=s.checkinNotes||'';
@@ -3217,7 +3210,6 @@ function saveSigninEdit(){
     singers:document.getElementById('seSingers').value.trim(),
     energyLevel:document.getElementById('seEnergy').value.trim(),
     venueBusy:document.getElementById('seVenueBusy').value.trim(),
-    gotPaid:document.getElementById('seGotPaid').value.trim(),
     tipScale:document.getElementById('seTips').value.trim(),
     issues:document.getElementById('seIssues').value.trim(),
     checkinNotes:document.getElementById('seCheckinNotes').value.trim(),
@@ -3245,11 +3237,11 @@ function renderSigninLog(){
     currentDay.items.push(g);
   });
   el.innerHTML=`<div class="sg-bar"><button class="sg-dbtn" onclick="sgAll(true)">Open all days</button><button class="sg-dbtn" onclick="sgAll(false)">Collapse all days</button></div>`+days.map(day=>{
-    const n=day.items.length,unpaid=day.items.filter(g=>g.notPaid&&!g.cancelled).length,noOut=day.items.filter(g=>!g.hasCheckout&&!g.cancelled).length,canc=day.items.filter(g=>g.cancelled).length;
+    const n=day.items.length,noOut=day.items.filter(g=>!g.hasCheckout&&!g.cancelled).length,canc=day.items.filter(g=>g.cancelled).length;
     return `<div class="sg-day">
       <div class="sg-dayhead"><span class="sg-date">${formatDateLong(day.date)}</span><span class="sg-count">${n} ${n===1?'shift':'shifts'}</span>
         <button class="sg-dbtn" onclick="sgDay(this,true)">Open all</button><button class="sg-dbtn" onclick="sgDay(this,false)">Collapse all</button>
-        ${noOut?`<span class="sg-tag warn">${noOut} no sign-out</span>`:''}${unpaid?`<span class="sg-tag warn">${unpaid} not paid</span>`:''}${canc?`<span class="sg-tag">${canc} cancelled</span>`:''}</div>
+        ${noOut?`<span class="sg-tag warn">${noOut} no sign-out</span>`:''}${canc?`<span class="sg-tag">${canc} cancelled</span>`:''}</div>
       <div class="sg-list">${day.items.map(renderSigninRow).join('')}</div>
     </div>`;}).join('');
 }
@@ -3261,7 +3253,6 @@ function renderSigninRow(g){
   const tags=[];
   if(!g.hasCheckout&&!g.cancelled)tags.push('<span class="sg-tag warn">No sign-out</span>');
   if(g.cancelled)tags.push('<span class="sg-tag warn">Cancelled</span>');
-  if(g.notPaid&&!g.cancelled)tags.push('<span class="sg-tag warn">Not paid</span>');
   if(g.issues&&!g.cancelled)tags.push('<span class="sg-tag warn">Issue</span>');
   if(g.photoUrl)tags.push('<span class="sg-tag gold">'+((g.photoUrls||[]).length>1?(g.photoUrls.length+' photos'):'Photo')+'</span>');
   if(g.reviewed)tags.push('<span class="sg-tag ok">Reviewed</span>');
@@ -3272,7 +3263,6 @@ function renderSigninRow(g){
       <div class="signin-detail-item"><span class="signin-detail-label">Singers</span><span class="signin-detail-value">${g.singers||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Energy</span><span class="signin-detail-value">${g.energyLevel||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Venue Busy</span><span class="signin-detail-value">${g.venueBusy||'—'}</span></div>
-      <div class="signin-detail-item"><span class="signin-detail-label">Paid</span><span class="signin-detail-value">${g.gotPaid||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Tips</span><span class="signin-detail-value">${g.tipScale||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Status</span><span class="signin-detail-value">${g.availability||'—'}</span></div>
     </div>`:'';
@@ -3309,7 +3299,7 @@ function renderSigninSpreadsheet(entries){
   const el=document.getElementById('signinSheetWrap');
   if(!el)return;
   if(!entries.length){el.innerHTML='<div class="empty-state">No sign-in records match these filters.</div>';return;}
-  const cols=['Date','Host','Venue','In','Out','Crowd','Energy','Paid','Tips','Cancelled','Reviewed',''];
+  const cols=['Date','Host','Venue','In','Out','Crowd','Energy','Tips','Cancelled','Reviewed',''];
   el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:0.72rem;">
     <thead><tr style="border-bottom:1px solid var(--border-gold);">
       ${cols.map(c=>`<th style="text-align:left;padding:0.55rem 0.7rem;color:var(--gold);white-space:nowrap;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;">${c}</th>`).join('')}
@@ -3323,7 +3313,6 @@ function renderSigninSpreadsheet(entries){
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.checkoutTime?formatTime12(g.checkoutTime):'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.crowdSize||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.energyLevel||'—'}</td>
-        <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.gotPaid||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.tipScale||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;${g.cancelled?'color:var(--rose);':''}">${g.cancelled?'Yes':'No'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;${g.reviewed?'color:var(--teal2);':'color:var(--text4);'}">${g.reviewed?'Yes':'No'}</td>
@@ -3345,9 +3334,8 @@ function renderSigninCard(g){
         <span class="signin-badge checkout"${g.hasCheckout?'':' style="opacity:0.4"'}>Out${g.checkoutTime?' · '+formatTime12(g.checkoutTime):''}${g.hasCheckout?'':' — none'}</span>
       </div>
     </div>
-    ${(g.cancelled||g.notPaid||g.photoUrl)?`<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+    ${(g.cancelled||g.photoUrl)?`<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.6rem;">
       ${g.cancelled?'<span class="signin-badge cancelled-badge">Cancelled</span>':''}
-      ${g.notPaid?'<span class="signin-badge cancelled-badge">Not Paid</span>':''}
       ${g.photoUrl?'<span class="signin-badge" style="background:var(--gold-dim);color:var(--gold);border-color:var(--border-gold);">Photo</span>':''}
     </div>`:''}
     ${g.hasCheckout&&!g.cancelled?`<div class="signin-detail-grid">
@@ -3355,7 +3343,6 @@ function renderSigninCard(g){
       <div class="signin-detail-item"><span class="signin-detail-label">Singers</span><span class="signin-detail-value">${g.singers||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Energy</span><span class="signin-detail-value">${g.energyLevel||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Venue Busy</span><span class="signin-detail-value">${g.venueBusy||'—'}</span></div>
-      <div class="signin-detail-item"><span class="signin-detail-label">Paid</span><span class="signin-detail-value">${g.gotPaid||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Tips</span><span class="signin-detail-value">${g.tipScale||'—'}</span></div>
       <div class="signin-detail-item"><span class="signin-detail-label">Status</span><span class="signin-detail-value">${g.availability||'—'}</span></div>
     </div>`:''}
@@ -3408,12 +3395,12 @@ function exportSigninCSV(){
   if(!from||!to){alert('Please set both a from and to date.');return;}
   const rows=shiftsData.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||(a.hostName||'').localeCompare(b.hostName||''));
   if(!rows.length){alert('No records in that date range.');return;}
-  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Got Paid','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed'];
+  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed'];
   const lines=[headers.join(',')];
   rows.forEach(s=>{
     lines.push([
       s.date,s.hostName||'',s.venue||'',s.checkinTime||'',s.checkoutTime||'',s.crowdSize||'',s.singers||'',s.energyLevel||'',
-      s.venueBusy||'',s.gotPaid||'',s.tipScale||'',s.checkoutAvailability||s.availability||'',s.cancelled?'Yes':'No',s.cancelReason||'',s.issues||'',
+      s.venueBusy||'',s.tipScale||'',s.checkoutAvailability||s.availability||'',s.cancelled?'Yes':'No',s.cancelReason||'',s.issues||'',
       s.checkinNotes||'',s.checkoutNotes||'',(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls.join(' '):(s.photoUrl||'')),s.reviewed?'Yes':'No'
     ].map(csvEscape).join(','));
   });
@@ -8326,7 +8313,6 @@ function renderVenueStats(){
         if(dollarVal>vm[v].bestTipVal){vm[v].bestTipVal=dollarVal;vm[v].bestTip=tip;}
       }
     }
-    if((r.gotPaid||'').toLowerCase()==='yes')vm[v].paid++;
   });
   let entries=Object.entries(vm).map(([name,d])=>{
     const avgCrowd=d.crowdCount?Math.round(d.crowdTotal/d.crowdCount):0;
@@ -8351,7 +8337,7 @@ function renderVenueStats(){
       <div class="venue-stat"><div class="venue-stat-val">${avgCrowd||'—'}</div><div class="venue-stat-label">Avg Crowd</div></div>
       <div class="venue-stat"><div class="venue-stat-val">${avgEnergy||'—'}${avgEnergy?'★':''}</div><div class="venue-stat-label">Energy</div></div>
       <div class="venue-stat"><div class="venue-stat-val">${avgTips!==null?'$'+avgTips:'—'}</div><div class="venue-stat-label">Avg Tips</div></div>
-      </div><div style="font-size:0.81rem;color:var(--text3);">Best night: <span style="color:var(--gold)">${d.bestTip||'—'}</span> &nbsp;·&nbsp; Paid: <span style="color:var(--teal2)">${d.paid}/${d.shifts} (${payRate}%)</span></div></div>`;
+      </div><div style="font-size:0.81rem;color:var(--text3);">Best night: <span style="color:var(--gold)">${d.bestTip||'—'}</span></div></div>`;
   }).join('');
 }
 
@@ -8368,7 +8354,6 @@ function renderStatsGrid(){
     const v=r.venue||'Unknown';vc[v]=(vc[v]||0)+1;
     if(r.date){const d=new Date(r.date+'T12:00:00');if(!isNaN(d)){const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];dc[day]=(dc[day]||0)+1;}}
   });
-  const paid=completed.filter(r=>(r.gotPaid||'').toLowerCase()==='yes').length;
   const topH=Object.entries(hc).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const topV=Object.entries(vc).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const topD=Object.entries(dc).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -8376,7 +8361,7 @@ function renderStatsGrid(){
     <div class="insight-card"><div class="insight-title">Most Active Hosts</div>${topH.map(([n,c])=>`<div class="insight-row"><span class="insight-name">${n}</span><span class="insight-val">${c}</span></div>`).join('')}</div>
     <div class="insight-card"><div class="insight-title">Top Venues</div>${topV.map(([n,c])=>`<div class="insight-row"><span class="insight-name">${n}</span><span class="insight-val">${c}</span></div>`).join('')}</div>
     <div class="insight-card"><div class="insight-title">Busiest Nights</div>${topD.length?topD.map(([d,c])=>`<div class="insight-row"><span class="insight-name">${d}</span><span class="insight-val">${c} shifts</span></div>`).join(''):'<div class="insight-row"><span class="insight-name">Not enough data</span></div>'}</div>
-    <div class="insight-card"><div class="insight-title">Pay &amp; Tips</div><div class="insight-row"><span class="insight-name">Pay rate</span><span class="insight-val">${Math.round(paid/completed.length*100)}%</span></div><div class="insight-row"><span class="insight-name">Total shifts</span><span class="insight-val">${completed.length}</span></div><div class="insight-row"><span class="insight-name">Paid on time</span><span class="insight-val">${paid}</span></div></div>`;
+    <div class="insight-card"><div class="insight-title">Shifts</div><div class="insight-row"><span class="insight-name">Total shifts</span><span class="insight-val">${completed.length}</span></div></div>`;
 }
 
 
