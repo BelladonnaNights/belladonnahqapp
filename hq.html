@@ -5179,7 +5179,7 @@ function renderGigCalendar(){
       if(!calType||calType==='Events')calEventsOn(dateStr).filter(e=>!calVenue||e.venue===calVenue).forEach(e=>{
         entriesHtml+=`<div class="cal-ev" title="${escAttr((e.title||'')+(e.venue?' at '+e.venue:'')+(e.notes?': '+e.notes:''))}" onclick="event.stopPropagation();openCalEventModal('${e.id}')">${e.time?esc(e.time)+' ':''}${esc(e.title||'Event')}${e.venue?' · '+esc(e.venue):''}</div>`;
       });
-      html+=`<div class="cal-cell${otherMonth?' other-month':''}${isToday?' today':''}" onclick="openGigModalOnDate('${dateStr}')"><span class="cal-addev" title="Add an event on this day" onclick="event.stopPropagation();openCalEventModal(null,'${dateStr}')">+ event</span><div class="cal-date-num">${day}</div><div class="cal-entries">${entriesHtml}</div></div>`;
+      html+=`<div class="cal-cell${otherMonth?' other-month':''}${isToday?' today':''}" onclick="openGigModalOnDate('${dateStr}')"><div class="cal-date-num">${day}</div><div class="cal-entries">${entriesHtml}</div></div>`;
     }
     html+=`</div></div>`;
   }
@@ -5646,7 +5646,7 @@ function saveGig(){
     }else persistGig(g,false);
     renderScheduleAll();closeGigModal();
   }else{
-    const repeatMode=document.getElementById('gigRepeatMode').value;
+    const repeatMode=editingExternalGig?'none':document.getElementById('gigRepeatMode').value;
     createGigEntry(Object.assign({date,time,endTime,timeLocked,bigNight,fbEvent,bigName,kind:selectedGigKind,venue:selectedGigVenue,host:selectedGigHost,notes},gigNeedsRead()),repeatMode==='none'?'none':repeatMode+'-forever',0);
     renderScheduleAll();closeGigModal();
   }
@@ -5675,6 +5675,7 @@ function deleteExternalGig(it){
   }
   if(!confirm('Delete '+it.kind+' at '+it.venue+' on '+it.dk+'?'))return;
   pushGigToExternalPlanner({id:'ext_'+Date.now(),kind:it.kind,venue:it.venue,date:it.dk,host:it.host,time:it.time||'',notes:'',status:'scheduled',locationId:null},true);
+  rnMark({venue:it.venue,kind:it.kind,date:it.dk},false);
   editingExternalGig=null;closeGigModal();
   document.getElementById('dashGigDetailModal').classList.remove('open');
   setTimeout(()=>{try{renderScheduleAll();renderDashboardWeek();}catch(e){}},400);
@@ -5685,6 +5686,7 @@ function resolveExternalDelete(scope,a){
   const mark={themeId:null,themeName:null,round3ThemeId:null,round3Name:null,status:'cancelled',note:'(deleted from HQ)',host:null,cancelledByHQ:true,deletedByHQ:true,locationId:a.match.v.locationId||null};
   if(scope==='one'){
     ups[paths.g+'/'+vid+'/'+it.dk]=mark;
+    rnMark({venue:it.venue,kind:it.kind,date:it.dk},false);
   }else{
     // End the series on this date: no more generated nights from here on, and drop any planned nights after it.
     ups[paths.v+'/'+vid+'/endsOn']=it.dk;
