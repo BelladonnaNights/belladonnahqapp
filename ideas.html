@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iris Ideas — Belladonna HQ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Josefin+Sans:wght@300;400;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{--bg:#000;--surface:#0d0d0d;--surface2:#141414;--border:rgba(201,169,110,0.2);--border2:rgba(201,169,110,0.4);--gold:#c9a96e;--text:#f0ece0;--text2:#b0a890;--text3:#8a8272;--liked:#b79be3;--likedbg:rgba(183,155,227,0.10);--pursue:#e0b84a;--pursuebg:rgba(224,184,74,0.12);}
+  body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-weight:300;min-height:100vh;letter-spacing:.03em;}
+  .page{max-width:1000px;margin:0 auto;padding:1.6rem 1.2rem 4rem;}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem;}
+  h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2.6rem;letter-spacing:.08em;color:var(--gold);line-height:1;}
+  .sub{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--text2);font-size:1.05rem;margin-top:.2rem;}
+  .back{color:var(--gold);text-decoration:none;border:1px solid var(--border2);border-radius:999px;padding:.5rem 1rem;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;}
+  .back:hover{background:rgba(201,169,110,.12);}
+  .legend{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.74rem;color:var(--text2);margin:.2rem 0 1rem;}
+  .legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.4rem;vertical-align:-1px;}
+  .pills{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1.4rem;}
+  .pill{background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:999px;padding:.4rem .9rem;font-family:inherit;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .pill b{font-weight:600;color:var(--text);margin-left:.3rem}
+  .pill.on{background:rgba(201,169,110,.16);color:var(--gold);border-color:var(--gold)}
+  .srch{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:.75rem 1rem;color:var(--text);font-family:inherit;font-size:.9rem;margin-bottom:1.4rem;outline:none}
+  .srch:focus{border-color:var(--gold)}
+  .sec{margin-bottom:2rem}
+  .sec-h{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.1em;color:var(--gold);border-bottom:1px solid var(--border);padding-bottom:.3rem;margin-bottom:.3rem}
+  .sec-h em{font-style:normal;font-family:'Josefin Sans',sans-serif;font-size:.8rem;color:var(--text3);letter-spacing:.1em;margin-left:.5rem}
+  .sec-n{font-size:.78rem;color:var(--text3);margin-bottom:.8rem}
+  .mon{font-family:'Cormorant Garamond',serif;font-size:1.25rem;color:var(--text);margin:1.1rem 0 .5rem;letter-spacing:.04em}
+  .mon em{font-style:normal;font-family:'Josefin Sans',sans-serif;font-size:.7rem;color:var(--text3);margin-left:.4rem}
+  details.idea{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--border2);border-radius:10px;margin-bottom:.5rem;padding:.2rem .9rem}
+  details.idea.pursuing{border-left-color:var(--pursue);background:var(--pursuebg);border-color:rgba(224,184,74,.4)}
+  details.idea.liked{border-left-color:var(--liked);background:var(--likedbg);border-color:rgba(183,155,227,.4)}
+  details.idea summary{cursor:pointer;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.65rem 0;list-style:none}
+  details.idea summary::-webkit-details-marker{display:none}
+  details.idea summary b{flex:1;min-width:180px;font-weight:600;font-size:.95rem;color:var(--text)}
+  .tag{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--border2);color:var(--text2);border-radius:999px;padding:.15rem .6rem;white-space:nowrap}
+  .tag.pursuing{color:var(--pursue);border-color:var(--pursue)}
+  .tag.liked{color:var(--liked);border-color:var(--liked)}
+  .body{padding:0 0 .8rem;font-size:.86rem;color:var(--text2);line-height:1.65}
+  .body p{margin-bottom:.45rem;white-space:pre-wrap}
+  .body b{color:var(--text);font-weight:600}
+  .body a{color:var(--gold)}
+  .empty{color:var(--text3);font-size:.85rem;padding:.4rem 0}
+  .msg{text-align:center;color:var(--text2);padding:3rem 0}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div><h1>Iris Ideas</h1><div class="sub">Everything Iris has come up with, and everything you have done with it</div></div>
+    <a class="back" href="hq.html">&larr; Back to HQ</a>
+  </div>
+  <div class="legend"><span><i style="background:var(--pursue)"></i>Pursuing</span><span><i style="background:var(--liked)"></i>Liked</span><span><i style="background:var(--border2)"></i>Everything else</span></div>
+  <div id="main"><div class="msg">Loading ideas&hellip;</div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",databaseURL:"https://belladonna-hq-default-rtdb.firebaseio.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+var db=firebase.firestore(), auth=firebase.auth();
+
+// Same sign-in as HQ: this page shares HQ's Gateway session and admin check.
+var GATEWAY_APP_KEY='hq', GATEWAY_SESSION_MS=6*60*60*1000;
+function toGateway(){ window.location.href='https://belladonnanights.github.io/belladonna-gateway/accounts.html?return='+encodeURIComponent(window.location.href)+'&app='+GATEWAY_APP_KEY; }
+(function(){ var ok=false; try{ var s=JSON.parse(localStorage.getItem('gatewaySession_'+GATEWAY_APP_KEY)||'null'); ok=!!s && (Date.now()-s.ts)<GATEWAY_SESSION_MS; }catch(e){} if(!ok) toGateway(); })();
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function safeUrl(u){ u=String(u||''); return /^https?:\/\//i.test(u)?u:''; }
+var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DATA=null, FILTER='all', QUERY='';
+
+function listOf(o){ return Object.keys(o||{}).map(function(k){ var v=o[k]; return (v&&typeof v==='object'&&v.title)?Object.assign({id:k},v):null; }).filter(Boolean).sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }); }
+function monthLabel(m){ var p=String(m||'').split('-'); if(p.length<2||!+p[0]||!+p[1]) return ''; return MON[+p[1]-1]+' '+p[0]; }
+function venuesOf(x){ return [].concat(x.venues||[]).map(function(v){ return typeof v==='string'?{name:v}:v; }).filter(function(v){ return v&&v.name; }); }
+
+function card(x, isSeed){
+  var st=isSeed?'brainstorm':(x.status||'new');
+  var cls='idea'+(st==='pursuing'?' pursuing':st==='liked'?' liked':'');
+  var tags='';
+  if(st==='pursuing') tags+='<span class="tag pursuing">Pursuing</span>';
+  else if(st==='liked') tags+='<span class="tag liked">Liked</span>';
+  else if(st==='made') tags+='<span class="tag">Made it</span>';
+  if(isSeed&&x.from==='idea') tags+='<span class="tag">from an Iris idea</span>';
+  if(x.kind) tags+='<span class="tag">'+esc(x.kind)+'</span>';
+  var b='';
+  var txt=isSeed?x.notes:x.pitch;
+  if(txt) b+='<p>'+esc(txt)+'</p>';
+  var uses=[].concat(x.uses||[]).filter(Boolean);
+  if(uses.length) b+='<p><b>Uses what we have:</b> '+uses.map(esc).join(', ')+'</p>';
+  if(x.missing) b+='<p><b>Only missing:</b> '+esc(x.missing)+'</p>';
+  if(x.when) b+='<p><b>When:</b> '+esc(x.when)+'</p>';
+  var vs=venuesOf(x);
+  if(vs.length) b+='<p><b>Venues:</b> '+vs.map(function(v){ return esc(v.name)+(v.why?' ('+esc(v.why)+')':''); }).join('; ')+'</p>';
+  if(x.saved&&(x.saved.label||x.saved.month)) b+='<p><b>Saved for:</b> '+esc(monthLabel(x.saved.month)||x.saved.label)+'</p>';
+  if(safeUrl(x.sourceUrl)) b+='<p><a href="'+esc(safeUrl(x.sourceUrl))+'" target="_blank" rel="noopener">source</a></p>';
+  if(!b) b='<p style="color:var(--text3)">No details written for this one.</p>';
+  return '<details class="'+cls+'"><summary><b>'+esc(x.title)+'</b>'+tags+'</summary><div class="body">'+b+'</div></details>';
+}
+
+function section(id, title, items, note, render){
+  if(FILTER!=='all'&&FILTER!==id) return '';
+  var q=QUERY.toLowerCase();
+  if(q) items=items.filter(function(x){ return (String(x.title||'')+' '+String(x.pitch||'')+' '+String(x.notes||'')+' '+String(x.kind||'')).toLowerCase().indexOf(q)>=0; });
+  var h='<div class="sec"><div class="sec-h">'+title+'<em>'+items.length+'</em></div>'+(note?'<div class="sec-n">'+note+'</div>':'');
+  h+= items.length ? (render?render(items):items.map(function(x){ return card(x,id==='brainstorm'); }).join('')) : '<div class="empty">Nothing here yet.</div>';
+  return h+'</div>';
+}
+
+function savedByMonth(items){
+  var groups={}, order=[];
+  items.forEach(function(x){ var m=(x.saved&&x.saved.month)||''; if(!groups[m]){ groups[m]=[]; order.push(m); } groups[m].push(x); });
+  order.sort(function(a,b){ if(!a) return 1; if(!b) return -1; return a.localeCompare(b); });
+  return order.map(function(m){ var l=monthLabel(m)||'No month picked'; return '<div class="mon">'+esc(l)+'<em>'+groups[m].length+'</em></div>'+groups[m].map(function(x){ return card(x,false); }).join(''); }).join('');
+}
+
+function paint(){
+  if(!DATA) return;
+  var by=function(s){ return DATA.ideas.filter(function(x){ return (x.status||'new')===s; }); };
+  var counts={pursuing:by('pursuing').length,liked:by('liked').length,brainstorm:DATA.seeds.length,saved:by('saved').length,'new':by('new').length};
+  var pills=[['all','All',DATA.ideas.length+DATA.seeds.length],['pursuing','Pursuing',counts.pursuing],['liked','Liked',counts.liked],['brainstorm','Brainstorm',counts.brainstorm],['saved','Saved for later',counts.saved],['new','New',counts['new']]];
+  var h='<div class="pills">'+pills.map(function(p){ return '<button class="pill'+(FILTER===p[0]?' on':'')+'" onclick="setFilter(\''+p[0]+'\')">'+p[1]+'<b>'+p[2]+'</b></button>'; }).join('')+'</div>';
+  h+='<input class="srch" id="srch" type="search" autocomplete="off" value="'+esc(QUERY)+'" oninput="setQuery(this.value)">';
+  h+=section('pursuing','Pursuing',by('pursuing'),'The ones you are going after.');
+  h+=section('liked','Liked',by('liked'),'The ones you like and have not started on yet.');
+  h+=section('brainstorm','Brainstorm',DATA.seeds,'Your rough ideas that you will finish yourself.');
+  h+=section('saved','Saved for later',by('saved'),'Grouped by the month you saved them for.',savedByMonth);
+  h+=section('new','New from Iris',by('new'),'Waiting for you to like, pursue, save or skip.');
+  if(FILTER==='all'||FILTER==='made') h+=section('made','Made it',by('made'),'');
+  document.getElementById('main').innerHTML=h;
+  if(QUERY){ var s=document.getElementById('srch'); s.focus(); s.setSelectionRange(QUERY.length,QUERY.length); }
+}
+function setFilter(f){ FILTER=f; paint(); }
+function setQuery(v){ QUERY=v; paint(); }
+
+auth.onAuthStateChanged(function(user){
+  if(!user){ return; }
+  db.collection('users').doc(user.uid).get().then(function(snap){
+    var p=snap.exists?snap.data():{};
+    if(!(p.adminAccess&&p.adminAccess.hq)){ try{localStorage.removeItem('gatewaySession_'+GATEWAY_APP_KEY);}catch(e){} auth.signOut().catch(function(){}).then(toGateway); return; }
+    db.collection('agent_config').doc('curator').onSnapshot(function(sn){
+      var c=sn.exists?sn.data():{};
+      DATA={ideas:listOf(c.ideas),seeds:listOf(c.seeds)};
+      paint();
+    }, function(e){ document.getElementById('main').innerHTML='<div class="msg">Could not load the ideas.</div>'; });
+  }).catch(function(){ document.getElementById('main').innerHTML='<div class="msg">Could not load the ideas.</div>'; });
+});
+</script>
+</body>
+</html>
