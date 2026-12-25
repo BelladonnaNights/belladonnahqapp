@@ -5192,7 +5192,7 @@ function renderGigCalendar(){
 /* ── EVENTS tab: private parties, corporate and special events. Form fill-outs land in Inbox (eventRequests); Prospects / Leads / Booked / Past are one pipeline (eventPipeline, one list at a time, changing the stage moves it); guest feedback lands in guestFeedback. ── */
 const EV_STG=[['prospect','Prospect'],['lead','Lead'],['quoted','Quote sent'],['agreement','Agreement sent'],['booked','Booked'],['done','Done'],['lost','Lost']];
 const EV_LISTS={prospects:['prospect'],leads:['lead','quoted','agreement'],booked:['booked'],past:['done','lost']};
-let evReq=[],evPipe=[],evFb=[],_evSent={},_evOpen={},_evUnsub=[],evErr={},evFbAll=false,evModalId=null,evModalStage='lead';
+let evReq=[],evPipe=[],evFb=[],evPortal={},_evSent={},_evOpen={},_evUnsub=[],evErr={},evFbAll=false,evModalId=null,evModalStage='lead';
 const evTs=x=>{try{return x&&x.toMillis?x.toMillis():0;}catch(e){return 0;}};
 const evWhen=x=>{const m=evTs(x.createdAt);return m?new Date(m).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';};
 const evTel=x=>String(x||'').replace(/[^0-9+]/g,'');
@@ -5200,7 +5200,8 @@ function evDay(d){try{return d?new Date(d+'T12:00:00').toLocaleDateString('en-US
 function evListen(){
   if(!db||_evUnsub.length)return;
   const sub=(name,set)=>{try{_evUnsub.push(db.collection(name).onSnapshot(sn=>{evErr[name]='';set(sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>evTs(b.createdAt)-evTs(a.createdAt)));evRenderAll();try{render();}catch(e){}},e=>{set([]);evErr[name]=(e&&e.message)||String(e);evRenderAll();}));}catch(e){}};
-  sub('eventRequests',v=>{evReq=v;setTimeout(evAutoLeads,0);});sub('eventPipeline',v=>{evPipe=v;});sub('guestFeedback',v=>{evFb=v;});
+  sub('eventRequests',v=>{evReq=v;setTimeout(evAutoLeads,0);});sub('eventPipeline',v=>{evPipe=v;setTimeout(evPortalAuto,0);});sub('guestFeedback',v=>{evFb=v;});
+  try{_evUnsub.push(db.collection('eventPortal').onSnapshot(sn=>{evPortal={};sn.docs.forEach(d=>{evPortal[d.id]=d.data();});const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest('#panel-events')))evRenderAll();},e=>{evErr.eventPortal=(e&&e.message)||String(e);}));}catch(e){}
 }
 function evNew(){return evReq.filter(r=>(r.status||'new')==='new');}
 function evFbNew(){return evFb.filter(r=>(r.status||'new')==='new');}
@@ -5301,11 +5302,73 @@ function evHoldBanner(){
   if(!L.length)return '';
   return '<div style="border:1px solid var(--gold);padding:.8rem 1rem;margin-bottom:1rem;background:var(--surface)"><div class="section-title" style="color:var(--gold);margin:0 0 .4rem">Deposits to chase</div>'+L.map(x=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:.4rem 0;font-size:.8rem"><b>'+esc(x.p.name||'(no name)')+'</b><span style="color:var(--text3)">'+esc(x.p.eventType||'')+(x.p.eventDate?' · '+esc(evDay(x.p.eventDate)):'')+'</span>'+evHoldTag(x.p)+'<span style="margin-left:auto">'+(x.p.email?'<button class="btn-sm btn-gold" onclick="evHoldMail(\''+x.p.id+'\')">Reminder email</button> ':'')+'<button class="btn-sm" onclick="evHoldExtend(\''+x.p.id+'\')">Extend 3 days</button></span></div>').join('')+'</div>';
 }
+
+/* ── Client event page (my-event.html): one private link per private-event client. HQ keeps eventPortal/<token> up to date by itself from the event card; the client only writes their event-day details and view counts. Contract = Dropbox Sign link, payments = QuickBooks links. ── */
+const _evPortalSent={};
+function evPortalUrl(tok){try{return new URL('my-event.html?c='+tok,location.href).href;}catch(e){return 'my-event.html?c='+tok;}}
+function evPortalBuild(p){
+  const q=p.quote&&Array.isArray(p.quote.items)?p.quote:null;let quote=null;
+  if(q){const t=evQuoteTotals(q);quote={items:q.items.filter(i=>i.on).map(i=>({name:String(i.name||''),qty:String(i.qty||''),amount:+i.amount||0})),travel:t.trav||0,travelCustom:!!t.custom,minApplied:!!t.minApplied,minBooking:+q.minBooking||0,total:t.total||0,retainer:t.retainer==null?0:t.retainer,pct:t.pct==null?null:t.pct};}
+  const h=evHold(p),paid=p.portalRetainerStatus==='paid';
+  const sv=Array.isArray(p.services)?p.services:(p.services?String(p.services).split(/\s*,\s*/):[]);
+  return {name:p.name||'',firstName:String(p.contactName||'').split(' ')[0]||'',eventType:p.eventType||'',eventDate:p.eventDate||'',setupTime:p.setupTime||'',startTime:p.startTime||'',endTime:p.endTime||'',guests:String(p.guests||''),venueName:p.venueName||'',venueAddress:p.venueAddress||p.location||'',services:sv,quote:quote,
+    contractUrl:p.portalContractUrl||'',contractStatus:p.portalContractStatus||'none',retainerUrl:p.portalRetainerUrl||'',retainerStatus:p.portalRetainerStatus||'none',balanceUrl:p.portalBalanceUrl||'',balanceStatus:p.portalBalanceStatus||'none',note:p.portalNote||'',holdIso:(h&&!paid)?h.iso:'',stage:p.stage||'lead'};
+}
+function evPortalWrite(p){
+  const tok=p.portalToken;if(!tok)return;
+  const doc=evPortalBuild(p),j=JSON.stringify(doc);
+  if(_evPortalSent[tok]===j)return;
+  _evPortalSent[tok]=j;
+  db.collection('eventPortal').doc(tok).set(Object.assign({},doc,{updatedAt:evSv()}),{merge:true}).catch(e=>{delete _evPortalSent[tok];evErr.eventPortal=(e&&e.message)||String(e);});
+}
+function evPortalAuto(){evPipe.forEach(p=>{if(p.portalToken)evPortalWrite(p);});}
+function evPortalTag(p){
+  if(!p.portalToken)return '';const d=evPortal[p.portalToken];
+  if(d&&d.details&&d.details.submitted)return ' <span class="sg-tag gold">client details in</span>';
+  if(d&&d.firstViewedAt)return ' <span class="sg-tag">client viewed</span>';
+  return ' <span class="sg-tag">client page</span>';
+}
+function evPortalCreate(id){
+  const p=evPipe.find(x=>x.id===id);if(!p)return;
+  const a=new Uint8Array(24);crypto.getRandomValues(a);const tok=Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
+  p.portalToken=tok;
+  db.collection('eventPipeline').doc(id).update({portalToken:tok,updatedAt:evSv()}).then(()=>{evPortalWrite(p);hqToast('Client page created. Copy the link below.');}).catch(e=>hqToast('Failed: '+e.message,true));
+}
+function evPortalSet(id,field,v){db.collection('eventPipeline').doc(id).update({[field]:String(v||'').trim(),updatedAt:evSv()}).then(()=>hqToast('Saved. The client page is updated.')).catch(e=>hqToast('Failed: '+e.message,true));}
+function evPortalCopy(id,btn){
+  const p=evPipe.find(x=>x.id===id);if(!p||!p.portalToken)return;const u=evPortalUrl(p.portalToken);
+  const ok=()=>{if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=o;},1500);}};
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok).catch(()=>{prompt('Copy this link:',u);});else prompt('Copy this link:',u);
+}
+function evPortalMail(id){
+  const p=evPipe.find(x=>x.id===id);if(!p||!p.portalToken||!p.email)return;
+  const first=String(p.contactName||'').split(' ')[0]||'there';
+  const body='Hi '+first+',\n\nEverything for your event is on one page: your quote, your agreement, your booking retainer, and a short questionnaire so your host has what they need.\n\n'+evPortalUrl(p.portalToken)+'\n\nIf anything looks off, just reply to this email and I will fix it right away.\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
+  location.href='mailto:'+encodeURIComponent(p.email).replace('%40','@')+'?subject='+encodeURIComponent('Your Belladonna event page')+'&body='+encodeURIComponent(body);
+}
+function evPortalBox(p){
+  const id=escAttr(p.id),box='margin-top:.7rem;border:1px solid var(--border-gold);padding:.8rem 1rem;background:var(--surface)';
+  if(!p.portalToken)return '<div style="'+box+'"><div class="section-title" style="color:var(--gold);margin:0 0 .2rem">Client event page</div><div style="color:var(--text3);font-size:.72rem;margin-bottom:.5rem">One private link for this client: their event, quote, agreement and payment buttons, and an event-day questionnaire. It stays up to date by itself.</div><button class="btn-sm btn-gold" onclick="evPortalCreate(\''+id+'\')">Create client page</button></div>';
+  const d=evPortal[p.portalToken]||{},u=evPortalUrl(p.portalToken);
+  const when=t=>{try{const m=t&&t.toMillis?t.toMillis():0;return m?new Date(m).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';}catch(e){return '';}};
+  const stSel=(f,opts,cur)=>'<select class="form-input" style="width:auto;padding:.3rem .5rem" onchange="evPortalSet(\''+id+'\',\''+f+'\',this.value)">'+opts.map(o=>'<option value="'+o[0]+'"'+((cur||'none')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+  const row=(label,fs,fu,opts,sf,uf)=>'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:.45rem 0"><b style="min-width:120px">'+label+'</b>'+stSel(fs,opts,sf)+'<input type="url" class="form-input" style="flex:1;min-width:200px;padding:.3rem .5rem" value="'+escAttr(uf||'')+'" onchange="evPortalSet(\''+id+'\',\''+fu+'\',this.value)" aria-label="'+escAttr(label)+' link"></div>';
+  const det=d.details&&d.details.submitted?'<div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.5rem"><div class="section-title" style="margin:0 0 .2rem">Event-day details from the client'+(d.detailsAt?' · '+esc(when(d.detailsAt)):'')+'</div>'+[['dayName','Day-of contact'],['dayPhone','Their phone'],['loadIn','Parking, load-in and power'],['announce','Announcements and names'],['mustPlay','Must play'],['noPlay','Skip'],['requests','Other']].map(x=>d.details[x[0]]?'<div style="white-space:pre-wrap"><b>'+x[1]+':</b> '+esc(d.details[x[0]])+'</div>':'').join('')+'</div>':'<div style="color:var(--text3);font-size:.72rem;margin-top:.5rem">The client has not sent their event-day details yet.</div>';
+  const act='<div style="color:var(--text3);font-size:.72rem;margin-top:.4rem">'+(d.firstViewedAt?'Viewed '+(d.viewCount||1)+' time'+((d.viewCount||1)===1?'':'s')+'. Last opened '+esc(when(d.lastViewedAt))+'.':'The client has not opened it yet.')+'</div>';
+  return '<div style="'+box+'"><div class="section-title" style="color:var(--gold);margin:0 0 .2rem">Client event page</div>'+
+    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><input type="text" class="form-input" readonly style="flex:1;min-width:220px;padding:.3rem .5rem" value="'+escAttr(u)+'" onfocus="this.select()"><button class="btn-sm btn-gold" onclick="evPortalCopy(\''+id+'\',this)">Copy link</button><a class="btn-sm" style="text-decoration:none" href="'+escAttr(u)+'" target="_blank" rel="noopener">Open</a>'+(p.email?'<button class="btn-sm" onclick="evPortalMail(\''+id+'\')">Email link</button>':'')+'</div>'+act+
+    '<div style="margin-top:.5rem">'+
+    row('Agreement','portalContractStatus','portalContractUrl',[['none','Not sent'],['sent','Sent to client'],['signed','Signed']],p.portalContractStatus,p.portalContractUrl)+
+    row('Booking retainer','portalRetainerStatus','portalRetainerUrl',[['none','Not sent'],['sent','Invoice sent'],['paid','Paid']],p.portalRetainerStatus,p.portalRetainerUrl)+
+    row('Final balance','portalBalanceStatus','portalBalanceUrl',[['none','Not sent'],['sent','Invoice sent'],['paid','Paid']],p.portalBalanceStatus,p.portalBalanceUrl)+'</div>'+
+    '<div style="color:var(--text3);font-size:.72rem;margin:.2rem 0 .5rem">Paste the Dropbox Sign link for the agreement and the QuickBooks payment link for each invoice. The client sees a button for each as soon as its status is set to sent.</div>'+
+    '<label class="form-label">Note to the client (shows at the top of their page)</label><textarea class="form-input" rows="3" style="white-space:pre-wrap" onchange="evPortalSet(\''+id+'\',\'portalNote\',this.value)">'+esc(p.portalNote||'')+'</textarea>'+det+'</div>';
+}
 function evPipeBody(p){
   const sv=Array.isArray(p.services)?p.services.join(', '):(p.services||''),times=[p.setupTime?'setup '+p.setupTime:'',p.startTime?'starts '+p.startTime:'',p.endTime?'ends '+p.endTime:''].filter(Boolean).join(' · ');
   const bill=[p.billingName,p.billingPhone,p.billingEmail].filter(Boolean).join(', ');
   const sch=Array.isArray(p.schedule)&&p.schedule.length?'<div><b>Schedule:</b></div>'+p.schedule.map(x=>'<div style="padding-left:.9rem">'+esc(x.name)+(x.start?': '+esc(x.start)+(x.end?' – '+esc(x.end):''):'')+'</div>').join(''):'';
-  return evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Times',times)+evLine('Guests',p.guests)+evLine('Venue',p.venueName)+evLine('Venue address',p.venueAddress||p.location)+evLine('Billing contact',bill)+evLine('How they heard about us',p.heardAbout)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+evHoldCtl(p)+sch+wedShow(p.wed)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p);
+  return evLine('Contact',p.contactName)+evLine('Phone',p.phone)+evLine('Email',p.email)+evLine('Event',p.eventType)+evLine('Date',evDay(p.eventDate))+evLine('Times',times)+evLine('Guests',p.guests)+evLine('Venue',p.venueName)+evLine('Venue address',p.venueAddress||p.location)+evLine('Billing contact',bill)+evLine('How they heard about us',p.heardAbout)+evLine('Wants',sv)+evLine('Budget / quote',p.budget)+evLine('Next follow-up',evDay(p.nextFollowUp))+evLine('Came from',p.source)+evHoldCtl(p)+sch+wedShow(p.wed)+(p.notes?'<div style="white-space:pre-wrap"><b>Notes:</b> '+esc(p.notes)+'</div>':'')+evQuoteHtml('eventPipeline',p)+evPortalBox(p);
 }
 function evPipeCards(k){
   const f=_evFilt[k]||{q:'',t:''},q=(f.q||'').toLowerCase().trim();
@@ -5316,7 +5379,7 @@ function evPipeCards(k){
   const today=evTodayIso();let h=k==='leads'&&!q&&!f.t?evHoldBanner():'';
   evSortList(list,k).forEach(p=>{
     const st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1],due=p.nextFollowUp&&p.nextFollowUp<=today,isNew=p.viewed===false;
-    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
+    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evPortalTag(p)+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
       '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
   });
   return h;
@@ -5353,7 +5416,7 @@ function evReqDel(id){if(!confirm('Delete this request?'))return;db.collection('
 function evFbDone(id){db.collection('guestFeedback').doc(id).update({status:'reviewed',updatedAt:evSv()}).catch(e=>hqToast('Failed: '+e.message,true));}
 function evFbDel(id){if(!confirm('Delete this feedback?'))return;db.collection('guestFeedback').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evSetStage(id,v){db.collection('eventPipeline').doc(id).update(Object.assign({stage:v,updatedAt:evSv()},v==='quoted'?{holdStart:Date.now(),holdUntil:''}:{})).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
-function evPipeDel(id){if(!confirm('Delete this event?'))return;db.collection('eventPipeline').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
+function evPipeDel(id){if(!confirm('Delete this event?'))return;{const pp=evPipe.find(x=>x.id===id);if(pp&&pp.portalToken)db.collection('eventPortal').doc(pp.portalToken).delete().catch(()=>{});}db.collection('eventPipeline').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evLeadFromReq(r,isNew){
   const sv=Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),addr=r.venueAddress||r.location||'',tlItems=(r.quote&&r.quote.timeline&&Array.isArray(r.quote.timeline.items))?r.quote.timeline.items:[];
   return {name:(r.org||r.venueName||(r.name?r.name+'\'s '+(r.eventType||'event'):'Event request')),contactName:r.name||'',phone:r.phone||'',email:r.email||'',eventType:r.eventType||'',eventDate:r.eventDate||'',setupTime:r.setupTime||'',startTime:r.startTime||'',endTime:r.endTime||'',guests:r.guests||'',venueName:r.venueName||'',venueAddress:addr,location:addr,billingName:r.billingName||'',billingPhone:r.billingPhone||'',billingEmail:r.billingEmail||'',heardAbout:r.heardAbout||'',services:sv,budget:r.budget||'',notes:(r.dateFlexible?'Date is flexible.\n':'')+(r.notes||''),nextFollowUp:'',stage:'lead',source:'event form'+(r.sourceDetail&&r.sourceDetail!=='direct'?' ('+r.sourceDetail+')':''),quote:r.quote||null,schedule:tlItems.map(x=>({name:x.name||'',start:x.start||'',end:x.end||''})),viewed:!isNew,webRequest:r,createdAt:evSv(),updatedAt:evSv()};
