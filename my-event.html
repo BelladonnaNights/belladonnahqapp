@@ -87,9 +87,22 @@ const FIELDS=[['dayName','Who will be our contact on the day of your event?','te
 function steps(d){
   const ev=d.eventDate?new Date(d.eventDate+'T23:59:59').getTime():0,past=ev&&ev<Date.now();
   const signed=d.contractStatus==='signed',paid=d.retainerStatus==='paid',det=!!(d.details&&d.details.submitted);
-  const L=[['Quote',true],['Agreement',signed],['Retainer',paid],['Details',det],['Event day',!!past]];
+  const L=[['Quote',true],['Agreement',signed],['Retainer',paid],['Details',det],['Event day',!!past],['Feedback',!!d.feedbackAt]];
   let cur=-1;L.forEach((x,i)=>{if(cur<0&&!x[1])cur=i;});
   return L.map((x,i)=>({t:x[0],done:x[1],cur:i===cur}));
+}
+const BASE='https://belladonnanights.github.io/belladonnahqapp/';
+function past(d){const ev=d.eventDate?new Date(d.eventDate+'T23:59:59').getTime():0;return !!(ev&&ev<Date.now());}
+function fbUrl(d){return BASE+'feedback.html?src=event&kind='+encodeURIComponent('Private event')+'&venue='+encodeURIComponent(d.venueName||'')+'&when='+encodeURIComponent(d.eventDate||'');}
+function revUrl(d){return safeUrl(d.reviewUrl)||'https://www.facebook.com/belladonnaentertainment/reviews';}
+function refUrl(d){return BASE+'event-calculator.html?ref='+encodeURIComponent(d.firstName||'a friend');}
+function trk(f){try{db.collection('eventPortal').doc(token).update({[f]:TS()}).catch(()=>{});}catch(e){}}
+function shareRef(btn){
+  const u=refUrl(D),t='Belladonna Entertainment planned the entertainment for my event. If you are planning one, start here for a quote.';
+  trk('referralAt');
+  if(navigator.share){navigator.share({title:'Belladonna Entertainment',text:t,url:u}).catch(()=>{});return;}
+  const ok=()=>{btn.textContent='Link copied';};
+  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(ok).catch(()=>{prompt('Copy this link:',u);});else prompt('Copy this link:',u);
 }
 function nextStep(d){
   const hold=d.holdIso?'Please pay by '+day(d.holdIso)+' to keep your date.':'';
@@ -101,6 +114,7 @@ function nextStep(d){
   if(!(d.details&&d.details.submitted))return {h:'Tell us about your event day',p:'A few quick questions so your host has everything they need. You can change your answers any time.',b:'Answer the questions',a:'#details'};
   const bu=safeUrl(d.balanceUrl);
   if(d.balanceStatus==='sent'&&bu)return {h:'Pay your remaining balance',p:'Your final invoice is ready.',b:'Pay securely',u:bu};
+  if(past(d))return {h:'Thank you! How did we do?',p:'It takes about a minute, and it helps us make every event better.',b:'Tell us how we did',u:fbUrl(d),t:'feedbackAt'};
   return {h:'You are all set',p:'Everything we need is in. We will see you at the event. You can update your details below any time.'};
 }
 function statusChip(s,doneWord){return s===doneWord?'<span class="chip ok">'+(doneWord==='signed'?'Signed':'Paid')+'</span>':(s==='sent'?'<span class="chip go">Ready for you</span>':'<span class="chip">Coming soon</span>');}
@@ -113,11 +127,12 @@ function render(){
   let h='<div class="eyebrow">Hi '+esc(first)+', this is your event page</div><h1>'+esc(d.name||'Your Event')+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+(days!=null&&days>=0?'<div class="count">'+(days===0?'Today is the day!':days+' day'+(days===1?'':'s')+' to go')+'</div>':'');
   if(d.note)h+='<div class="note"><b>A note from Ahnna</b>'+esc(d.note)+'</div>';
   h+='<div class="trk">'+st.map((s,i)=>'<div class="tk'+(s.done?' done':'')+(s.cur?' cur':'')+'"><div class="tc">'+(s.done?'✓':(i+1))+'</div><div class="tt">'+esc(s.t)+'</div></div>').join('')+'</div>';
-  h+='<div class="next"><div class="k">Your next step</div><h2>'+nx.h+'</h2><p>'+esc(nx.p||'')+'</p>'+(nx.b?'<a class="btn solid" '+(nx.u?'href="'+esc(nx.u)+'" target="_blank" rel="noopener"':'href="'+nx.a+'"')+'>'+nx.b+'</a>':'')+'</div>';
+  h+='<div class="next"><div class="k">Your next step</div><h2>'+nx.h+'</h2><p>'+esc(nx.p||'')+'</p>'+(nx.b?'<a class="btn solid" '+(nx.u?'href="'+esc(nx.u)+'" target="_blank" rel="noopener"'+(nx.t?' onclick="trk(\''+nx.t+'\')"':''):'href="'+nx.a+'"')+'>'+nx.b+'</a>':'')+'</div>';
   // summary
   const row=(l,v)=>v?'<div><span>'+esc(l)+'</span><span>'+esc(v)+'</span></div>':'';
   const times=[d.setupTime?'Setup '+d.setupTime:'',d.startTime?'Starts '+d.startTime:'',d.endTime?'Ends '+d.endTime:''].filter(Boolean).join(' · ');
   h+='<div class="panel"><div class="sec">Your event</div><div class="rows">'+row('Date',day(d.eventDate))+row('Times',times)+row('Venue',d.venueName)+row('Address',d.venueAddress)+row('Guests',d.guests)+row('Services',Array.isArray(d.services)?d.services.join(', '):d.services)+'</div></div>';
+  if(Array.isArray(d.schedule)&&d.schedule.length){h+='<div class="panel"><div class="sec">Your timeline</div><div class="rows">'+d.schedule.map(x=>'<div><span>'+esc(x.name)+'</span><span>'+esc(x.start||'')+(x.end?' – '+esc(x.end):'')+'</span></div>').join('')+'</div></div>';}
   // quote
   if(q&&Array.isArray(q.items)&&q.items.length){
     h+='<div class="panel"><div class="sec">Your quote</div><div class="rows">'+q.items.map(i=>'<div><span>'+esc(i.name)+(i.qty?' · '+esc(i.qty):'')+'</span><span>'+money(i.amount)+'</span></div>').join('')+
@@ -136,6 +151,12 @@ function render(){
   h+='<div class="panel" id="details"><div class="sec">Event day details</div><div class="hint">Fill in what you know. You can come back and change this any time before your event. Your host reads it before the night.</div><form id="df">'+
     FIELDS.map(f=>'<div class="fg"><label for="f_'+f[0]+'">'+esc(f[1])+'</label>'+(f[2]==='area'?'<textarea id="f_'+f[0]+'">'+esc(v[f[0]]||'')+'</textarea>':'<input id="f_'+f[0]+'" type="'+(f[2]==='tel'?'tel':'text')+'" value="'+esc(v[f[0]]||'')+'">')+'</div>').join('')+
     '<button class="btn solid" type="submit" id="dsave">'+(v.submitted?'Save changes':'Send to Belladonna')+'</button><div class="saved" id="dmsg"></div></form></div>';
+  if(past(d)){
+    h+='<div class="panel"><div class="sec">Thank you for having us</div>'+
+      '<div class="line"><div class="l"><b>Tell us how we did</b><small>A quick private note to us</small></div><a class="btn" href="'+esc(fbUrl(d))+'" target="_blank" rel="noopener" onclick="trk(\'feedbackAt\')">Share feedback</a></div>'+
+      '<div class="line"><div class="l"><b>Leave a public review</b><small>It helps other people find us</small></div><a class="btn" href="'+esc(revUrl(d))+'" target="_blank" rel="noopener" onclick="trk(\'reviewAt\')">Write a review</a></div>'+
+      '<div class="line"><div class="l"><b>Know someone planning an event?</b><small>Send them your link to get a quote</small></div><button class="btn" type="button" onclick="shareRef(this)">Share with a friend</button></div></div>';
+  }
   // contact
   h+='<div class="panel contact"><div class="sec">Questions?</div><div class="hint">Reach us any time.</div><a href="mailto:contact@belladonnanights.com">Email us</a></div>';
   h+='<div class="foot">Belladonna Entertainment · www.belladonnanights.com</div>';
