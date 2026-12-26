@@ -647,10 +647,38 @@
       }catch(e){}
     }
 
-    renderSegments(venue,items);
+    // Booked private events for this date (the client's event-day answers come with them).
+    let priv=[];
+    try{
+      const ps=await db.collection('eventHostInfo').where('date','==',dk).get();
+      priv=ps.docs.map(d=>({id:d.id,...d.data()}));
+      for(const e of priv){
+        if(!e.token)continue;
+        try{const ds=await db.collection('eventPortal').doc(e.token).get();if(ds.exists&&ds.data().details&&ds.data().details.submitted)e.details=ds.data().details;}catch(x){}
+      }
+    }catch(e){}
+
+    renderSegments(venue,items,priv);
   }
 
-  function renderSegments(venue,items){
+  function privCard(e){
+    const h=t=>String(t==null?'':t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+    const ln=(l,v,pre)=>v?`<div class="seg-detail"${pre?' style="white-space:pre-wrap"':''}><b>${h(l)}:</b> ${h(v)}</div>`:'';
+    const d=e.details||{};
+    const times=[e.setupTime?'Setup '+e.setupTime:'',e.startTime?'Starts '+e.startTime:'',e.endTime?'Ends '+e.endTime:''].filter(Boolean).join(' · ');
+    const where=[e.venueName,e.venueAddress].filter(Boolean).join(', ');
+    const tl=Array.isArray(e.schedule)&&e.schedule.length?`<div class="seg-detail"><b>Timeline:</b></div>`+e.schedule.map(x=>`<div class="seg-detail" style="padding-left:.8rem">${h(x.name)}${x.start?': '+h(x.start)+(x.end?' – '+h(x.end):''):''}</div>`).join(''):'';
+    const sv=Array.isArray(e.services)?e.services.join(', '):'';
+    const dp=d.dayPhone||'';
+    return `<div class="seg-card"><div class="seg-head"><div class="seg-name">${h(e.name||'Private event')}</div><span class="seg-status on">Private event</span></div>`+
+      ln('Event',e.eventType)+ln('Where',where)+ln('Times',times)+ln('Guests',e.guests)+ln('Services',sv)+
+      ln('Client',[e.contactName,e.phone].filter(Boolean).join(', '))+
+      (d.dayName||dp?ln('Contact on the day',[d.dayName,dp].filter(Boolean).join(', ')):'')+
+      ln('Parking, load-in and power',d.loadIn,1)+ln('Announcements and names',d.announce,1)+ln('Must play',d.mustPlay,1)+ln('Do not play',d.noPlay,1)+ln('Other requests',d.requests,1)+
+      (e.details?'':'<div class="seg-detail" style="opacity:.7">The client has not sent their event-day answers yet.</div>')+tl+`</div>`;
+  }
+
+  function renderSegments(venue,items,priv){
     const main=document.getElementById('main');
     const dateLabel=currentDate.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
     let html=`<div class="venue-title"><div class="vname">${venue.name}</div><div class="vdate">${dateLabel}</div></div>`;
@@ -662,11 +690,12 @@
       const esc3=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
       html+=`<div class="venue-note"><div class="vn-label">★ Note from the venue</div>${notes.map(it=>`<div class="vn-text">${notes.length>1?`<b>${esc3(it.kind)}:</b> `:''}${esc3(noteOf(it))}</div>`).join('')}</div>`;
     }
-    if(!items.length){
+    if(!items.length&&!(priv&&priv.length)){
       html+='<div class="msg-empty">Unscheduled</div>';
     }else{
       html+=items.map(segCardFor).join('');
     }
+    if(priv&&priv.length)html+='<div class="vdate" style="margin:.4rem 0 .7rem">Private events today</div>'+priv.map(privCard).join('');
 
     main.innerHTML=html;
   }
