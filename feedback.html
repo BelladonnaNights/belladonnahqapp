@@ -109,6 +109,7 @@ const okEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim());
 </script>
 <script>
 let RATE=0;
+(function(){const set=(id,k)=>{const v=Q.get(k);if(v&&document.getElementById(id))document.getElementById(id).value=v.slice(0,200);};set('kind','kind');set('venue','venue');set('when','when');set('host','host');})();
 document.getElementById('rate').innerHTML=[1,2,3,4,5].map(n=>'<label class="chip"><input type="radio" name="rt" value="'+n+'"><span>'+n+'</span></label>').join('');
 document.getElementById('rate').addEventListener('change',e=>{RATE=parseInt(e.target.value,10)||0;});
 document.getElementById('f').addEventListener('submit',async e=>{
