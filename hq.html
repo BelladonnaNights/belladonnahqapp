@@ -63,6 +63,8 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;fon
 .rte-body p{margin:0 0 0.7rem;}
 .rte-body ul,.rte-body ol{margin:0 0 0.7rem 1.4rem;}
 .rte-body li{margin-bottom:0.3rem;}
+.rte-body .gl-cb{width:18px;height:18px;margin:0 .45rem 0 0;vertical-align:-3px;accent-color:var(--gold);cursor:pointer}
+.rte-body .gl-done{text-decoration:line-through;opacity:.6}
 .rte-body a{color:var(--gold2);text-decoration:underline;}
 .rte-body b,.rte-body strong{color:var(--text);font-weight:700;}
 .rte-body:empty::before{content:'Nothing written yet — click Edit to start.';color:var(--text4);font-style:italic;}
@@ -958,6 +960,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
     <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
+    <button class="tab" onclick="showTab('goals',this)">2027 Goals</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
     <button class="tab" onclick="showTab('inventory',this);loadInventory()">Inventory</button>
     <button class="tab" onclick="showTab('evfeedback',this);evRenderAll()">Feedback<span id="evFbTabBadge" title="New guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
@@ -1724,6 +1727,35 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
   <div class="rte-body" id="rteBody-links" contenteditable="false"></div>
   <div style="text-align:right;margin-top:0.6rem;">
     <button class="btn-sm btn-gold" id="rteToggleBtn-links" onclick="rteToggle('links')">Edit</button>
+  </div>
+</div>
+
+<!-- 2027 GOALS -->
+<div class="panel" id="panel-goals">
+  <div class="section-header">
+    <div class="section-title">2027 Goals</div>
+  </div>
+  <div class="rte-toolbar" id="rteToolbar-goals" style="display:none;">
+    <button type="button" onclick="rteCmd('goals','bold')"><b>B</b></button>
+    <button type="button" onclick="rteCmd('goals','italic')"><i>I</i></button>
+    <button type="button" onclick="rteCmd('goals','underline')"><u>U</u></button>
+    <span class="rte-sep"></span>
+    <button type="button" onclick="rteCmd('goals','formatBlock','h2')">Heading</button>
+    <button type="button" onclick="rteCmd('goals','formatBlock','h3')">Subheading</button>
+    <button type="button" onclick="rteCmd('goals','formatBlock','p')">Paragraph</button>
+    <span class="rte-sep"></span>
+    <button type="button" onclick="goalsCheckbox()" title="Puts a checkbox where your cursor is. Once you press Done you can tick it any time.">&#9744; Checkbox</button>
+    <button type="button" onclick="rteCmd('goals','insertUnorderedList')">&bull; List</button>
+    <button type="button" onclick="rteCmd('goals','insertOrderedList')">1. List</button>
+    <button type="button" onclick="rteCmd('goals','indent')">Indent &rarr;</button>
+    <button type="button" onclick="rteCmd('goals','outdent')">&larr; Outdent</button>
+    <span class="rte-sep"></span>
+    <button type="button" onclick="rteLink('goals')">Link</button>
+    <button type="button" onclick="rteCmd('goals','unlink')">Unlink</button>
+  </div>
+  <div class="rte-body" id="rteBody-goals" contenteditable="false"></div>
+  <div style="text-align:right;margin-top:0.6rem;">
+    <button class="btn-sm btn-gold" id="rteToggleBtn-goals" onclick="rteToggle('goals')">Edit</button>
   </div>
 </div>
 
@@ -5203,6 +5235,25 @@ function evListen(){
   sub('eventRequests',v=>{evReq=v;setTimeout(evAutoLeads,0);});sub('eventPipeline',v=>{evPipe=v;setTimeout(evPortalAuto,0);});sub('guestFeedback',v=>{evFb=v;});
   try{_evUnsub.push(db.collection('eventPortal').onSnapshot(sn=>{evPortal={};sn.docs.forEach(d=>{evPortal[d.id]=d.data();});const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest('#panel-events')))evRenderAll();},e=>{evErr.eventPortal=(e&&e.message)||String(e);}));}catch(e){}
 }
+// Client activity on the event pages that Ahnna has not marked seen yet (feeds the Gazette).
+function evPortalActivity(){
+  const out=[];
+  (evPipe||[]).forEach(p=>{
+    if(!p.portalToken)return;const d=evPortal[p.portalToken]||{},ack=+p.portalAckAt||0,w=[];
+    const chk=(t,txt)=>{const m=evTs(t);if(m&&m>ack)w.push({m,txt});};
+    chk(d.firstViewedAt,'opened their event page for the first time');
+    chk(d.detailsAt,'sent their event-day details');
+    chk(p.portalContractSignedAt,'signed the agreement (Dropbox Sign)');
+    chk(p.portalRetainerPaidAt,'paid the booking retainer (QuickBooks)');
+    chk(p.portalBalancePaidAt,'paid the final balance (QuickBooks)');
+    chk(d.feedbackAt,'opened the feedback form');
+    chk(d.reviewAt,'tapped Write a review');
+    chk(d.referralAt,'tapped Share with a friend');
+    if(w.length)out.push({p,w:w.sort((a,b)=>a.m-b.m)});
+  });
+  return out;
+}
+function evPortalAck(id,btn){db.collection('eventPipeline').doc(id).update({portalAckAt:Date.now()}).then(()=>{if(btn)btn.textContent='Marked seen';hqToast('Marked seen.');}).catch(e=>hqToast('Failed: '+e.message,true));}
 function evNew(){return evReq.filter(r=>(r.status||'new')==='new');}
 function evFbNew(){return evFb.filter(r=>(r.status||'new')==='new');}
 function evErrBox(name){return evErr[name]?'<div class="empty-state" style="font-size:.75rem">Could not load: '+esc(evErr[name])+'. The security rules need a block for '+esc(name)+'.</div>':'';}
@@ -5355,13 +5406,14 @@ function evPortalBox(p){
   const row=(label,fs,fu,opts,sf,uf)=>'<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:.45rem 0"><b style="min-width:120px">'+label+'</b>'+stSel(fs,opts,sf)+'<input type="url" class="form-input" style="flex:1;min-width:200px;padding:.3rem .5rem" value="'+escAttr(uf||'')+'" onchange="evPortalSet(\''+id+'\',\''+fu+'\',this.value)" aria-label="'+escAttr(label)+' link"></div>';
   const det=d.details&&d.details.submitted?'<div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.5rem"><div class="section-title" style="margin:0 0 .2rem">Event-day details from the client'+(d.detailsAt?' · '+esc(when(d.detailsAt)):'')+'</div>'+[['dayName','Day-of contact'],['dayPhone','Their phone'],['loadIn','Parking, load-in and power'],['announce','Announcements and names'],['mustPlay','Must play'],['noPlay','Skip'],['requests','Other']].map(x=>d.details[x[0]]?'<div style="white-space:pre-wrap"><b>'+x[1]+':</b> '+esc(d.details[x[0]])+'</div>':'').join('')+'</div>':'<div style="color:var(--text3);font-size:.72rem;margin-top:.5rem">The client has not sent their event-day details yet.</div>';
   const act='<div style="color:var(--text3);font-size:.72rem;margin-top:.4rem">'+(d.firstViewedAt?'Viewed '+(d.viewCount||1)+' time'+((d.viewCount||1)===1?'':'s')+'. Last opened '+esc(when(d.lastViewedAt))+'.':'The client has not opened it yet.')+'</div>';
+  const pend=evPortalActivity().some(x=>x.p.id===p.id);
   return '<div style="'+box+'"><div class="section-title" style="color:var(--gold);margin:0 0 .2rem">Client event page</div>'+
-    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><input type="text" class="form-input" readonly style="flex:1;min-width:220px;padding:.3rem .5rem" value="'+escAttr(u)+'" onfocus="this.select()"><button class="btn-sm btn-gold" onclick="evPortalCopy(\''+id+'\',this)">Copy link</button><a class="btn-sm" style="text-decoration:none" href="'+escAttr(u)+'" target="_blank" rel="noopener">Open</a>'+(p.email?'<button class="btn-sm" onclick="evPortalMail(\''+id+'\')">Email link</button>':'')+'</div>'+act+
+    '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><input type="text" class="form-input" readonly style="flex:1;min-width:220px;padding:.3rem .5rem" value="'+escAttr(u)+'" onfocus="this.select()"><button class="btn-sm btn-gold" onclick="evPortalCopy(\''+id+'\',this)">Copy link</button><a class="btn-sm" style="text-decoration:none" href="'+escAttr(u)+'" target="_blank" rel="noopener">Open</a>'+(p.email?'<button class="btn-sm" onclick="evPortalMail(\''+id+'\')">Email link</button>':'')+'</div>'+act+(pend?'<div style="margin-top:.3rem"><button class="btn-sm btn-gold" onclick="evPortalAck(\''+id+'\',this)">Mark activity seen</button><span style="color:var(--text3);font-size:.72rem;margin-left:.5rem">It is on your Gazette until you press this.</span></div>':'')+
     '<div style="margin-top:.5rem">'+
     row('Agreement','portalContractStatus','portalContractUrl',[['none','Not sent'],['sent','Sent to client'],['signed','Signed']],p.portalContractStatus,p.portalContractUrl)+
     row('Booking retainer','portalRetainerStatus','portalRetainerUrl',[['none','Not sent'],['sent','Invoice sent'],['paid','Paid']],p.portalRetainerStatus,p.portalRetainerUrl)+
     row('Final balance','portalBalanceStatus','portalBalanceUrl',[['none','Not sent'],['sent','Invoice sent'],['paid','Paid']],p.portalBalanceStatus,p.portalBalanceUrl)+'</div>'+
-    '<div style="color:var(--text3);font-size:.72rem;margin:.2rem 0 .5rem">Paste the Dropbox Sign link for the agreement and the QuickBooks payment link for each invoice. The client sees a button for each as soon as its status is set to sent.</div>'+
+    '<div style="color:var(--text3);font-size:.72rem;margin:.2rem 0 .5rem">Paste the Dropbox Sign link for the agreement and the QuickBooks payment link for each invoice, and set each to Sent so the client sees its button. Signed and Paid then update by themselves once the payment automation is switched on; until then, set them here.</div>'+
     '<label class="form-label">Note to the client (shows at the top of their page)</label><textarea class="form-input" rows="3" style="white-space:pre-wrap" onchange="evPortalSet(\''+id+'\',\'portalNote\',this.value)">'+esc(p.portalNote||'')+'</textarea>'+det+'</div>';
 }
 function evPipeBody(p){
@@ -6003,7 +6055,7 @@ function refreshAllLocationScopedData(){
 // plain page text again, nothing editable showing. Seeded once from
 // whatever was in the old structured step list, so nothing already
 // entered gets lost — freely reformat from there.
-let onbContent={host:'',venue:'',links:''};
+let onbContent={host:'',venue:'',links:'',goals:''};
 function rteEnsureNewTabLinks(html){
   // execCommand('createLink') has no way to set target itself, so every
   // link gets forced open-in-new-tab here instead, on both load and save —
@@ -6028,6 +6080,12 @@ function loadOnbContent(kind){
 }
 function seedOnbContent(kind){
   // One-time migration from the old structured step list, if any exists.
+  if(kind==='goals'){
+    const html='<h2>2027 Goals</h2><p><br></p>';
+    onbContent[kind]=html;
+    document.getElementById('rteBody-goals').innerHTML=html;
+    return;
+  }
   if(kind==='links'){
     const html='<h2>Links</h2><p>Click Edit to start writing.</p>';
     onbContent[kind]=html;
@@ -6082,6 +6140,22 @@ function rteCmd(kind,cmd,arg){
   document.getElementById('rteBody-'+kind).focus();
   document.execCommand(cmd,false,arg||null);
 }
+// ── 2027 Goals: a checkbox can sit in front of any line and be ticked even when the page is not in edit mode.
+function goalsCheckbox(){
+  const body=document.getElementById('rteBody-goals');body.focus();
+  document.execCommand('insertHTML',false,'<input type="checkbox" class="gl-cb">&nbsp;');
+}
+function goalsSave(){
+  const body=document.getElementById('rteBody-goals');if(!body)return;
+  const html=rteEnsureNewTabLinks(body.innerHTML);onbContent.goals=html;
+  if(db){try{db.collection('hq_data').doc('onbContent').set({goals:html},{merge:true});}catch(e){}}
+}
+document.addEventListener('change',function(e){
+  const t=e.target;if(!t||!t.classList||!t.classList.contains('gl-cb'))return;
+  if(t.checked)t.setAttribute('checked','checked');else t.removeAttribute('checked');
+  const row=t.closest('li,p,h2,h3,div:not(.rte-body)');if(row&&row.id!=='rteBody-goals')row.classList.toggle('gl-done',t.checked);
+  goalsSave();
+});
 function rteLink(kind){
   const body=document.getElementById('rteBody-'+kind);
   body.focus();
@@ -8945,6 +9019,7 @@ function init(){
   loadVenuesList();
   loadOnbContent('venue');
   loadOnbContent('links');
+  loadOnbContent('goals');
   loadHostSetupSchema();
   renderRoster();
   renderVenueManage();
@@ -10154,6 +10229,7 @@ function briefData(){
   add('sigil',d.sPending.length,plural(d.sPending.length,'paperwork reminder','paperwork reminders')+' to approve',d.sPending.map(x=>cut(x.label,60)).join('; ')+'.',dItems(d.sPending),"HQ > My Team > Sigil's desk > Reminders to approve");
   {const nl=(typeof evPipe!=='undefined'?evPipe:[]).filter(p=>p.viewed===false);if(nl.length)need.push({a:'raven',text:plural(nl.length,'new event lead','new event leads'),body:nl.slice(0,5).map(p=>['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.eventType||'(type not given)')+(p.eventDate?' on '+evDay(p.eventDate):', no date given')+(p.guests?', about '+p.guests+' guests':''),p.venueName||p.venueAddress?'Where: '+[p.venueName,p.venueAddress].filter(Boolean).join(', '):'',p.budget?'Quote: '+p.budget:''].filter(Boolean).join('\n')).join('\n\n')+(nl.length>5?'\n\n...and '+(nl.length-5)+' more.':''),foundBy:'Someone sent a quote from the Event Calculator on your website. HQ filed it under Events > Leads by itself. Raven only counts it and tells you.',where:'HQ > Private Events tab > Leads (also listed at the top of Leadnote). Press Mark viewed when you have seen it.',go:'evleads'});}
   {const rn=(typeof evReq!=='undefined'?evReq:[]).filter(r=>(r.status||'new')==='new');if(rn.length)need.push({a:'raven',text:plural(rn.length,'new event request','new event requests'),body:rn.slice(0,5).map(evReqLines).join('\n\n')+(rn.length>5?'\n\n...and '+(rn.length-5)+' more in the Inbox.':''),foundBy:'Someone filled out the Book Us For Your Event form, or sent you a quote from the Event Calculator, on your website. It lands in HQ by itself. Raven only counts it and tells you.',where:'HQ > Private Events tab > Inbox. Open the request there to call, text, email, tick the contract options, or press Add to Leads.',go:'evinbox'});}
+  {const ac=(typeof evPortalActivity==='function')?evPortalActivity():[];if(ac.length){const bk=ac.some(x=>(x.p.stage||'')==='booked');need.push({a:'raven',text:plural(ac.length,'client event page has','client event pages have')+' new activity',body:ac.slice(0,6).map(x=>{const p=x.p;return ['Who: '+(p.contactName||p.name||'(no name)')+(p.phone?', phone '+p.phone:'')+(p.email?', email '+p.email:''),'Event: '+(p.name||p.eventType||'(unnamed)')+(p.eventDate?' on '+evDay(p.eventDate):''),'What happened: the client '+x.w.map(y=>y.txt).join('; then ')+'.'].join('\n');}).join('\n\n')+(ac.length>6?'\n\n...and '+(ac.length-6)+' more.':''),foundBy:'The client used their private event page, or Dropbox Sign or QuickBooks reported a signature or payment. HQ picks it up by itself.',where:'HQ > Private Events tab > '+(bk?'Booked or Leads':'Leads')+' > open the event > Client event page box. Press Mark activity seen when you have read it.',go:'evportal',goList:bk?'booked':'leads'});}}
   {const fn=(typeof evFb!=='undefined'?evFb:[]).filter(r=>(r.status||'new')==='new');if(fn.length)need.push({a:'vesper',text:plural(fn.length,'new guest feedback','new guest feedback'),body:fn.slice(0,5).map(evFbLines).join('\n\n')+(fn.length>5?'\n\n...and '+(fn.length-5)+' more.':''),foundBy:'A guest filled out the Tell Us How We Did form on your website. It lands in HQ by itself. Vesper only counts it and tells you.',where:'HQ > Feedback tab. Mark it reviewed there when you have read it.',go:'fbinbox'});}
   {const wn=(typeof webLeads!=='undefined'?webLeads:[]).filter(l=>(l.status||'new')==='new');if(wn.length){
     const one=l=>{const nt=Array.isArray(l.preferredNights)?l.preferredNights.join(', '):(l.preferredNights||'');const ph=l.phone?String(l.phone):'',em=l.email?String(l.email):'';
@@ -13373,7 +13449,7 @@ const A={
     ov.addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(!b){if(e.target===ov)close();return;}
       if(b.dataset.bi==='item'){e.preventDefault();close();focusDraft(n.a,b.dataset.id);return;}
       if(b.dataset.bi==='desk'){e.preventDefault();close();if(n.items&&n.items[0])focusDraft(n.a,n.items[0].id);else A.open({dataset:{agent:n.a}});return;}
-      if(b.dataset.bi==='go'){e.preventDefault();close();if(n.go==='evinbox'){evGo('inbox');return;}if(n.go==='evleads'){evGo('leads');return;}if(n.go==='fbinbox'){evGo('feedback');return;}if(n.go==='weblead'){try{const dr=document.getElementById('tmDr');if(dr&&A.closedrawer)A.closedrawer();}catch(_){}
+      if(b.dataset.bi==='go'){e.preventDefault();close();if(n.go==='evinbox'){evGo('inbox');return;}if(n.go==='evleads'){evGo('leads');return;}if(n.go==='evportal'){evGo(n.goList||'leads');return;}if(n.go==='fbinbox'){evGo('feedback');return;}if(n.go==='weblead'){try{const dr=document.getElementById('tmDr');if(dr&&A.closedrawer)A.closedrawer();}catch(_){}
         const tb=[...document.querySelectorAll('.tab')].find(x=>/showTab\('leadnote'/.test(x.getAttribute('onclick')||''));if(tb)tb.click();
         setTimeout(()=>{const bx=document.getElementById('webReqBox');if(bx)bx.scrollIntoView({behavior:'smooth',block:'start'});},300);}return;}
       if(b.dataset.bi==='chk'){close();if(cb)cb.click();return;}
