@@ -1503,7 +1503,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   <div class="section-header">
     <div class="section-title">Events</div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-      <a class="btn-sm btn-gold" href="https://belladonnanights.github.io/belladonnatrivia/event-calculator.html" target="_blank" rel="noopener" style="text-decoration:underline;">Event Calculator ↗</a>
+      <a class="btn-sm btn-gold" href="https://belladonnanights.github.io/belladonnahqapp/event-calculator.html" target="_blank" rel="noopener" style="text-decoration:underline;">Event Calculator ↗</a>
       <a class="btn-sm btn-gold" href="https://belladonnanights.github.io/belladonnahqapp/private-event-book.html" target="_blank" rel="noopener" style="text-decoration:none;">Private Event booking form ↗</a>
       <a class="btn-sm" href="https://belladonnanights.github.io/belladonnatrivia/feedback.html" target="_blank" rel="noopener" style="text-decoration:none;">Feedback form ↗</a>
     </div>
@@ -5356,6 +5356,19 @@ function evHoldBanner(){
 
 /* ── Client event page (my-event.html): one private link per private-event client. HQ keeps eventPortal/<token> up to date by itself from the event card; the client only writes their event-day details and view counts. Contract = Dropbox Sign link, payments = QuickBooks links. ── */
 const _evPortalSent={};
+// Email the client a link to the Event Calculator with what we already know filled in.
+function evCalcUrl(p){
+  const q=new URLSearchParams(),n=p.contactName||'';
+  if(n)q.set('name',n);if(p.email)q.set('email',p.email);if(p.phone)q.set('phone',p.phone);if(p.eventDate)q.set('date',p.eventDate);
+  q.set('type',/wedding|shower/i.test(p.eventType||'')?'wedding':'private');
+  try{return new URL('event-calculator.html?'+q.toString(),location.href).href;}catch(e){return 'event-calculator.html?'+q.toString();}
+}
+function evCalcMail(id){
+  const p=evPipe.find(x=>x.id===id);if(!p||!p.email)return;
+  const first=String(p.contactName||'').split(' ')[0]||'there';
+  const body='Hi '+first+',\n\nThanks for reaching out about your '+(p.eventType?String(p.eventType).toLowerCase():'event')+'. The quickest way to get your full quote is our event calculator. Pick your services, add your details and an optional timeline, and you will see your estimate right away. I filled in what I already have for you.\n\n'+evCalcUrl(p)+'\n\nOnce you send it, everything comes straight to me and I will follow up personally.\n\nDo you have any questions I can answer while you look it over?\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
+  location.href='mailto:'+encodeURIComponent(p.email).replace('%40','@')+'?subject='+encodeURIComponent('Your Belladonna event quote')+'&body='+encodeURIComponent(body);
+}
 function evPortalUrl(tok){try{return new URL('my-event.html?c='+tok,location.href).href;}catch(e){return 'my-event.html?c='+tok;}}
 function evPortalBuild(p){
   const q=p.quote&&Array.isArray(p.quote.items)?p.quote:null;let quote=null;
@@ -5432,7 +5445,7 @@ function evPipeCards(k){
   evSortList(list,k).forEach(p=>{
     const st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1],due=p.nextFollowUp&&p.nextFollowUp<=today,isNew=p.viewed===false;
     h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evPortalTag(p)+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
-      '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
+      '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+(p.email&&['prospect','lead','quoted','agreement'].includes(p.stage||'lead')?'<button class="btn-sm btn-gold" title="Opens an email to them with a link to the Event Calculator, with their details already filled in" onclick="evCalcMail(\''+p.id+'\')">Email calculator link</button>':'')+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
   });
   return h;
 }
