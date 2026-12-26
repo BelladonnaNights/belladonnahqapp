@@ -1629,6 +1629,7 @@ renderAll();
 (function () {
   const Q = new URLSearchParams(location.search), set = (id, k) => { const v = Q.get(k); if (v) $(id).value = v; };
   set('rqName', 'name'); set('rqEmail', 'email'); set('rqPhone', 'phone');
+  const rf = (Q.get('ref') || '').trim().slice(0, 60); if (rf && $('rqHeard') && !$('rqHeard').value) $('rqHeard').value = 'Referred by ' + rf;
   const t = (Q.get('type') || '').toLowerCase();
   if (t === 'wedding' || t === 'private') { const r = document.querySelector(`input[name="etype"][value="${t}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }
   const d = Q.get('date'); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) { $('eventDate').value = d; $('eventDate').dispatchEvent(new Event('input', { bubbles: true })); }
