@@ -1732,9 +1732,9 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 
 <!-- 2027 GOALS -->
 <div class="panel" id="panel-goals">
-  <div class="section-header">
-    <div class="section-title">2027 Goals</div>
-  </div>
+  <div id="gbRoot"></div>
+  <details class="gb-notes">
+    <summary>Notes</summary>
   <div class="rte-toolbar" id="rteToolbar-goals" style="display:none;">
     <button type="button" onclick="rteCmd('goals','bold')"><b>B</b></button>
     <button type="button" onclick="rteCmd('goals','italic')"><i>I</i></button>
@@ -1757,6 +1757,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
   <div style="text-align:right;margin-top:0.6rem;">
     <button class="btn-sm btn-gold" id="rteToggleBtn-goals" onclick="rteToggle('goals')">Edit</button>
   </div>
+  </details>
 </div>
 
 <!-- INVENTORY -->
@@ -15301,5 +15302,302 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
 })();
 </script>
 
+<style id="goals-board-css">
+#panel-goals{--gb-ink:#0d0a10;--gb-card:#1a1124;--gb-pl:#a58ac4;--gb-pd:#8b5fb0;--gb-line:rgba(139,95,176,.55);--gb-gold:#d8b65e;--gb-text:#eee6d8;--gb-dim:#b3a9bd}
+:root[data-theme="light"] #panel-goals{--gb-ink:#fdfaf3;--gb-card:#f6efe6;--gb-pl:#6d4a8f;--gb-pd:#7c4f9e;--gb-line:rgba(124,79,158,.4);--gb-gold:#94701a;--gb-text:#2a2118;--gb-dim:#6a5f70}
+.gb{background:var(--gb-ink);color:var(--gb-text);border:2px solid var(--gb-gold);outline:1px solid var(--gb-line);outline-offset:-11px;padding:2.4rem 2.2rem;max-width:960px;margin:0 auto;font-family:'Cormorant Garamond',serif;font-size:1.12rem;line-height:1.45}
+.gb-brand{font-family:'Cinzel',serif;letter-spacing:.5em;font-size:.75rem;color:var(--gb-pl);text-align:center;text-transform:uppercase}
+.gb-title{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.09em;font-size:clamp(1.8rem,5vw,2.9rem);color:var(--gb-gold);text-align:center;margin:.3rem 0 0}
+.gb-year{display:flex;justify-content:center;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.3rem}
+.gb-year select{background:transparent;color:var(--gb-text);border:none;font-family:'Cinzel',serif;font-size:1.1rem;letter-spacing:.3em;cursor:pointer}
+.gb-year option{background:var(--gb-card)}
+.gb-h{display:flex;align-items:center;gap:1rem;margin:2rem 0 .8rem;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.24em;font-size:.95rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-h:after{content:'';flex:1;height:1px;background:var(--gb-line)}
+.gb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.gb-card{background:var(--gb-card);border:1px solid var(--gb-gold);text-align:center;padding:1rem .8rem}
+.gb-num{font-family:'Cinzel',serif;font-weight:700;font-size:2.4rem;color:var(--gb-gold);line-height:1.1}
+.gb-sub{white-space:pre-wrap;margin-top:.3rem}
+.gb-now{margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--gb-line);font-family:'DM Sans',sans-serif;font-size:.8rem}
+.gb-bar{height:5px;background:var(--gb-line);margin:.45rem 0 0}.gb-bar i{display:block;height:100%;background:var(--gb-gold)}
+.gb-mut{color:var(--gb-dim);font-family:'DM Sans',sans-serif;font-size:.74rem}
+.gb details>summary{cursor:pointer;list-style:none}.gb details>summary::-webkit-details-marker{display:none}
+.gb-list{text-align:left;margin:.5rem 0 0;padding:0;list-style:none;font-family:'DM Sans',sans-serif;font-size:.76rem}
+.gb-list li{padding:.2rem 0;border-bottom:1px solid var(--gb-line)}
+.gb-task{margin:.15rem 0}
+.gb-row{display:flex;gap:.7rem;align-items:flex-start;padding:.25rem 0}
+.gb-row input[type=checkbox],.gb-step input[type=checkbox]{width:17px;height:17px;accent-color:var(--gb-pd);cursor:pointer;flex:none;margin-top:.25rem}
+.gb-name{flex:1;cursor:pointer;white-space:pre-wrap}
+.gb-name:before{content:'◆';color:var(--gb-pd);font-size:.65rem;margin-right:.6rem;vertical-align:2px}
+.gb-tag{font-family:'DM Sans',sans-serif;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--gb-line);color:var(--gb-pl);padding:.1rem .5rem;border-radius:999px;margin-top:.2rem;white-space:nowrap}
+.gb-open{background:var(--gb-card);border-left:3px solid var(--gb-pd);padding:.8rem 1rem;margin:0 0 .6rem 1.7rem}
+.gb label{display:block;font-family:'DM Sans',sans-serif;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gb-dim);margin:.5rem 0 .2rem}
+.gb textarea,.gb input[type=text],.gb input[type=number],.gb input[type=month],.gb .gb-sel{width:100%;box-sizing:border-box;background:var(--gb-ink);color:var(--gb-text);border:1px solid var(--gb-line);padding:.45rem .6rem;font-family:'DM Sans',sans-serif;font-size:.85rem;border-radius:4px}
+.gb textarea{resize:vertical;min-height:2.4rem}
+.gb-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;align-items:center}
+.gb-b{background:transparent;border:1px solid var(--gb-line);color:var(--gb-pl);font-family:'DM Sans',sans-serif;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .8rem;border-radius:999px;cursor:pointer}
+.gb-b.g{border-color:var(--gb-gold);color:var(--gb-gold)}
+.gb-step{display:flex;gap:.5rem;align-items:flex-start;margin-bottom:.35rem}.gb-step textarea{flex:1}
+.gb-sent{font-family:'DM Sans',sans-serif;font-size:.76rem;color:var(--gb-gold);padding:.25rem 0 .25rem 1.7rem;white-space:pre-wrap}
+.gb-fold{margin-top:1.6rem;border-top:1px solid var(--gb-line);padding-top:.7rem}
+.gb-fold>summary{font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.8rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-fold>summary:before{content:'▸ '}.gb-fold[open]>summary:before{content:'▾ '}
+.gb-notes{max-width:960px;margin:1.2rem auto 0}.gb-notes>summary{cursor:pointer;font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.8rem;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
+@media(max-width:600px){.gb{padding:1.6rem 1.1rem}.gb-tag{display:none}}
+</style>
+<script id="goals-board-js">
+/* ── 2027 Goals board. Saved to Firebase (hq_data/goals-board). Numbers are counted from the venue schedules,
+   the HQ schedule, Venue Events and the Events pipeline; nothing is typed in twice. ── */
+(function(){
+const COLS=[['now','Start Now'],['next','Next'],['then','Then']];
+const TAGS=['Gigs','Events','Weddings','Foundation'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let D=null,loaded=false,err='',subs=false,posts=[],hide=[],pipe=[],year=2027,lastHtml='',editTargets=false,checking=false;
+const open={},sent={};
+const uid=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>key(new Date());
+const nice=k=>k?new Date(k+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const endOfMonth=ym=>{const p=String(ym).split('-').map(Number);return key(new Date(p[0],p[1],0,12));};
+const monthName=ym=>MON[(+String(ym).split('-')[1]||1)-1];
+
+function seedYear(y){
+  const t=(col,text,tag)=>({id:uid(),col,text,tag,notes:'',steps:[],done:''});
+  return {
+    targets:{gigs:15,gigsText:'gigs a week\nby December',events:2,eventsText:'events a month,\non top of gigs',weddings:9,weddingsText:'summer weddings\ngoal for 2028\n(2–4 in 2027)',weddingYear:2028,yearLow:2,yearHigh:4,summerFrom:6,summerTo:9},
+    checkpoints:[{n:7,by:y+'-04'},{n:11,by:y+'-08'},{n:15,by:y+'-12'}],
+    baseline:null,checkins:[],
+    tasks:[
+      t('now','Finish host onboarding training','Gigs'),t('now','Get on gig sites for weddings and events','Weddings'),
+      t('now','Make host, venue and wedding/event lead flows work end to end','Foundation'),t('now','Post consistently','Foundation'),
+      t('next','Plan venue and private events 1–2 months ahead for pitching','Events'),t('next','Get the call-out tree running','Gigs'),
+      t('next','Launch Belladonna Moth with enough games to pitch a weekly “Belladonna Games” night','Gigs'),t('next','Finish at least HUSH and give it to Peter to rewrite for sale','Foundation'),
+      t('then','Get host management coasting','Gigs'),t('then','Hire a social media manager','Foundation'),t('then','Figure out the area manager','Foundation')
+    ]};
+}
+function save(){
+  if(!loaded||!db)return;
+  try{db.collection('hq_data').doc('goals-board').set({value:JSON.stringify(D)}).catch(cloudSaveFailed);}catch(e){cloudSaveFailed(e);}
+}
+function listen(){
+  if(subs||!db)return;subs=true;
+  db.collection('hq_data').doc('goals-board').onSnapshot(sn=>{
+    if(!sn.exists){
+      if(sn.metadata&&sn.metadata.fromCache)return;
+      D={years:{2027:seedYear(2027)}};loaded=true;save();
+    }else{
+      try{D=JSON.parse(sn.data().value);loaded=true;}catch(e){err='The saved goals could not be read.';}
+    }
+    render();
+  },e=>{err='Could not load goals: '+e.message;subs=false;render();});
+  db.collection('socialPosts').where('type','==','big').onSnapshot(sn=>{posts=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{});
+  db.collection('socialLibrary').onSnapshot(sn=>{const h=sn.docs.find(d=>d.id==='hide');hide=h?(h.data().ids||[]):[];render();},()=>{});
+  db.collection('eventPipeline').onSnapshot(sn=>{pipe=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{});
+  try{vmxStartOnce();}catch(e){}
+}
+
+/* ── counting ── */
+const ready=()=>!!venuesLoadedFromServer&&(!rtdb||!!window.__vmxMaster);
+function weeklyNights(){
+  const t=today(),seen={};
+  (venues||[]).forEach(v=>{
+    if(!v||!v.name||v.inactive||v.noRecurring)return;
+    if(v.startDate&&v.startDate>t)return;
+    if(v.trial&&v.trialEnd&&v.trialEnd<t)return;
+    venueEditorSlots(v).forEach(s=>{
+      if(!s.kind||!s.day||!vmxLive(s.status)||s.status==='one-time'||(s.cadence||'weekly')!=='weekly')return;
+      seen[(v.venueId||normVenueName(v.name))+'|'+(plannerKindKey(s.kind)||s.kind)+'|'+s.day]={venue:v.name,kind:s.kind,day:s.day};
+    });
+  });
+  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  return Object.values(seen).sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||a.venue.localeCompare(b.venue));
+}
+function allEvents(){
+  const out=[],have={},gigs=(typeof gigSchedule!=='undefined'?gigSchedule:[]);
+  const add=(date,venue,name,wedding,id)=>out.push({date,venue:venue||'',name:name||'Event',wedding:!!wedding,id});
+  const isEv=g=>g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.kind==='Events';
+  gigs.forEach(g=>{
+    const id='g_'+g.id+'_ev';
+    if(!g.date||g.status==='cancelled'||!isEv(g)||hide.includes(id))return;
+    have[id]=1;add(g.date,g.venue,g.bigName||g.title||g.kind,false,id);
+  });
+  posts.forEach(p=>{
+    if(!p.date||have[p.id]||hide.includes(p.id)||/^g_.+_ev$/.test(p.id))return;
+    const title=String(p.title||'').replace(/^(?:Big night|Venue Event):\s*/i,''),m=/\sat\s(.+)$/.exec(title);
+    add(p.date,m?m[1]:'',title.replace(/\s+at\s+[^]+$/,''),false,p.id);
+  });
+  const used={};
+  pipe.forEach(p=>{
+    if(!p.eventDate||(p.stage!=='booked'&&p.stage!=='done'))return;
+    const wed=/wedding/i.test(p.eventType||'')&&!/shower/i.test(p.eventType||''),vn=normVenueName(p.venueName);
+    const same=vn&&out.find(x=>x.date===p.eventDate&&normVenueName(x.venue)===vn&&!used[x.id]);
+    if(same){used[same.id]=1;if(wed)same.wedding=true;return;}
+    add(p.eventDate,p.venueName,p.name||p.eventType,wed,p.id);
+  });
+  return out.sort((a,b)=>a.date<b.date?-1:1);
+}
+function counts(y){
+  const Y=D.years[y],T=Y.targets,ev=allEvents(),now=new Date();
+  const m=now.getFullYear()<y?0:now.getFullYear()>y?11:now.getMonth(),ym=y+'-'+String(m+1).padStart(2,'0');
+  const summer=yr=>ev.filter(e=>e.wedding&&e.date.slice(0,4)===String(yr)&&+e.date.slice(5,7)>=T.summerFrom&&+e.date.slice(5,7)<=T.summerTo);
+  return {nights:weeklyNights(),ym,month:ev.filter(e=>e.date.slice(0,7)===ym),thisY:summer(y),future:T.weddingYear!==y?summer(T.weddingYear):[]};
+}
+/* record the starting number once, and the day each checkpoint is first reached */
+function mark(y,n){
+  const Y=D.years[y],t=today();
+  if(!ready()||!n)return;
+  let changed=false;
+  if(Y.baseline==null&&+t.slice(0,4)<=y){Y.baseline={n,date:t>y+'-01-01'?t:y+'-01-01'};changed=true;}
+  Y.checkpoints.forEach(c=>{if(!c.hit&&n>=c.n&&t<=endOfMonth(c.by)&&+t.slice(0,4)>=y-1){c.hit=t;changed=true;}});
+  if(changed)save();
+}
+function cpStatus(Y,c,i,n){
+  const t=today(),end=endOfMonth(c.by);
+  if(c.hit)return 'Hit '+nice(c.hit);
+  if(!ready())return 'Counting…';
+  if(t>end)return 'Missed';
+  if(i&&t<=endOfMonth(Y.checkpoints[i-1].by))return (c.n-n)+' to go';
+  const prev=i?Y.checkpoints[i-1]:null,base=Y.baseline||{n,date:t};
+  const from=prev?endOfMonth(prev.by):base.date,fromN=prev?prev.n:base.n,span=new Date(end)-new Date(from);
+  const frac=span>0?Math.min(1,Math.max(0,(new Date(t)-new Date(from))/span)):0;
+  const expect=Math.floor(fromN+(c.n-fromN)*frac);
+  return (n>=expect?'On track':'Behind')+' · '+(c.n-n)+' to go';
+}
+
+/* ── drawing ── */
+const btn=(a,label,extra,cls)=>'<button type="button" class="gb-b'+(cls?' '+cls:'')+'" data-gb="'+a+'" '+(extra||'')+'>'+label+'</button>';
+const field=(label,k,val,type,extra)=>'<div><label>'+label+'</label>'+(type==='area'?'<textarea rows="3" data-k="'+k+'" '+(extra||'')+'>'+E(val)+'</textarea>':'<input type="'+(type||'text')+'" data-k="'+k+'" value="'+E(val)+'" '+(extra||'')+'>')+'</div>';
+const bar=(n,of)=>'<div class="gb-bar"><i style="width:'+Math.min(100,Math.round(100*n/(of||1)))+'%"></i></div>';
+const listOf=(sum,rows)=>'<details data-d="'+sum.id+'"'+(open[sum.id]?' open':'')+'><summary class="gb-mut">'+sum.text+' ▾</summary><ul class="gb-list">'+(rows.join('')||'<li>None yet</li>')+'</ul></details>';
+function cards(y,Y,c){
+  const T=Y.targets,openN=tag=>{const n=Y.tasks.filter(x=>!x.done&&x.tag===tag).length;return '<div class="gb-mut">'+(n?n+' open task'+(n===1?'':'s'):'No open tasks')+'</div>';};
+  const evRow=e=>'<li>'+E(nice(e.date))+' · '+E(e.name)+(e.venue?' · '+E(e.venue):'')+(e.wedding?' · wedding':'')+'</li>';
+  const n=c.nights.length;
+  return '<div class="gb-cards">'+
+   '<div class="gb-card"><div class="gb-num">'+T.gigs+'</div><div class="gb-sub">'+E(T.gigsText)+'</div><div class="gb-now">'+(ready()?'<b>'+n+' of '+T.gigs+'</b> weekly now'+bar(n,T.gigs):'Counting…')+listOf({id:'l-gigs',text:'Which nights'},c.nights.map(x=>'<li>'+E(x.day)+' · '+E(x.venue)+' · '+E(x.kind)+'</li>'))+openN('Gigs')+'</div></div>'+
+   '<div class="gb-card"><div class="gb-num">'+T.events+'</div><div class="gb-sub">'+E(T.eventsText)+'</div><div class="gb-now"><b>'+c.month.length+' of '+T.events+'</b> in '+monthName(c.ym)+bar(c.month.length,T.events)+listOf({id:'l-ev',text:'Which events'},c.month.map(evRow))+openN('Events')+'</div></div>'+
+   '<div class="gb-card"><div class="gb-num">'+T.weddings+'</div><div class="gb-sub">'+E(T.weddingsText)+'</div><div class="gb-now"><b>'+c.thisY.length+'</b> booked for summer '+y+' (goal '+T.yearLow+'–'+T.yearHigh+')'+bar(c.thisY.length,T.yearLow)+(T.weddingYear!==y?'<div style="margin-top:.35rem"><b>'+c.future.length+' of '+T.weddings+'</b> booked for summer '+T.weddingYear+'</div>':'')+listOf({id:'l-wed',text:'Which weddings'},c.thisY.concat(c.future).map(evRow))+openN('Weddings')+'</div></div></div>';
+}
+function targetForm(Y){
+  const T=Y.targets,g=(k,l,type)=>field(l,'T.'+k,T[k],type),month=(k,l)=>'<div><label>'+l+'</label><select class="gb-sel" data-k="T.'+k+'">'+MON.map((m,i)=>'<option value="'+(i+1)+'"'+(T[k]===i+1?' selected':'')+'>'+m+'</option>').join('')+'</select></div>';
+  return '<div class="gb-open" style="margin-left:0;margin-top:1rem"><div class="gb-cards"><div>'+g('gigs','Weekly gigs target','number')+g('gigsText','Gigs card wording','area')+'</div><div>'+g('events','Events a month target','number')+g('eventsText','Events card wording','area')+'</div><div>'+g('weddings','Summer weddings target','number')+g('weddingsText','Weddings card wording','area')+g('weddingYear','Year for that target','number')+g('yearLow','This year, at least','number')+g('yearHigh','This year, up to','number')+month('summerFrom','Summer starts')+month('summerTo','Summer ends')+'</div></div><label>Checkpoints</label><div class="gb-cards">'+Y.checkpoints.map((c,i)=>'<div>'+field('Gigs','C.'+i+'.n',c.n,'number')+field('By the end of','C.'+i+'.by',c.by,'month')+'</div>').join('')+'</div><div class="gb-btns">'+btn('targets-done','Done','','g')+'</div></div>';
+}
+function taskHtml(x){
+  const id=E(x.id),a='data-id="'+id+'"';
+  let h='<div class="gb-task"><div class="gb-row"><input type="checkbox" data-gb="done" '+a+(x.done?' checked':'')+'><span class="gb-name" data-gb="fold" '+a+'>'+E(x.text||'(no name)')+'</span>'+(x.done?'<span class="gb-mut">'+nice(x.done)+'</span>':'')+'<span class="gb-tag">'+E(x.tag)+'</span></div>';
+  if(open[x.id]){
+    h+='<div class="gb-open">'+field('Task','text',x.text,'area',a)+field('Notes','notes',x.notes,'area',a)+
+      '<label>Smaller steps</label>'+x.steps.map((s,i)=>'<div class="gb-step"><input type="checkbox" data-gb="step" '+a+' data-i="'+i+'"'+(s.done?' checked':'')+'><textarea rows="1" data-k="step" data-i="'+i+'" '+a+'>'+E(s.t)+'</textarea>'+btn('step-del','✕',a+' data-i="'+i+'"')+'</div>').join('')+btn('step-add','+ Step',a)+
+      '<label>Goal it moves</label><select class="gb-sel" data-k="tag" '+a+'>'+TAGS.map(t=>'<option'+(x.tag===t?' selected':'')+'>'+t+'</option>').join('')+'</select><div class="gb-btns">'+
+      (x.done?'':btn('up','↑ Up',a)+btn('down','↓ Down',a)+COLS.filter(c=>c[0]!==x.col).map(c=>btn('move','Move to '+c[1],a+' data-col="'+c[0]+'"')).join(''))+btn('del','Delete',a)+'</div></div>';
+  }
+  return h+'</div>';
+}
+function column(Y,col){
+  let h=Y.tasks.filter(x=>x.col===col&&!x.done).map(taskHtml).join('');
+  h+=(sent[col]||[]).map(s=>'<div class="gb-sent">'+E(s)+'</div>').join('');
+  return h+'<div class="gb-btns">'+btn('add','+ Add task','data-col="'+col+'"')+'</div>';
+}
+function checkinHtml(y,Y,c){
+  let h='';
+  if(checking){
+    const ym=today().slice(0,7);
+    h+='<div class="gb-open" style="margin-left:0">'+'<label>Month</label><input type="month" id="gb-ci-month" value="'+ym+'"><label>How did it go</label><textarea rows="4" id="gb-ci-note"></textarea><div class="gb-btns">'+btn('ci-save','Save check-in','','g')+btn('ci-cancel','Cancel')+'</div></div>';
+  }
+  h+=Y.checkins.slice().reverse().map(k=>'<details class="gb-task" data-d="'+E(k.id)+'"'+(open[k.id]?' open':'')+'><summary class="gb-row"><span class="gb-name">'+E(monthName(k.month)+' '+k.month.slice(0,4))+'</span></summary><div class="gb-open"><div class="gb-mut">Saved '+nice(k.saved)+' · '+k.gigs+' weekly gigs · '+k.events+' events that month · '+k.weddings+' summer weddings booked for '+y+'</div><label>Finished that month</label><ul class="gb-list">'+(k.done.map(d=>'<li style="white-space:pre-wrap">'+E(d)+'</li>').join('')||'<li>Nothing ticked off</li>')+'</ul>'+field('How did it go','ci',k.note,'area','data-id="'+E(k.id)+'"')+'<div class="gb-btns">'+btn('ci-del','Delete','data-id="'+E(k.id)+'"')+'</div></div></details>').join('');
+  return h||'<div class="gb-mut" style="margin-top:.5rem">No check-ins yet</div>';
+}
+function render(force){
+  const el=document.getElementById('gbRoot');if(!el)return;
+  const f=document.activeElement;
+  if(!force&&f&&el.contains(f)&&/^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)&&f.type!=='checkbox')return;
+  if(err||!loaded){el.innerHTML='<div class="empty-state">'+E(err||'Loading goals…')+'</div>';lastHtml='';return;}
+  if(!D.years[year])year=+Object.keys(D.years)[0];
+  const Y=D.years[year],c=counts(year),n=c.nights.length;
+  mark(year,n);
+  const years=Object.keys(D.years).map(Number).sort(),last=years[years.length-1];
+  const done=Y.tasks.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:-1);
+  let h='<div class="gb"><div class="gb-brand">Belladonna Entertainment</div><div class="gb-title">THE ROAD AHEAD</div><div class="gb-year"><select data-gb="year">'+years.map(v=>'<option'+(v===year?' selected':'')+'>'+v+'</option>').join('')+'</select>'+(new Date().getFullYear()>=last?btn('new-year','Start '+(last+1)):'')+'</div>'+
+    '<div class="gb-h">The Targets</div>'+cards(year,Y,c)+(editTargets?targetForm(Y):'<div class="gb-btns" style="justify-content:flex-end">'+btn('targets-edit','Edit targets')+'</div>')+
+    '<div class="gb-h">Checkpoints</div><div class="gb-cards">'+Y.checkpoints.map((k,i)=>'<div class="gb-card"><div class="gb-num">'+k.n+'</div><div>gigs by '+monthName(k.by)+'</div><div class="gb-now">'+cpStatus(Y,k,i,n)+'</div></div>').join('')+'</div>'+
+    COLS.map(col=>'<div class="gb-h">'+col[1]+'</div>'+column(Y,col[0])).join('')+
+    '<details class="gb-fold" data-d="done"'+(open.done?' open':'')+'><summary>Done ('+done.length+')</summary>'+(done.map(taskHtml).join('')||'<div class="gb-mut">Nothing yet</div>')+'</details>'+
+    '<div class="gb-h">Monthly Check-in</div>'+(checking?'':'<div class="gb-btns">'+btn('ci-new','+ Monthly check-in','','g')+'</div>')+checkinHtml(year,Y,c)+'</div>';
+  if(force||h!==lastHtml){el.innerHTML=h;lastHtml=h;}
+}
+
+/* ── actions ── */
+const cur=()=>D.years[year];
+const task=id=>cur().tasks.find(x=>x.id===id);
+function changed(){save();render(true);}
+function act(el){
+  const a=el.dataset.gb,id=el.dataset.id,x=id&&task(id),i=+el.dataset.i,Y=cur();
+  const title=()=>String(x.text||'(no name)').split('\n')[0];
+  const colName=k=>COLS.find(c=>c[0]===k)[1];
+  if(a==='fold'){open[id]=!open[id];render(true);return;}
+  if(a==='done'){
+    if(el.checked){x.done=today();(sent[x.col]=sent[x.col]||[]).push('Sent to Done: '+title());open.done=open.done||false;}
+    else{x.done='';sent[x.col]=(sent[x.col]||[]).filter(s=>s!=='Sent to Done: '+title());}
+    open[id]=false;return changed();
+  }
+  if(a==='step'){x.steps[i].done=el.checked;return changed();}
+  if(a==='step-add'){x.steps.push({t:'',done:false});return changed();}
+  if(a==='step-del'){x.steps.splice(i,1);return changed();}
+  if(a==='add'){const t={id:uid(),col:el.dataset.col,text:'',tag:'Foundation',notes:'',steps:[],done:''};Y.tasks.push(t);open[t.id]=true;return changed();}
+  if(a==='del'){if(!confirm('Delete this task?'))return;Y.tasks=Y.tasks.filter(t=>t.id!==id);return changed();}
+  if(a==='move'){
+    const to=el.dataset.col,from=x.col;(sent[from]=sent[from]||[]).push('Sent to '+colName(to)+': '+title());
+    Y.tasks=Y.tasks.filter(t=>t!==x);x.col=to;Y.tasks.push(x);open[id]=false;return changed();
+  }
+  if(a==='up'||a==='down'){
+    const L=Y.tasks.filter(t=>t.col===x.col&&!t.done),j=L.indexOf(x)+(a==='up'?-1:1);if(j<0||j>=L.length)return;
+    const p=Y.tasks.indexOf(x),q=Y.tasks.indexOf(L[j]);[Y.tasks[p],Y.tasks[q]]=[Y.tasks[q],Y.tasks[p]];return changed();
+  }
+  if(a==='targets-edit'){editTargets=true;render(true);return;}
+  if(a==='targets-done'){editTargets=false;render(true);return;}
+  if(a==='ci-new'){checking=true;render(true);return;}
+  if(a==='ci-cancel'){checking=false;render(true);return;}
+  if(a==='ci-save'){
+    const month=document.getElementById('gb-ci-month').value||today().slice(0,7),note=document.getElementById('gb-ci-note').value,c=counts(year);
+    if(!ready()){hqToast('Still counting your gigs. Try again in a moment.',true);return;}
+    Y.checkins.push({id:uid(),month,saved:today(),note,gigs:c.nights.length,events:allEvents().filter(e=>e.date.slice(0,7)===month).length,weddings:c.thisY.length,done:Y.tasks.filter(t=>t.done&&t.done.slice(0,7)===month).map(t=>t.text)});
+    Y.checkins.sort((p,q)=>p.month<q.month?-1:1);checking=false;return changed();
+  }
+  if(a==='ci-del'){if(!confirm('Delete this check-in?'))return;Y.checkins=Y.checkins.filter(k=>k.id!==id);return changed();}
+  if(a==='new-year'){
+    const last=Math.max(...Object.keys(D.years).map(Number)),ny=last+1,old=D.years[last];
+    if(!confirm('Start '+ny+'? Unfinished tasks are copied over and '+last+' stays saved.'))return;
+    const n=seedYear(ny);n.targets=JSON.parse(JSON.stringify(old.targets));n.tasks=JSON.parse(JSON.stringify(old.tasks.filter(t=>!t.done)));
+    n.checkpoints=old.checkpoints.map(c=>({n:c.n,by:ny+c.by.slice(4)}));
+    D.years[ny]=n;year=ny;editTargets=true;return changed();
+  }
+}
+function edit(el){
+  const k=el.dataset.k,v=el.value,id=el.dataset.id,Y=cur();
+  if(k.indexOf('T.')===0){const f=k.slice(2);Y.targets[f]=/Text$/.test(f)?v:(+v||0);}
+  else if(k.indexOf('C.')===0){const p=k.split('.'),c=Y.checkpoints[+p[1]];if(p[2]==='n')c.n=+v||0;else if(v)c.by=v;delete c.hit;}
+  else if(k==='ci'){const c=Y.checkins.find(x=>x.id===id);if(c)c.note=v;}
+  else{const x=task(id);if(!x)return;if(k==='step')x.steps[+el.dataset.i].t=v;else x[k]=v;}
+  save();
+}
+document.addEventListener('click',e=>{
+  const root=document.getElementById('gbRoot');if(!root||!root.contains(e.target))return;
+  const s=e.target.closest('summary');
+  if(s){const d=s.parentElement;if(d.dataset.d)open[d.dataset.d]=!d.open;return;}
+  const el=e.target.closest('[data-gb]');
+  if(el&&el.tagName!=='SELECT')act(el);
+});
+document.addEventListener('change',e=>{
+  const root=document.getElementById('gbRoot'),el=e.target;if(!root||!root.contains(el))return;
+  if(el.dataset.gb==='year'){year=+el.value;editTargets=false;checking=false;Object.keys(sent).forEach(k=>delete sent[k]);el.blur();render(true);}
+  else if(el.dataset.k)edit(el);
+});
+/* redraw once the cursor leaves a box, and keep the counts current while the tab is open */
+document.addEventListener('focusout',e=>{const root=document.getElementById('gbRoot');if(root&&root.contains(e.target))setTimeout(()=>{if(!root.contains(document.activeElement)&&!checking)render();},200);});
+function tick(){const p=document.getElementById('panel-goals');if(!p||!p.classList.contains('active'))return;listen();if(!checking)render();}
+setInterval(tick,2500);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.tab'))setTimeout(tick,50);});
+})();
+</script>
 </body>
 </html>
