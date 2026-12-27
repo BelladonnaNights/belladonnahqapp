@@ -10776,7 +10776,7 @@ Do not touch venues you did not just add except to draft.`},
 
 3. SUPPLY REQUESTS FROM THE NOTE. Treat any of these as a supply request: "need more", "I need more", "more ___ sheets", "out of", "ran out", "running low", "low on", "short on", "please restock", "bring more". When the host names categories in the note, even casually (for example "I need more 80s Synth and more 80s throwback sheets"), add ONE restock request PER category named. In that example that is two requests: "80s Synth" and "80s throwback". Never merge categories into one request. Never drop a category because a photo does not show it. Use the host's own wording for the category name.
 Each restock: setConfig doc "warden" with restocks{newId:{item (for example "Bingo sheets" or "Trivia answer sheets", whatever the host said), cat (the one category named; leave empty only if the host named none), note (the host's exact words), qty (what the host states, otherwise empty; never invent), host, venue, shiftId, status:"requested", requestedAt (ms)}}.
-Do not add a restock if one is already open with the same shiftId and cat. Do add it if only the shift is new.
+Do not add a restock if one is already open with the same shiftId and cat, or for the same venue and cat. Do add it if only the shift is new.
 
 4. If the host also asks for gobbers (daubers), clips, paper, prizes or any other supply, add a separate request for each.
 
@@ -15609,6 +15609,51 @@ document.addEventListener('focusout',e=>{const root=document.getElementById('gbR
 function tick(){const p=document.getElementById('panel-goals');if(!p||!p.classList.contains('active'))return;listen();if(!checking)render();}
 setInterval(tick,2500);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.tab'))setTimeout(tick,50);});
+})();
+</script>
+<script id="card-requests-js">
+/* ── Low-on-cards requests from the game screen and check-out go straight into Thorne's restock list and print run.
+   When one is delivered or removed, it is cleared so hosts can ask again. ── */
+(function(){
+let started=false,reqs=null,restocks=null;
+const tok=n=>String(n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const busy={};
+function sync(){
+  if(!reqs||!restocks||!venuesLoadedFromServer)return;
+  Object.entries(reqs).forEach(([key,r])=>{
+    if(!r||busy[key])return;
+    const ref=rtdb.ref('bingo/sessions/_cardRequests/'+key);
+    if(!r.imported){
+      busy[key]=1;
+      const v=(venues||[]).find(x=>x&&tok(x.name)===r.venueKey);
+      const rid=r.rid||('cr_'+String(key).replace(/[^A-Za-z0-9_-]/g,'')+'_'+r.at);
+      const row={item:'Bingo sheets',cat:String(r.cat||''),note:r.level==='Out'?'Out':'Low',qty:'',venue:v?v.name:String(r.venue||''),venueId:(v&&v.venueId)||'',host:String(r.host||''),requestedAt:r.at||Date.now()};
+      if(!restocks[rid])row.status='requested';
+      db.collection('agent_config').doc('warden').set({restocks:{[rid]:row}},{merge:true})
+        .then(()=>ref.update({imported:true,rid:rid}))
+        .catch(e=>console.warn('card request',e)).then(()=>{delete busy[key];});
+    }else{
+      const x=restocks[r.rid];
+      if(x&&x.status!=='delivered')return;
+      busy[key]=1;/* confirm against the server before letting hosts ask again */
+      db.collection('agent_config').doc('warden').get({source:'server'}).then(s=>{
+        const now=((s.data()||{}).restocks||{})[r.rid];
+        if(!now||now.status==='delivered')return ref.remove();
+        restocks=s.data().restocks;
+      }).catch(()=>{}).then(()=>{delete busy[key];});
+    }
+  });
+}
+function start(){
+  if(started||!db||!rtdb||!authInst||!authInst.currentUser)return;
+  started=true;
+  db.collection('agent_config').doc('warden').onSnapshot(s=>{
+    if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+    restocks=(s.exists&&s.data().restocks)||{};sync();
+  },()=>{started=false;});
+  rtdb.ref('bingo/sessions/_cardRequests').on('value',s=>{reqs=s.val()||{};sync();},()=>{});
+}
+setInterval(()=>{start();sync();},5000);
 })();
 </script>
 </body>
