@@ -1914,14 +1914,31 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
   .bs th:first-child{z-index:3;background:var(--surface2)}
   .bs-s{min-width:6.5rem;border:0;border-radius:999px;padding:.25rem .7rem;font-weight:700;text-align:center;text-align-last:center;cursor:pointer}
   .bs-none{background:var(--surface3);color:var(--text3)}
-  .bs-ok{background:#d9ead3;color:#1e6b2a}.bs-low{background:#ffe599;color:#4a3800}.bs-out{background:#f4cccc;color:#8b0000}.bs-way{background:#d9d2e9;color:#2f2259}
+  .bs-ok{background:#a3d392;color:#0d3d17}.bs-low{background:#ffe599;color:#4a3800}.bs-out{background:#f4cccc;color:#8b0000}.bs-way{background:#d9d2e9;color:#2f2259}
   .bs-s option{background:#fff;color:#000}
+  .bs-group th{position:static!important;text-align:left!important;background:#111!important;color:#c9a84c!important;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;padding:.5rem .6rem!important}
+  .bs-group th span{position:sticky;left:.6rem}
+  .bs-g{float:right;margin-left:.6rem;background:transparent;border:0;color:var(--text3);font-size:.7rem;cursor:pointer}
+  .bs-g option{background:#fff;color:#000}
+  .bs-ren{background:none;border:0;color:var(--text3);cursor:pointer;margin-left:.4rem}
+  .bs-ren:hover{color:var(--gold)}
+  .bs-view{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
+  .bs-t{border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:999px;padding:.3rem .8rem;font-weight:700;cursor:pointer}
+  .bs-t[aria-pressed="false"]{border-color:var(--border2);color:var(--text3);text-decoration:line-through}
   </style>
   <div class="section-header"><div><div class="section-title">Bingo Cards</div></div></div>
   <div class="bs-bar">
     <span class="bs-key"><i class="bs-ok">✓</i>Filled</span><span class="bs-key"><i class="bs-low">↓</i>Getting Low</span><span class="bs-key"><i class="bs-out">X</i>Out</span><span class="bs-key"><i class="bs-way">→</i>On The Way</span>
     <span style="flex:1"></span>
     <select class="form-input" id="bsAdd" style="width:auto;min-width:200px" onchange="bsAddVenue(this.value)"></select>
+  </div>
+  <div class="bs-view">
+    <button type="button" class="bs-t" data-bstype="evergreen">Evergreen</button><button type="button" class="bs-t" data-bstype="themed">Themed</button><button type="button" class="bs-t" data-bstype="holiday">Holiday</button>
+    <span style="flex:1"></span>
+    <select class="form-input" id="bsSort" style="width:auto;min-width:220px" aria-label="Sort">
+      <option value="type">By type</option><option value="az">A–Z</option>
+      <option value="need">Status: Out → Filled</option><option value="full">Status: Filled → Out</option>
+    </select>
   </div>
   <div id="bsGrid"></div>
 </div>
@@ -15701,9 +15718,32 @@ function seed(){
   batch.set(stockRef(),{seeded:now,cells,names,cols:{[a.key]:{id:a.id,name:a.name,at:1},[b.key]:{id:b.id,name:b.name,at:2}}},{merge:true});
   batch.commit().catch(e=>{seeding=false;fail(e);});
 }
+const GROUPS=[['evergreen','Evergreen'],['themed','Themed'],['holiday','Holiday']];
+const HOLIDAY=/hallowe|christmas|xmas|holiday|thanksgiving|valentine|patrick|easter|new ?year|4th of july|fourth of july|mardi gras|cinco de mayo|gingerbread/i;
+const groupOf=r=>((stock&&stock.groups)||{})[r.key]||(HOLIDAY.test(r.name)||Object.values(cats||{}).some(c=>c&&ck(c.title)===r.key&&HOLIDAY.test([c.group,c.genre].concat(c.genres||[]).join(' ')))?'holiday':'evergreen');
 const OPTS=[['','—',''],['ok','✓','Filled'],['low','↓','Getting Low'],['out','X','Out'],['way','→','On The Way']];
+// How she likes to look at it: which types show, and in what order. Saved with the grid.
+const viewNow=()=>{const v=(stock&&stock.view)||{};return{sort:v.sort||'type',hide:v.hide||{}};};
+function body(cols,list){
+  const v=viewNow(),shown=list.filter(r=>!v.hide[groupOf(r)]),az=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+  const line=r=>{const g=groupOf(r);return '<tr><td>'+esc(r.name)+'<button type="button" class="bs-ren" data-bsren="'+r.key+'" title="Rename">✎</button><select class="bs-g" data-gcat="'+r.key+'" title="Move to another section">'+GROUPS.map(o=>'<option value="'+o[0]+'"'+(o[0]===g?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>'+cols.map(c=>{const s=cellState(c,r.key);return '<td><select class="bs-s bs-'+(s||'none')+'" data-col="'+esc(c.key)+'" data-cat="'+r.key+'">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===s?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>';}).join('')+'</tr>';};
+  const none='<tr><td>Nothing to show.</td>'+cols.map(()=>'<td></td>').join('')+'</tr>';
+  if(v.sort==='type')return GROUPS.filter(g=>!v.hide[g[0]]).map(g=>{const mine=shown.filter(r=>groupOf(r)===g[0]);
+    return '<tr class="bs-group"><th colspan="'+(cols.length+1)+'"><span>'+g[1]+' · '+mine.length+'</span></th></tr>'+mine.map(line).join('');}).join('')||none;
+  if(v.sort==='az')shown.sort(az);
+  else{
+    // counts across the venue columns, compared in the order picked
+    const order=v.sort==='need'?['out','low','way','ok']:['ok','way','low','out'];
+    const score=new Map(shown.map(r=>{const st=cols.map(c=>cellState(c,r.key));return [r.key,order.map(o=>st.filter(s=>s===o).length)];}));
+    shown.sort((a,b)=>{const x=score.get(a.key),y=score.get(b.key);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];return az(a,b);});
+  }
+  return shown.map(line).join('')||none;
+}
+document.addEventListener('change',e=>{if(e.target.id==='bsSort')stockRef().set({view:{sort:e.target.value}},{merge:true}).catch(fail);});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bstype]');if(!b)return;
+  const k=b.dataset.bstype;stockRef().set({view:{hide:{[k]:!viewNow().hide[k]}}},{merge:true}).catch(fail);});
 function render(){
-  const box=document.getElementById('bsGrid');if(!box)return;
+if(!box)return;
   if(!stock&&!stockFresh){box.innerHTML='<div class="empty-state">Loading…</div>';return;}
   const cols=columns(),list=rows();
   const have=new Set(cols.map(c=>tok(c.name)));
@@ -15711,12 +15751,49 @@ function render(){
   document.getElementById('bsAdd').innerHTML='<option value="">+ Add venue column</option>'+add.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   const wrap=box.querySelector('.bs-wrap'),sx=wrap?wrap.scrollLeft:0,sy=wrap?wrap.scrollTop:0;
   box.innerHTML='<div class="bs-wrap"><table class="bs"><thead><tr><th>Category</th>'+cols.map(c=>'<th>'+esc(c.name)+'<button type="button" data-bsdel="'+esc(c.key)+'" title="Remove this column">✕</button></th>').join('')+'</tr></thead><tbody>'+
-    list.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(c=>{const s=cellState(c,r.key);return '<td><select class="bs-s bs-'+(s||'none')+'" data-col="'+esc(c.key)+'" data-cat="'+r.key+'">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===s?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+    body(cols,list)+'</tbody></table></div>';
+  const v=viewNow();
+  document.getElementById('bsSort').value=v.sort;
+  document.querySelectorAll('[data-bstype]').forEach(x=>x.setAttribute('aria-pressed',String(!v.hide[x.dataset.bstype])));
   const w=box.querySelector('.bs-wrap');w.scrollLeft=sx;w.scrollTop=sy;
 }
+// A new spelling goes everywhere the old one is: Bingo index, Vault list, print run and this grid.
+async function rename(r){
+  const n=String(prompt('Rename "'+r.name+'" to:',r.name)||'').trim(),nk=ck(n);
+  if(!n||!nk||n===r.name)return;
+  const retitle=t=>String(t).includes(r.name)?String(t).replace(r.name,()=>n):n;
+  const del=firebase.firestore.FieldValue.delete();
+  try{
+    const mine=Object.entries(cats||{}).filter(([,c])=>c&&c.title&&!c.classicBingo&&!c.themedBingo&&ck(c.title)===r.key);
+    const up={};mine.forEach(([id,c])=>{up[id+'/title']=retitle(c.title);});
+    if(mine.length)await rtdb.ref('bingo/landing/categories').update(up);
+    for(const [,c] of mine){
+      if(!c.vaultListId)continue;
+      const ref=db.collection('bingoLists').doc(c.vaultListId),s=await ref.get();
+      if(s.exists&&ck(s.data().name)===r.key)await ref.update({name:retitle(s.data().name),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+    const rs={};sheets().filter(x=>ck(x.cat)===r.key).forEach(x=>{rs[x.id]={cat:n};});
+    if(Object.keys(rs).length)await wardenRef().set({restocks:rs},{merge:true});
+    const names={[nk]:n},cells={},groups={},have=(stock&&stock.cells)||{},g=(stock&&stock.groups)||{};
+    if(nk!==r.key){
+      names[r.key]=del;
+      Object.keys(have).filter(k=>k.split('|')[1]===r.key).forEach(k=>{const to=k.split('|')[0]+'|'+nk;if(!have[to])cells[to]=have[k];cells[k]=del;});
+      if(g[r.key]){if(!g[nk])groups[nk]=g[r.key];groups[r.key]=del;}
+    }
+    const save={names};
+    if(Object.keys(cells).length)save.cells=cells;
+    if(Object.keys(groups).length)save.groups=groups;
+    await stockRef().set(save,{merge:true});
+    hqToast('Renamed to '+n);
+  }catch(e){fail(e);}
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bsren]');if(!b)return;
+  const r=rows().find(x=>x.key===b.dataset.bsren);if(r)rename(r);});
 window.bsAddVenue=function(name){if(!name)return;const c=colFor(name);
   stockRef().set({cols:{[c.key]:{id:c.id,name:c.name,at:Date.now()}},hidden:{[c.key]:firebase.firestore.FieldValue.delete()}},{merge:true}).catch(fail);};
-document.addEventListener('change',e=>{const t=e.target;if(!t.classList||!t.classList.contains('bs-s'))return;
+document.addEventListener('change',e=>{const t=e.target;if(!t.classList)return;
+  if(t.classList.contains('bs-g')){stockRef().set({groups:{[t.dataset.gcat]:t.value}},{merge:true}).catch(fail);return;}
+  if(!t.classList.contains('bs-s'))return;
   const c=columns().find(x=>x.key===t.dataset.col),r=rows().find(x=>x.key===t.dataset.cat);if(c&&r)setCell(c,r.key,r.name,t.value);});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bsdel]');if(!b)return;
   const c=columns().find(x=>x.key===b.dataset.bsdel);if(!c||!confirm('Remove the '+c.name+' column?'))return;
