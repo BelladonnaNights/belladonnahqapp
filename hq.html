@@ -2183,6 +2183,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedBingo" onchange="gigNeedsSync()"> Bingo</label><div id="gigBingoWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigBingoRounds" oninput="gigPicksRender()"></div></div>
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedTrivia" onchange="gigNeedsSync()"> Trivia</label><div id="gigTriviaWrap" style="display:none;margin-top:.4rem;"><label class="form-label">How many rounds</label><input type="number" min="1" class="form-input" id="gigTriviaRounds" oninput="gigPicksRender()"></div></div>
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedKaraoke" onchange="gigNeedsSync()"> Karaoke list</label></div>
+        <div class="form-group" style="grid-column:1/-1"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigNeedPrizes" onchange="document.getElementById('gigPrizes').style.display=this.checked?'block':'none'"> Prizes</label><textarea class="form-textarea" id="gigPrizes" style="display:none;margin-top:.4rem;min-height:60px;"></textarea></div>
       </div>
       <div id="gigPicksBox"></div>
     </div>
@@ -2751,7 +2752,7 @@ function veSets(){
   if(!S.nonticketed)S.nonticketed={name:'Non-ticketed',tasks:S.ticketed.tasks.filter(t=>!/ticket|wix/i.test(t.t||''))};
   return S;
 }
-function veKindOf(p){const S=veSets();return (p.evKind&&p.evKind!=='default'&&S[p.evKind])?p.evKind:'ticketed';}
+function veKindOf(p){const S=veSets();if(p.evKind&&p.evKind!=='default'&&S[p.evKind])return p.evKind;const g=veGigOf(p);return g&&g.kind&&!/event/i.test(g.kind)?'nonticketed':'ticketed';}
 function veSetFor(p){return veSets()[veKindOf(p)];}
 function veTkToggle(p){
   const k=veKindOf(p),b=(id,l)=>'<button type="button" onclick="event.stopPropagation();veKind(\''+escAttr(p.id)+'\',\''+id+'\')" style="cursor:pointer;padding:.25rem .65rem;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);'+(k===id?'background:var(--gold);color:#000;':'background:transparent;color:var(--gold);')+'">'+l+'</button>';
@@ -2761,7 +2762,7 @@ function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).l
 function veEvents(){
   const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
-    if(!g.date||g.date<t||g.status==='cancelled'||!(g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke))return;
+    if(!g.date||g.date<t||g.status==='cancelled'||!(g.needPrizes||g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
@@ -2833,7 +2834,7 @@ function hqLoadPicks(){
 function hqPickName(kind,p){if(!p)return '';const it=((hqPickO||{})[kind]||[]).find(x=>x.id===p.id);return it?it.name:(p.name||'');}
 function hqPickOptHtml(kind,cur){const items=(hqPickO||{})[kind]||[],has=cur&&cur.id&&items.some(x=>x.id===cur.id);
   return '<option value="">Not picked yet</option>'+(cur&&cur.id&&!has?'<option value="'+escAttr(cur.id)+'" selected>'+esc(cur.name||cur.id)+'</option>':'')+items.map(x=>'<option value="'+escAttr(x.id)+'"'+(cur&&cur.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');}
-function gigPicksTxt(s){const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));return o.join(' · ');}
+function gigPicksTxt(s){const pz=s.needPrizes?'Prizes'+(s.prizes?': '+s.prizes:''):'';const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));if(pz)o.push(pz);return o.join(' · ');}
 function veTime(p){const g=veGigOf(p);return time24((g&&g.time)||p.evTime||'')||'';}
 function veTimeSet(id,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,veGigOf(p)?{time:v||''}:{evTime:v||''});}
 function veNeedsLine(p,g){
@@ -2845,14 +2846,16 @@ function veNeedsLine(p,g){
   h+=head('bingo','Bingo',!!s.needBingo,s.bingoRounds||1);if(s.needBingo)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round',i,(s.bingoPicks||[])[i]||null);
   h+=head('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1);if(s.needTrivia)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round',i,(s.triviaPicks||[])[i]||null);
   h+=head('karaoke','Karaoke list',!!s.needKaraoke,null);if(s.needKaraoke)h+=row('karaoke','Karaoke list',0,s.karaokePick||null).replace(/ 1<\/span>/,'</span>');
+  h+=head('prizes','Prizes',!!s.needPrizes,null);if(s.needPrizes)h+='<textarea class="form-textarea" rows="3" style="margin:.25rem 0 0 1.4rem;width:calc(100% - 1.4rem)" onchange="vePrizes(\''+id+'\',this.value)">'+esc(s.prizes||'')+'</textarea>';
   return h+'</div>';
 }
+function vePrizes(id,v){const p=veEvents().find(x=>x.id===id);if(p)veNeedPatch(p,{prizes:v.trim()});}
 function veNeedPick(id,kind,i,val){const p=veEvents().find(x=>x.id===id);if(!p)return;const s=veGigOf(p)||p;
   const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;
   if(kind==='karaoke'){veNeedPatch(p,{karaokePick:pk});return;}
   const key=kind==='bingo'?'bingoPicks':'triviaPicks',n=Math.max(1,(kind==='bingo'?s.bingoRounds:s.triviaRounds)||1),arr=Array.from({length:n},(_,k)=>(s[key]||[])[k]||null);arr[i]=pk;veNeedPatch(p,{[key]:arr});}
-function veNeedPatch(p,patch){const g=veGigOf(p);if(g){Object.assign(g,patch);persistGig(g,false);try{renderScheduleAll();}catch(e){}veRender();hqToast('Saved.');}else veSave(p,patch);}
-function veNeedSet(id,k,on){const p=veEvents().find(x=>x.id===id);if(!p)return;const K=k==='bingo'?'Bingo':k==='trivia'?'Trivia':'Karaoke',patch={['need'+K]:!!on};if(k!=='karaoke')patch[k+'Rounds']=on?1:0;veNeedPatch(p,patch);}
+function veNeedPatch(p,patch){const g=veGigOf(p);if(['bingoPicks','karaokePick','triviaPicks'].some(k=>k in patch))patch=Object.assign({},patch,{picksAt:Date.now()});if(g){Object.assign(g,patch);persistGig(g,false);try{renderScheduleAll();}catch(e){}veRender();hqToast('Saved.');}else veSave(p,patch);}
+function veNeedSet(id,k,on){const p=veEvents().find(x=>x.id===id);if(!p)return;const K=k.charAt(0).toUpperCase()+k.slice(1),patch={['need'+K]:!!on};if(k==='bingo'||k==='trivia')patch[k+'Rounds']=on?1:0;veNeedPatch(p,patch);}
 function veNeedRounds(id,k,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,{[k+'Rounds']:Math.max(1,parseInt(v)||1)});}
 
 function veRename(id,v){
@@ -4484,12 +4487,12 @@ function loadGigSchedule(){
 }
 function saveGigScheduleLocal(){LS.set('gig-schedule',JSON.stringify(gigSchedule));}
 function persistGig(entry,isDelete,noMark){
-  try{if(noMark){}else if(isDelete)rnMark(entry,false);else rnClear(entry);}catch(e){}
+  try{if(noMark||(isDelete&&entry.overlay)){}else if(isDelete)rnMark(entry,false);else rnClear(entry);}catch(e){}
   _gigTouched[entry.id]=Date.now();
   const oldLoc=_gigLastLoc[entry.id];
   saveGigScheduleLocal();
   scheduleTipScheduleSync();
-  if(db){try{if(isDelete)db.collection('gig_schedule').doc(entry.id).delete();else db.collection('gig_schedule').doc(entry.id).set({date:entry.date,time:entry.time||'',endTime:entry.endTime||'',kind:entry.kind||'',venue:entry.venue,host:entry.host||'Unassigned',status:entry.status||'scheduled',notes:entry.notes||'',bigNight:!!entry.bigNight,fbEvent:!!entry.fbEvent,bigName:entry.bigName||'',needBingo:!!entry.needBingo,bingoRounds:entry.bingoRounds||0,needTrivia:!!entry.needTrivia,triviaRounds:entry.triviaRounds||0,needKaraoke:!!entry.needKaraoke,bingoPicks:entry.bingoPicks||[],triviaPicks:entry.triviaPicks||[],karaokePick:entry.karaokePick||null,seriesId:entry.seriesId||null,timeLocked:!!entry.timeLocked,cadence:entry.cadence||null,cadenceAnchor:entry.cadenceAnchor||null,locationId:entry.locationId||(currentLocationScope!=='ALL'?currentLocationScope:(locations[0]&&locations[0].code)||null)}).catch(cloudSaveFailed);}catch(e){cloudSaveFailed(e);}}
+  if(db){try{if(isDelete)db.collection('gig_schedule').doc(entry.id).delete();else db.collection('gig_schedule').doc(entry.id).set({date:entry.date,time:entry.time||'',endTime:entry.endTime||'',kind:entry.kind||'',venue:entry.venue,host:entry.host||'Unassigned',status:entry.status||'scheduled',notes:entry.notes||'',bigNight:!!entry.bigNight,fbEvent:!!entry.fbEvent,bigName:entry.bigName||'',needBingo:!!entry.needBingo,bingoRounds:entry.bingoRounds||0,needTrivia:!!entry.needTrivia,triviaRounds:entry.triviaRounds||0,needKaraoke:!!entry.needKaraoke,bingoPicks:entry.bingoPicks||[],triviaPicks:entry.triviaPicks||[],karaokePick:entry.karaokePick||null,needPrizes:!!entry.needPrizes,prizes:entry.prizes||'',overlay:!!entry.overlay,venueId:entry.venueId||null,picksAt:entry.picksAt||0,picksApplied:entry.picksApplied||0,seriesId:entry.seriesId||null,timeLocked:!!entry.timeLocked,cadence:entry.cadence||null,cadenceAnchor:entry.cadenceAnchor||null,locationId:entry.locationId||(currentLocationScope!=='ALL'?currentLocationScope:(locations[0]&&locations[0].code)||null)}).catch(cloudSaveFailed);}catch(e){cloudSaveFailed(e);}}
   // mirror to the Sheet so the Apps Script triggers (no-show + auto sign-out) can read it
   try{fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({form_type:'schedule',action:isDelete?'delete':'upsert',id:entry.id,date:entry.date,time:entry.time||'',endTime:entry.endTime||'',venue:entry.venue,host:entry.host||'Unassigned',status:entry.status||'scheduled',notes:entry.notes||''})});}catch(e){}
   if(!isDelete)setTimeout(()=>verifyGigSaved(entry),1500);
@@ -4978,7 +4981,7 @@ function healVenueTimesFromGigs(){
   });
 }
 function pushGigToExternalPlanner(entry,isDelete){
-  if(!rtdb||!entry||!entry.kind||!entry.venue)return;
+  if(!rtdb||!entry||!entry.kind||!entry.venue||(isDelete&&entry.overlay))return;
   const kind=plannerKindKey(entry.kind);
   if(!kind)return;
   // Wait until the Planner data has loaded, then replay — never silently drop a push.
@@ -5714,7 +5717,7 @@ function openGigModal(id,presetHost){
   document.getElementById('gigEndTime').value=g?g.endTime||'':'';
   document.getElementById('gigNotes').value=g?g.notes||'':'';
   document.getElementById('gigBig').checked=!!(g&&g.bigNight);document.getElementById('gigFb').checked=!!(g&&g.fbEvent);document.getElementById('gigBigName').value=g?g.bigName||'':'';
-  document.getElementById('gigNeedBingo').checked=!!(g&&g.needBingo);document.getElementById('gigBingoRounds').value=g&&g.needBingo?(g.bingoRounds||1):'';document.getElementById('gigNeedTrivia').checked=!!(g&&g.needTrivia);document.getElementById('gigTriviaRounds').value=g&&g.needTrivia?(g.triviaRounds||1):'';document.getElementById('gigNeedKaraoke').checked=!!(g&&g.needKaraoke);gigPicksCtx={bingoPicks:(g&&g.bingoPicks)||[],triviaPicks:(g&&g.triviaPicks)||[],karaokePick:(g&&g.karaokePick)||null};gigNeedsSync();hqLoadPicks().then(gigPicksRender);
+  document.getElementById('gigNeedBingo').checked=!!(g&&g.needBingo);document.getElementById('gigBingoRounds').value=g&&g.needBingo?(g.bingoRounds||1):'';document.getElementById('gigNeedTrivia').checked=!!(g&&g.needTrivia);document.getElementById('gigTriviaRounds').value=g&&g.needTrivia?(g.triviaRounds||1):'';document.getElementById('gigNeedKaraoke').checked=!!(g&&g.needKaraoke);document.getElementById('gigNeedPrizes').checked=!!(g&&g.needPrizes);document.getElementById('gigPrizes').value=(g&&g.prizes)||'';document.getElementById('gigPrizes').style.display=(g&&g.needPrizes)?'block':'none';gigPicksCtx={bingoPicks:(g&&g.bingoPicks)||[],triviaPicks:(g&&g.triviaPicks)||[],karaokePick:(g&&g.karaokePick)||null};gigNeedsSync();hqLoadPicks().then(gigPicksRender);
   populateGigKindChips(g?g.kind:null);
   populateGigVenueChips(g?g.venue:null);
   populateGigHostChips(g?g.host:(presetHost||null));
@@ -5731,14 +5734,14 @@ function openGigModal(id,presetHost){
 function gigNeedsSync(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked;document.getElementById('gigBingoWrap').style.display=b?'block':'none';document.getElementById('gigTriviaWrap').style.display=t?'block':'none';if(b&&!document.getElementById('gigBingoRounds').value)document.getElementById('gigBingoRounds').value=1;if(t&&!document.getElementById('gigTriviaRounds').value)document.getElementById('gigTriviaRounds').value=1;gigPicksRender();}
 function gigNeedsRead(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked,k=document.getElementById('gigNeedKaraoke').checked,nb=b?Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1):0,nt=t?Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1):0;
   const fit=(a,n)=>Array.from({length:n},(_,i)=>(a||[])[i]||null);
-  return{needBingo:b,bingoRounds:nb,needTrivia:t,triviaRounds:nt,needKaraoke:k,bingoPicks:fit(gigPicksCtx.bingoPicks,nb),triviaPicks:fit(gigPicksCtx.triviaPicks,nt),karaokePick:k?(gigPicksCtx.karaokePick||null):null};}
+  return{needBingo:b,bingoRounds:nb,needTrivia:t,triviaRounds:nt,needKaraoke:k,bingoPicks:fit(gigPicksCtx.bingoPicks,nb),triviaPicks:fit(gigPicksCtx.triviaPicks,nt),karaokePick:k?(gigPicksCtx.karaokePick||null):null,needPrizes:document.getElementById('gigNeedPrizes').checked,prizes:document.getElementById('gigNeedPrizes').checked?document.getElementById('gigPrizes').value.trim():'',...(gigPicksCtx.changed?{picksAt:Date.now()}:{})};}
 let gigPicksCtx={bingoPicks:[],triviaPicks:[],karaokePick:null};
 function gigPicksRender(){const box=document.getElementById('gigPicksBox');if(!box)return;
   const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked,k=document.getElementById('gigNeedKaraoke').checked,nb=Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1),nt=Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1);
   const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem"><span style="width:100px;font-size:.8rem;color:var(--text2)">'+label+'</span><select class="form-input" style="flex:1" onchange="gigPick(\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
   let h='';if(b)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round '+(i+1),i,gigPicksCtx.bingoPicks[i]);if(t)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round '+(i+1),i,gigPicksCtx.triviaPicks[i]);if(k)h+=row('karaoke','Karaoke list',0,gigPicksCtx.karaokePick);
   box.innerHTML=h;hqLoadPicks();}
-function gigPick(kind,i,val){const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;if(kind==='karaoke'){gigPicksCtx.karaokePick=pk;return;}const key=kind==='bingo'?'bingoPicks':'triviaPicks';const a=(gigPicksCtx[key]||[]).slice();while(a.length<=i)a.push(null);a[i]=pk;gigPicksCtx[key]=a;}
+function gigPick(kind,i,val){gigPicksCtx.changed=true;const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;if(kind==='karaoke'){gigPicksCtx.karaokePick=pk;return;}const key=kind==='bingo'?'bingoPicks':'triviaPicks';const a=(gigPicksCtx[key]||[]).slice();while(a.length<=i)a.push(null);a[i]=pk;gigPicksCtx[key]=a;}
 function openGigModalOnDate(dateStr){pendingGigDate=dateStr;openGigModal(null);}
 // From a Host Roster card's "+ Assign Gig" — opens a brand-new gig with this
 // host already selected; pick the venue/date/kind as usual and save. Goes
@@ -11946,7 +11949,7 @@ function agreementsHtml(){
   const g=agrState();
   let h='<div class="tm-sec">Venue agreements ('+g.active.length+' active, '+g.due.length+' need you)</div><div class="tm-hint">Agreements run 3 months, 6 months or 1 year. A 3-month venue gets a check-in at 2 months. If it goes well, the renewal goes out 2 days later and it is now a year. If it does not go well, you talk to them first. 6-month and 1-year venues get a renewal note 45 and 60 days out. Nothing is ever sent for you.</div>';
   if(g.tosend.length){h+='<div class="tm-sec">Agreements to send ('+g.tosend.length+')</div><div class="tm-hint">Trial agreements that need to go to a venue and be signed before the trial night starts.</div>';
-    g.tosend.forEach(x=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">to send</span><b>'+esc(x.venue)+'</b></div><div class="t2">'+esc(x.title||('Send the trial agreement to '+x.venue+', signed before the trial starts'))+'</div><div class="tm-row"><label class="tm-lbl" style="margin:0">Trial starts</label><input class="tm-in s" type="date" data-chg="agrtrial" data-id="'+esc(x.id)+'" value="'+esc(x.trialOn||'')+'"><button class="tm-b pri" data-act="agrsent" data-id="'+esc(x.id)+'">Agreement sent</button><button class="tm-b dim red" data-act="agrdel" data-id="'+esc(x.id)+'">Remove</button></div></div>';});}
+    g.tosend.forEach(x=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">to send</span><b>'+esc(x.venue)+'</b></div><div class="t2">'+esc(x.title||('Send the trial agreement to '+x.venue+', signed before the trial starts'))+'</div><div class="tm-row"><label class="tm-lbl" style="margin:0">Trial starts</label><input class="tm-in s" type="date" data-chg="agrtrial" data-id="'+esc(x.id)+'" value="'+esc(x.trialOn||'')+'"><button class="tm-b pri" data-act="agrtosent" data-id="'+esc(x.id)+'">Agreement sent</button><button class="tm-b dim red" data-act="agrdel" data-id="'+esc(x.id)+'">Remove</button></div></div>';});}
   if(g.found.length){h+='<div class="tm-sec">Signed, found in your email ('+g.found.length+'). Check the date and term</div>';
     g.found.forEach(x=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">new</span><b>'+esc(x.venue)+'</b></div><div class="t2">'+(x.title?esc(x.title)+' &middot; ':'')+(x.evidence?esc(x.evidence):'')+'</div><div class="tm-row"><input class="tm-in s" type="date" id="agd-'+esc(x.id)+'" value="'+esc(x.signedOn||'')+'" data-chg="agrcalc" data-d="agd-'+esc(x.id)+'" data-t="agt-'+esc(x.id)+'" data-e="age-'+esc(x.id)+'"><select class="tm-sel" style="width:auto" id="agt-'+esc(x.id)+'" data-chg="agrcalc" data-d="agd-'+esc(x.id)+'" data-t="agt-'+esc(x.id)+'" data-e="age-'+esc(x.id)+'"><option value="3"'+(x.termMonths==3?' selected':'')+'>3 months</option><option value="6"'+(x.termMonths==6?' selected':'')+'>6 months</option><option value="12"'+(!x.termMonths||x.termMonths==12?' selected':'')+'>1 year</option></select><span class="t2" style="margin:0">Renews on</span><input class="tm-in s" type="date" id="age-'+esc(x.id)+'" value="'+esc(x.endsOn||addMonths(x.signedOn||isoDay(Date.now()),+x.termMonths||12))+'"><button class="tm-b pri" data-act="agrconfirm" data-id="'+esc(x.id)+'">Confirm</button><button class="tm-b dim" data-act="agrdel" data-id="'+esc(x.id)+'">Not an agreement</button></div></div>';});}
   if(!g.active.length)h+='<div class="tm-empty">No agreements tracked yet. Add one below.</div>';
@@ -12002,7 +12005,7 @@ async function rcDraw(venue,mk){
   const sg=cur.map(s=>rcNum(s.singers)).filter(n=>n!=null);if(sg.length)hi.push('About '+Math.round(sg.reduce((x,z)=>x+z,0)/sg.length)+' singers a night on average.');
   const en={};cur.forEach(s=>{const e=String(s.energyLevel||'').trim().toLowerCase();if(e)en[e]=(en[e]||0)+1;});const top=Object.entries(en).sort((p,q)=>q[1]-p[1])[0];if(top)hi.push('The room energy was mostly '+top[0]+'.');
   const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+45*864e5).toISOString().slice(0,10);
-  const up=(typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(g=>g&&g.date>=today&&g.date<=lim&&g.status!=='cancelled'&&(g.venueId?String(g.venueId)===String(key):nm(g.venue)===nm(venue.name))&&(g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke)).sort((p,q)=>(p.date+(p.time||'')).localeCompare(q.date+(q.time||''))).slice(0,4)
+  const up=(typeof gigSchedule!=='undefined'?gigSchedule:[]).filter(g=>g&&g.date>=today&&g.date<=lim&&g.status!=='cancelled'&&(g.venueId?String(g.venueId)===String(key):nm(g.venue)===nm(venue.name))&&(g.needPrizes||g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke)).sort((p,q)=>(p.date+(p.time||'')).localeCompare(q.date+(q.time||''))).slice(0,4)
     .map(g=>dayTxt(g.date)+': '+String(g.bigName||g.title||g.kind||'Special event').trim()+(g.time?' at '+fmtGigTime(g.time):''));
   const label=rcLabel(mk);
   return {id:rcSlug(key,label),data:{venue:venue.name,venueId:key,month:label,nights:String(cur.length),avg:avg==null?'':String(avg),best:best==null?'':String(Math.round(best)),prev:pav==null?'':String(pav),high:hi.join('\n'),next:up.join('\n'),auto:true,edited:false,drawnAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}};
@@ -13342,9 +13345,6 @@ window.hqVenueLine=function(v){
   const parts=[];
   if(v.venueId)parts.push('Venue ID: '+esc(v.venueId));
   const em=v.email||l.email;if(em)parts.push(esc(em));
-  if(v.instagram)parts.push(lk('Instagram',U(v.instagram,'https://instagram.com/')));
-  if(v.facebook)parts.push(lk('Facebook',U(v.facebook,'https://facebook.com/')));
-  if(v.website)parts.push(lk('Website',U(v.website,'https://')));
   return parts.length?'<div style="font-size:0.68rem;color:var(--text3);">'+parts.join(' &middot; ')+'</div>':'';
 };
 window.hqAgr=function(v){
@@ -13762,7 +13762,7 @@ const A={
   },
   agrcalc(t){const g=i=>document.getElementById(t.dataset[i]),d=g('d'),m=g('t'),e=g('e');if(d&&m&&e&&d.value)e.value=addMonths(d.value,+m.value||12);},
   async agrtrial(t){await sgSave({['agreements.'+t.dataset.id+'.trialOn']:t.value||''});toast(t.value?'Trial date set to '+fmtEv(t.value)+'.':'Trial date cleared.');},
-  async agrsent(t){const x=agrState().tosend.find(a=>a.id===t.dataset.id);if(!x)return;await sgSave({['agreements.'+x.id+'.status']:'sent',['agreements.'+x.id+'.sentOn']:isoDay(Date.now())});try{movedTo(t,'Marked sent. Confirm the signed copy when it comes back.');}catch(e){}toast('Marked as sent.');},
+  async agrtosent(t){const x=agrState().tosend.find(a=>a.id===t.dataset.id);if(!x)return;await sgSave({['agreements.'+x.id+'.status']:'sent',['agreements.'+x.id+'.sentOn']:isoDay(Date.now())});try{movedTo(t,'Marked sent. Confirm the signed copy when it comes back.');}catch(e){}toast('Marked as sent.');},
   async agrends(t){if(!t.value)return;await sgSave({['agreements.'+t.dataset.id+'.endsOn']:t.value});toast('Renewal date set to '+fmtEv(t.value)+'.');},
   async agrundo(t){const x=agrState().active.find(a=>a.id===t.dataset.id);if(!x)return;const D=firebase.firestore.FieldValue.delete(),p='agreements.'+x.id+'.';if(x.checkinOutcome)await sgSave({[p+'checkinOutcome']:D,[p+'renewAfter']:D});else await sgSave({[p+'checkinAt']:D});toast('Undone.');},
   async careskipone(t){const id=t.dataset.id,now=Date.now();const pend=S.drafts.filter(x=>x.venueId===id&&x.kind==='checkin'&&x.status==='pending');for(const x of pend)await col('agent_drafts').doc(x.id).update({status:'skipped'});if(id.indexOf('hq_')===0)await careSave({['venues.'+id.slice(3)+'.lastCheckinAt']:now,['venues.'+id.slice(3)+'.checkinSkippedAt']:now});else await col('agent_venues').doc(id).update({lastCheckinAt:now,checkinSkippedAt:now});toast('Skipped. The next check-in comes up in 3 months.');},
@@ -15421,7 +15421,7 @@ function weeklyNights(){
 function allEvents(){
   const out=[],have={},gigs=(typeof gigSchedule!=='undefined'?gigSchedule:[]);
   const add=(date,venue,name,wedding,id)=>out.push({date,venue:venue||'',name:name||'Event',wedding:!!wedding,id});
-  const isEv=g=>g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.kind==='Events';
+  const isEv=g=>g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes||g.kind==='Events';
   gigs.forEach(g=>{
     const id='g_'+g.id+'_ev';
     if(!g.date||g.status==='cancelled'||!isEv(g)||hide.includes(id))return;
@@ -15654,6 +15654,39 @@ function start(){
   rtdb.ref('bingo/sessions/_cardRequests').on('value',s=>{reqs=s.val()||{};sync();},()=>{});
 }
 setInterval(()=>{start();sync();},5000);
+})();
+</script>
+<script id="event-prizes-js">
+/* ── A venue event that needs prizes puts "Prizes to buy" on Thorne's list; unticking takes it off again. ── */
+(function(){
+let started=false,gigs=null,tasks=null;
+function sync(){
+  if(!gigs||!tasks)return;
+  const today=new Date().toLocaleDateString('en-CA'),want={},up={};
+  gigs.forEach(g=>{
+    if(!g.needPrizes||g.status==='cancelled'||!g.date||g.date<today)return;
+    const first=String(g.prizes||'').split('\n')[0].trim();
+    want['pz_'+g.id]={title:('Prizes for '+(g.bigName||'venue event')+(g.venue?' at '+g.venue:'')+(first?': '+first:'')),type:'Prizes to buy',date:g.date,venue:g.venue||'',gigId:g.id,note:g.prizes||''};
+  });
+  Object.entries(want).forEach(([k,w])=>{
+    if(!(k in tasks)){up[k]=Object.assign({status:'open',createdAt:Date.now()},w);return;}
+    const t=tasks[k];
+    if(t&&t.status==='open'&&(t.title!==w.title||t.date!==w.date||t.note!==w.note))up[k]=w;
+  });
+  Object.keys(tasks).forEach(k=>{
+    if(k.indexOf('pz_')!==0||want[k]||!tasks[k]||tasks[k].status!=='open'||tasks[k].date<today)return;
+    up[k]=firebase.firestore.FieldValue.delete();
+  });
+  if(Object.keys(up).length)db.collection('agent_config').doc('warden').set({tasks:up},{merge:true}).catch(e=>console.warn('prize tasks',e));
+}
+function start(){
+  if(started||!db||!authInst||!authInst.currentUser)return;
+  started=true;
+  const server=fn=>s=>{if(s.metadata.fromCache)return;fn(s);sync();};
+  db.collection('gig_schedule').onSnapshot({includeMetadataChanges:true},server(s=>{gigs=s.docs.map(d=>Object.assign({id:d.id},d.data()));}),()=>{started=false;});
+  db.collection('agent_config').doc('warden').onSnapshot({includeMetadataChanges:true},server(s=>{tasks=(s.exists&&s.data().tasks)||{};}),()=>{started=false;});
+}
+setInterval(start,5000);
 })();
 </script>
 </body>
