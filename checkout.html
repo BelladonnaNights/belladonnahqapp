@@ -177,6 +177,16 @@
     </div>
   </div>
   <div class="card">
+    <div class="card-title">Low on Bingo Cards?</div>
+    <div id="lcHint" style="font-size:0.75rem;color:var(--text3);">Choose your venue above first.</div>
+    <div id="lcTonight"></div>
+    <details id="lcAllWrap" style="display:none;margin-top:0.8rem;">
+      <summary style="cursor:pointer;font-size:0.75rem;color:var(--text);letter-spacing:0.08em;">All categories</summary>
+      <div id="lcAll"></div>
+    </details>
+  </div>
+
+  <div class="card">
     <div class="card-title">Notes & Wrap-Up</div>
     <div class="field">
       <label class="field-label">Issues</label>
@@ -215,10 +225,12 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 <script>
-firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",databaseURL:"https://belladonna-hq-default-rtdb.firebaseio.com",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
 const db = firebase.firestore();
 const storage = firebase.storage();
+const rtdb = firebase.database();
 db.collection('hq_data').doc('locations').get().then(snap=>{
   const list=(snap.exists&&Array.isArray(snap.data().list)&&snap.data().list.length)?snap.data().list:[{code:'wa-southsound',label:'WA - South Sound'}];
   const sel=document.getElementById('locationSelect');
@@ -242,7 +254,7 @@ function renderVenueChips(){
   const loc=document.getElementById('locationSelect').value;
   const grid=document.getElementById('venueGrid');
   const matches=allVenues.filter(v=>!v.locationId||v.locationId===loc);
-  selectedVenue='';
+  selectedVenue='';lcLoad();
   if(!matches.length){grid.innerHTML='';document.getElementById('noVenueMatch').style.display='block';return;}
   document.getElementById('noVenueMatch').style.display='none';
   grid.innerHTML=matches.map(v=>`<div class="venue-chip" onclick="selectVenue(this)">${v.name}</div>`).join('');
@@ -253,7 +265,7 @@ let selectedVenue='',selectedCrowd='',starRating=0,venueBusy='',currentStatus='A
 function localDateStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 document.getElementById('date').value=localDateStr();
 function setNow(){const n=new Date();document.getElementById('checkoutTime').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
-function selectVenue(el){document.querySelectorAll('.venue-chip').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');selectedVenue=el.textContent.trim();}
+function selectVenue(el){document.querySelectorAll('.venue-chip').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');selectedVenue=el.textContent.trim();lcLoad();}
 function filterVenues(){
   const q=(document.getElementById('venueSearch').value||'').toLowerCase().trim();
   const chips=document.querySelectorAll('.venue-chip');
@@ -398,16 +410,86 @@ async function submitForm(){
       checkoutNotes:document.getElementById('notes').value.trim(),
       checkoutAvailability:currentStatus,
       ...(photoUrls.length?{photoUrl:photoUrls[0],photoUrls:photoUrls}:{}),
+      lowCards:Object.values(lcPicked).map(p=>({cat:p.cat,level:p.level})),
       cancelled:gigCanceled,
       cancelReason:gigCanceled?document.getElementById('cancelReason').value.trim():'',
       reviewed:false,
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     },{merge:true});
+    const lcFailed=await lcSubmitAll(host);
     document.getElementById('successMsg').style.display='block';
     document.getElementById('successMsg').textContent=gigCanceled?"Got it — marked as canceled. Thanks for letting us know. 🖤":"Shift recorded. Thank you for a beautiful night. 🖤";
     btn.textContent='Checked Out ✓';
+    if(lcFailed)showError('Your check-out is saved, but the card request did not send. Please tell Ahnna.');
     if(photoFailed){showError(photoFailed+' of '+(photoUrls.length+photoFailed)+' photos did not upload. Your check-out is saved. Please text the others to Ahnna.');}
   }catch(e){showError('Submission failed. Please try again.');btn.disabled=false;btn.textContent='Check Out';}
+}
+function lcSend(rt,rec){
+  return new Promise((res,rej)=>{
+    let dup=false;
+    rt.ref('bingo/sessions/_cardRequests/'+rec.venueKey+'__'+rec.catId).transaction(old=>{
+      dup=false;
+      if(old&&!(rec.level==='Out'&&old.level!=='Out')){dup=true;return;}
+      return old?Object.assign({},old,{level:rec.level,imported:false}):Object.assign({imported:false},rec);
+    },(e,done)=>{if(e)rej(e);else res(dup?'dup':'sent');},false);
+  });
+}
+// ── LOW ON CARDS ── one tap per category; goes to HQ's print run
+let lcPicked={},lcCats=null,lcSeq=0;
+const lcTok=n=>String(n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const lcGet=p=>rtdb.ref(p).once('value').then(s=>s.val()||{}).catch(()=>({}));
+async function lcLoad(){
+  const seq=++lcSeq,venue=selectedVenue,tok=lcTok(venue);
+  const hint=document.getElementById('lcHint'),top=document.getElementById('lcTonight'),all=document.getElementById('lcAll'),wrap=document.getElementById('lcAllWrap');
+  lcPicked={};top.innerHTML='';all.innerHTML='';wrap.style.display='none';
+  hint.style.display='';hint.textContent=venue?'Loading categories…':'Choose your venue above first.';
+  if(!venue)return;
+  if(!lcCats){
+    const raw=await lcGet('bingo/landing/categories');
+    const list=Object.entries(raw).filter(([id,c])=>c&&c.title&&c.status!=='coming').map(([id,c])=>({id:id,title:c.title})).sort((a,b)=>a.title.localeCompare(b.title));
+    if(list.length)lcCats=list;
+  }
+  const [open,active,sched,venues]=await Promise.all([lcGet('bingo/sessions/_cardRequests'),lcGet('bingo/sessions/_active'),lcGet('bingo/landing/schedule'),lcGet('bingo/landing/venues')]);
+  if(seq!==lcSeq)return;
+  if(!lcCats){hint.textContent='The categories could not load. Please note them below.';return;}
+  const tonight={},date=document.getElementById('date').value;
+  Object.entries(active).forEach(([k,v])=>{if(v&&k.indexOf(tok+'-')===0&&Date.now()-v.at<18*3600000)tonight[v.categoryId]=1;});
+  Object.values(sched).forEach(e=>{if(e&&e.date===date&&venues[e.venueId]&&lcTok(venues[e.venueId].name)===tok)(e.rounds||e.categoryIds||[]).forEach(id=>tonight[id]=1);});
+  const draw=(box,cat)=>{
+    const have=open[tok+'__'+cat.id],row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0;border-bottom:1px solid rgba(201,169,110,.18);font-size:0.82rem;';
+    const name=document.createElement('span');name.style.flex='1';name.textContent=cat.title;row.appendChild(name);
+    if(have&&have.level==='Out'){const s=document.createElement('span');s.style.cssText='font-size:0.7rem;color:var(--text3)';s.textContent='Already requested';row.appendChild(s);}
+    else{
+      if(have){const s=document.createElement('span');s.style.cssText='font-size:0.7rem;color:var(--text3)';s.textContent='Already requested';row.appendChild(s);}
+      (have?['Out']:['Low','Out']).forEach(level=>{
+        const b=document.createElement('button');b.type='button';b.textContent=level;b.dataset.level=level;
+        b.style.cssText='background:none;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0.3rem 0.9rem;font-size:0.72rem;cursor:pointer;';
+        b.onclick=()=>{
+          if(lcPicked[cat.id]&&lcPicked[cat.id].level===level)delete lcPicked[cat.id];else lcPicked[cat.id]={id:cat.id,cat:cat.title,level:level};
+          row.querySelectorAll('button').forEach(x=>{const on=!!lcPicked[cat.id]&&lcPicked[cat.id].level===x.dataset.level;x.style.background=on?'var(--gold)':'none';x.style.color=on?'#000':'var(--gold)';});
+        };
+        row.appendChild(b);
+      });
+    }
+    box.appendChild(row);
+  };
+  lcCats.forEach(cat=>draw(tonight[cat.id]?top:all,cat));
+  hint.textContent='Tap Low or Out. Skip this if you are stocked.';
+  wrap.style.display=all.children.length?'':'none';
+  if(!top.children.length)wrap.open=true;
+}
+async function lcSubmitAll(host){
+  let failed=false;
+  const venue=selectedVenue,tok=lcTok(venue);
+  for(const p of Object.values(lcPicked)){
+    try{
+      await lcSend(rtdb,{venue:venue,venueKey:tok,catId:p.id,cat:p.cat,level:p.level,host:host,at:Date.now()});
+      const row=[...document.querySelectorAll('#lcTonight>div,#lcAll>div')].find(r=>r.firstChild.textContent===p.cat);
+      if(row){row.querySelectorAll('button,span+span').forEach(x=>x.remove());const s=document.createElement('span');s.style.cssText='font-size:0.7rem;color:var(--gold)';s.textContent='Sent to Thorne: Print run';row.appendChild(s);}
+    }catch(e){failed=true;}
+  }
+  return failed;
 }
 function showError(msg){const el=document.getElementById('errorMsg');el.textContent=msg;el.style.display='block';}
 </script>
