@@ -15302,47 +15302,53 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
 })();
 </script>
 
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
 <style id="goals-board-css">
-#panel-goals{--gb-ink:#0d0a10;--gb-card:#1a1124;--gb-pl:#a58ac4;--gb-pd:#8b5fb0;--gb-line:rgba(139,95,176,.55);--gb-gold:#d8b65e;--gb-text:#eee6d8;--gb-dim:#b3a9bd}
-:root[data-theme="light"] #panel-goals{--gb-ink:#fdfaf3;--gb-card:#f6efe6;--gb-pl:#6d4a8f;--gb-pd:#7c4f9e;--gb-line:rgba(124,79,158,.4);--gb-gold:#94701a;--gb-text:#2a2118;--gb-dim:#6a5f70}
-.gb{background:var(--gb-ink);color:var(--gb-text);border:2px solid var(--gb-gold);outline:1px solid var(--gb-line);outline-offset:-11px;padding:2.4rem 2.2rem;max-width:960px;margin:0 auto;font-family:'Cormorant Garamond',serif;font-size:1.12rem;line-height:1.45}
-.gb-brand{font-family:'Cinzel',serif;letter-spacing:.5em;font-size:.75rem;color:var(--gb-pl);text-align:center;text-transform:uppercase}
-.gb-title{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.09em;font-size:clamp(1.8rem,5vw,2.9rem);color:var(--gb-gold);text-align:center;margin:.3rem 0 0}
-.gb-year{display:flex;justify-content:center;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.3rem}
-.gb-year select{background:transparent;color:var(--gb-text);border:none;font-family:'Cinzel',serif;font-size:1.1rem;letter-spacing:.3em;cursor:pointer}
-.gb-year option{background:var(--gb-card)}
-.gb-h{display:flex;align-items:center;gap:1rem;margin:2rem 0 .8rem;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.24em;font-size:.95rem;color:var(--gb-gold);text-transform:uppercase}
-.gb-h:after{content:'';flex:1;height:1px;background:var(--gb-line)}
-.gb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
-.gb-card{background:var(--gb-card);border:1px solid var(--gb-gold);text-align:center;padding:1rem .8rem}
-.gb-num{font-family:'Cinzel',serif;font-weight:700;font-size:2.4rem;color:var(--gb-gold);line-height:1.1}
-.gb-sub{white-space:pre-wrap;margin-top:.3rem}
-.gb-now{margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--gb-line);font-family:'DM Sans',sans-serif;font-size:.8rem}
-.gb-bar{height:5px;background:var(--gb-line);margin:.45rem 0 0}.gb-bar i{display:block;height:100%;background:var(--gb-gold)}
-.gb-mut{color:var(--gb-dim);font-family:'DM Sans',sans-serif;font-size:.74rem}
+#panel-goals{--gb-bg:#000;--gb-gold:#d4af5a;--gb-text:#ecdcae;--gb-dim:#a89260;--gb-line:rgba(212,175,90,.28)}
+:root[data-theme="light"] #panel-goals{--gb-bg:#fffdf7;--gb-gold:#8c6a16;--gb-text:#1c1608;--gb-dim:#7a652c;--gb-line:rgba(140,106,22,.3)}
+.gb{background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-gold);padding:3rem 3.5rem;max-width:860px;margin:0 auto;font-family:'Crimson Text',serif;font-size:1.12rem;line-height:1.45}
+.gb-brand{font-family:'Cinzel',serif;letter-spacing:.45em;font-size:.7rem;color:var(--gb-dim);text-align:center;text-transform:uppercase}
+.gb-title{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.09em;font-size:clamp(1.8rem,5vw,2.7rem);color:var(--gb-gold);text-align:center;margin:.4rem 0 0}
+.gb-year{display:flex;justify-content:center;gap:1rem;align-items:center;flex-wrap:wrap}
+.gb-year select{appearance:none;-webkit-appearance:none;background:transparent;color:var(--gb-text);border:none;font-family:'Cinzel',serif;font-size:1.05rem;letter-spacing:.3em;cursor:pointer;text-align:center}
+.gb option{background:var(--gb-bg);color:var(--gb-text)}
+.gb-h{display:flex;align-items:center;gap:1rem;margin:3rem 0 1.1rem}
+.gb-h span{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.24em;font-size:.85rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-h i{flex:1;height:1px;background:var(--gb-line)}
+.gb-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.gb-col{display:flex;flex-direction:column;padding:0 1.2rem}
+.gb-col+.gb-col{border-left:1px solid var(--gb-line)}
+.gb-num{font-family:'Cinzel',serif;font-weight:700;font-size:2.8rem;color:var(--gb-gold);line-height:1.1}
+.gb-sub{white-space:pre-wrap;margin:.3rem 0 1rem}
+.gb-bar{height:2px;background:var(--gb-line);margin-top:auto}.gb-bar i{display:block;height:100%;background:var(--gb-gold)}
+.gb-now{color:var(--gb-dim);font-size:1rem;margin-top:.55rem}
+button.gb-now{background:none;border:none;padding:0;font-family:inherit;cursor:pointer}button.gb-now:hover{color:var(--gb-gold)}
+.gb-cp .gb-num{font-size:1.9rem}
+.gb-mut{color:var(--gb-dim);font-size:.95rem}
 .gb details>summary{cursor:pointer;list-style:none}.gb details>summary::-webkit-details-marker{display:none}
-.gb-list{text-align:left;margin:.5rem 0 0;padding:0;list-style:none;font-family:'DM Sans',sans-serif;font-size:.76rem}
-.gb-list li{padding:.2rem 0;border-bottom:1px solid var(--gb-line)}
-.gb-task{margin:.15rem 0}
-.gb-row{display:flex;gap:.7rem;align-items:flex-start;padding:.25rem 0}
-.gb-row input[type=checkbox],.gb-step input[type=checkbox]{width:17px;height:17px;accent-color:var(--gb-pd);cursor:pointer;flex:none;margin-top:.25rem}
+.gb-list{margin:1.2rem 0 0;padding:0;list-style:none;font-size:1rem}
+.gb-list li{padding:.3rem 0;border-bottom:1px solid var(--gb-line)}
+.gb-row{display:flex;gap:1rem;align-items:flex-start;padding:.4rem 0}
+.gb input[type=checkbox]{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:.42rem 0 0;flex:none;border:1px solid var(--gb-gold);background:transparent;transform:rotate(45deg);cursor:pointer;padding:0}
+.gb input[type=checkbox]:checked{background:var(--gb-gold)}
 .gb-name{flex:1;cursor:pointer;white-space:pre-wrap}
-.gb-name:before{content:'◆';color:var(--gb-pd);font-size:.65rem;margin-right:.6rem;vertical-align:2px}
-.gb-tag{font-family:'DM Sans',sans-serif;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--gb-line);color:var(--gb-pl);padding:.1rem .5rem;border-radius:999px;margin-top:.2rem;white-space:nowrap}
-.gb-open{background:var(--gb-card);border-left:3px solid var(--gb-pd);padding:.8rem 1rem;margin:0 0 .6rem 1.7rem}
-.gb label{display:block;font-family:'DM Sans',sans-serif;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gb-dim);margin:.5rem 0 .2rem}
-.gb textarea,.gb input[type=text],.gb input[type=number],.gb input[type=month],.gb .gb-sel{width:100%;box-sizing:border-box;background:var(--gb-ink);color:var(--gb-text);border:1px solid var(--gb-line);padding:.45rem .6rem;font-family:'DM Sans',sans-serif;font-size:.85rem;border-radius:4px}
+.gb-name:hover{color:var(--gb-gold)}
+.gb-open{border-left:1px solid var(--gb-gold);padding:.2rem 0 .4rem 1.2rem;margin:.2rem 0 1.2rem 6px}
+.gb label{display:block;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gb-dim);margin:.8rem 0 .3rem}
+.gb textarea,.gb input[type=text],.gb input[type=number],.gb input[type=month],.gb .gb-sel{width:100%;box-sizing:border-box;background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-line);padding:.45rem .65rem;font-family:'Crimson Text',serif;font-size:1.05rem;border-radius:0}
+.gb textarea:focus,.gb input:focus,.gb select:focus{outline:none;border-color:var(--gb-gold)}
 .gb textarea{resize:vertical;min-height:2.4rem}
-.gb-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;align-items:center}
-.gb-b{background:transparent;border:1px solid var(--gb-line);color:var(--gb-pl);font-family:'DM Sans',sans-serif;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .8rem;border-radius:999px;cursor:pointer}
-.gb-b.g{border-color:var(--gb-gold);color:var(--gb-gold)}
-.gb-step{display:flex;gap:.5rem;align-items:flex-start;margin-bottom:.35rem}.gb-step textarea{flex:1}
-.gb-sent{font-family:'DM Sans',sans-serif;font-size:.76rem;color:var(--gb-gold);padding:.25rem 0 .25rem 1.7rem;white-space:pre-wrap}
-.gb-fold{margin-top:1.6rem;border-top:1px solid var(--gb-line);padding-top:.7rem}
-.gb-fold>summary{font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.8rem;color:var(--gb-gold);text-transform:uppercase}
-.gb-fold>summary:before{content:'▸ '}.gb-fold[open]>summary:before{content:'▾ '}
-.gb-notes{max-width:960px;margin:1.2rem auto 0}.gb-notes>summary{cursor:pointer;font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.8rem;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
-@media(max-width:600px){.gb{padding:1.6rem 1.1rem}.gb-tag{display:none}}
+:root[data-theme="dark"] .gb input[type=month],.gb input[type=month]{color-scheme:dark}
+.gb-btns{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1rem;align-items:center}
+.gb-b{background:none;border:none;padding:.2rem 0;color:var(--gb-gold);font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.gb-b:hover{text-decoration:underline;text-underline-offset:4px}
+.gb-step{display:flex;gap:.8rem;align-items:flex-start;margin-bottom:.4rem}.gb-step textarea{flex:1}
+.gb-sent{color:var(--gb-dim);font-style:italic;font-size:1rem;padding:.3rem 0 .3rem 29px;white-space:pre-wrap}
+.gb-fold{margin-top:3rem;border-top:1px solid var(--gb-line);padding-top:1rem}
+.gb-fold>summary{font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.75rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-fold>summary:after{content:' ▸'}.gb-fold[open]>summary:after{content:' ▾'}.gb-fold[open]>summary{margin-bottom:.8rem}
+.gb-notes{max-width:860px;margin:1.2rem auto 0}.gb-notes>summary{cursor:pointer;font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.75rem;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
+@media(max-width:640px){.gb{padding:1.8rem 1.2rem}.gb-trio{grid-template-columns:1fr;gap:1.6rem}.gb-col+.gb-col{border-left:none;border-top:1px solid var(--gb-line);padding-top:1.4rem}}
 </style>
 <script id="goals-board-js">
 /* ── 2027 Goals board. Saved to Firebase (hq_data/goals-board). Numbers are counted from the venue schedules,
@@ -15468,23 +15474,30 @@ function cpStatus(Y,c,i,n){
 const btn=(a,label,extra,cls)=>'<button type="button" class="gb-b'+(cls?' '+cls:'')+'" data-gb="'+a+'" '+(extra||'')+'>'+label+'</button>';
 const field=(label,k,val,type,extra)=>'<div><label>'+label+'</label>'+(type==='area'?'<textarea rows="3" data-k="'+k+'" '+(extra||'')+'>'+E(val)+'</textarea>':'<input type="'+(type||'text')+'" data-k="'+k+'" value="'+E(val)+'" '+(extra||'')+'>')+'</div>';
 const bar=(n,of)=>'<div class="gb-bar"><i style="width:'+Math.min(100,Math.round(100*n/(of||1)))+'%"></i></div>';
-const listOf=(sum,rows)=>'<details data-d="'+sum.id+'"'+(open[sum.id]?' open':'')+'><summary class="gb-mut">'+sum.text+' ▾</summary><ul class="gb-list">'+(rows.join('')||'<li>None yet</li>')+'</ul></details>';
+const head=(title,extra)=>'<div class="gb-h"><span>'+title+'</span><i></i>'+(extra||'')+'</div>';
+/* one short line under each number; pressing it lists what is being counted */
+const col=(num,text,n,of,line,k)=>'<div class="gb-col"><div class="gb-num">'+num+'</div><div class="gb-sub">'+E(text)+'</div>'+bar(n,of)+'<button type="button" class="gb-now" data-gb="fold" data-id="'+k+'">'+line+'</button></div>';
 function cards(y,Y,c){
-  const T=Y.targets,openN=tag=>{const n=Y.tasks.filter(x=>!x.done&&x.tag===tag).length;return '<div class="gb-mut">'+(n?n+' open task'+(n===1?'':'s'):'No open tasks')+'</div>';};
+  const T=Y.targets,n=c.nights.length;
   const evRow=e=>'<li>'+E(nice(e.date))+' · '+E(e.name)+(e.venue?' · '+E(e.venue):'')+(e.wedding?' · wedding':'')+'</li>';
-  const n=c.nights.length;
-  return '<div class="gb-cards">'+
-   '<div class="gb-card"><div class="gb-num">'+T.gigs+'</div><div class="gb-sub">'+E(T.gigsText)+'</div><div class="gb-now">'+(ready()?'<b>'+n+' of '+T.gigs+'</b> weekly now'+bar(n,T.gigs):'Counting…')+listOf({id:'l-gigs',text:'Which nights'},c.nights.map(x=>'<li>'+E(x.day)+' · '+E(x.venue)+' · '+E(x.kind)+'</li>'))+openN('Gigs')+'</div></div>'+
-   '<div class="gb-card"><div class="gb-num">'+T.events+'</div><div class="gb-sub">'+E(T.eventsText)+'</div><div class="gb-now"><b>'+c.month.length+' of '+T.events+'</b> in '+monthName(c.ym)+bar(c.month.length,T.events)+listOf({id:'l-ev',text:'Which events'},c.month.map(evRow))+openN('Events')+'</div></div>'+
-   '<div class="gb-card"><div class="gb-num">'+T.weddings+'</div><div class="gb-sub">'+E(T.weddingsText)+'</div><div class="gb-now"><b>'+c.thisY.length+'</b> booked for summer '+y+' (goal '+T.yearLow+'–'+T.yearHigh+')'+bar(c.thisY.length,T.yearLow)+(T.weddingYear!==y?'<div style="margin-top:.35rem"><b>'+c.future.length+' of '+T.weddings+'</b> booked for summer '+T.weddingYear+'</div>':'')+listOf({id:'l-wed',text:'Which weddings'},c.thisY.concat(c.future).map(evRow))+openN('Weddings')+'</div></div></div>';
+  const wed=T.weddingYear!==y;
+  let h='<div class="gb-trio">'+
+    col(T.gigs,T.gigsText,n,T.gigs,ready()?n+' so far':'Counting…','l-gigs')+
+    col(T.events,T.eventsText,c.month.length,T.events,c.month.length+' in '+monthName(c.ym),'l-ev')+
+    col(T.weddings,T.weddingsText,c.thisY.length,wed?T.yearLow:T.weddings,c.thisY.length+' booked for '+y+(wed?' · '+c.future.length+' for '+T.weddingYear:''),'l-wed')+'</div>';
+  const show=(k,rows)=>{if(open[k])h+='<ul class="gb-list">'+(rows.join('')||'<li>None yet</li>')+'</ul>';};
+  show('l-gigs',c.nights.map(x=>'<li>'+E(x.day)+' · '+E(x.venue)+' · '+E(x.kind)+'</li>'));
+  show('l-ev',c.month.map(evRow));
+  show('l-wed',c.thisY.concat(c.future).map(evRow));
+  return h;
 }
 function targetForm(Y){
   const T=Y.targets,g=(k,l,type)=>field(l,'T.'+k,T[k],type),month=(k,l)=>'<div><label>'+l+'</label><select class="gb-sel" data-k="T.'+k+'">'+MON.map((m,i)=>'<option value="'+(i+1)+'"'+(T[k]===i+1?' selected':'')+'>'+m+'</option>').join('')+'</select></div>';
-  return '<div class="gb-open" style="margin-left:0;margin-top:1rem"><div class="gb-cards"><div>'+g('gigs','Weekly gigs target','number')+g('gigsText','Gigs card wording','area')+'</div><div>'+g('events','Events a month target','number')+g('eventsText','Events card wording','area')+'</div><div>'+g('weddings','Summer weddings target','number')+g('weddingsText','Weddings card wording','area')+g('weddingYear','Year for that target','number')+g('yearLow','This year, at least','number')+g('yearHigh','This year, up to','number')+month('summerFrom','Summer starts')+month('summerTo','Summer ends')+'</div></div><label>Checkpoints</label><div class="gb-cards">'+Y.checkpoints.map((c,i)=>'<div>'+field('Gigs','C.'+i+'.n',c.n,'number')+field('By the end of','C.'+i+'.by',c.by,'month')+'</div>').join('')+'</div><div class="gb-btns">'+btn('targets-done','Done','','g')+'</div></div>';
+  return '<div class="gb-open" style="margin-left:0;margin-top:1.5rem"><div class="gb-trio" style="text-align:left"><div class="gb-col">'+g('gigs','Weekly gigs target','number')+g('gigsText','Gigs card wording','area')+'</div><div class="gb-col">'+g('events','Events a month target','number')+g('eventsText','Events card wording','area')+'</div><div class="gb-col">'+g('weddings','Summer weddings target','number')+g('weddingsText','Weddings card wording','area')+g('weddingYear','Year for that target','number')+g('yearLow','This year, at least','number')+g('yearHigh','This year, up to','number')+month('summerFrom','Summer starts')+month('summerTo','Summer ends')+'</div></div><label>Checkpoints</label><div class="gb-trio" style="text-align:left">'+Y.checkpoints.map((c,i)=>'<div class="gb-col">'+field('Gigs','C.'+i+'.n',c.n,'number')+field('By the end of','C.'+i+'.by',c.by,'month')+'</div>').join('')+'</div><div class="gb-btns">'+btn('targets-done','Done','','g')+'</div></div>';
 }
 function taskHtml(x){
   const id=E(x.id),a='data-id="'+id+'"';
-  let h='<div class="gb-task"><div class="gb-row"><input type="checkbox" data-gb="done" '+a+(x.done?' checked':'')+'><span class="gb-name" data-gb="fold" '+a+'>'+E(x.text||'(no name)')+'</span>'+(x.done?'<span class="gb-mut">'+nice(x.done)+'</span>':'')+'<span class="gb-tag">'+E(x.tag)+'</span></div>';
+  let h='<div class="gb-task"><div class="gb-row"><input type="checkbox" data-gb="done" '+a+(x.done?' checked':'')+'><span class="gb-name" data-gb="fold" '+a+'>'+E(x.text||'(no name)')+'</span>'+(x.done?'<span class="gb-mut">'+nice(x.done)+'</span>':'')+'</div>';
   if(open[x.id]){
     h+='<div class="gb-open">'+field('Task','text',x.text,'area',a)+field('Notes','notes',x.notes,'area',a)+
       '<label>Smaller steps</label>'+x.steps.map((s,i)=>'<div class="gb-step"><input type="checkbox" data-gb="step" '+a+' data-i="'+i+'"'+(s.done?' checked':'')+'><textarea rows="1" data-k="step" data-i="'+i+'" '+a+'>'+E(s.t)+'</textarea>'+btn('step-del','✕',a+' data-i="'+i+'"')+'</div>').join('')+btn('step-add','+ Step',a)+
@@ -15495,17 +15508,16 @@ function taskHtml(x){
 }
 function column(Y,col){
   let h=Y.tasks.filter(x=>x.col===col&&!x.done).map(taskHtml).join('');
-  h+=(sent[col]||[]).map(s=>'<div class="gb-sent">'+E(s)+'</div>').join('');
-  return h+'<div class="gb-btns">'+btn('add','+ Add task','data-col="'+col+'"')+'</div>';
+  return h+(sent[col]||[]).map(s=>'<div class="gb-sent">'+E(s)+'</div>').join('');
 }
 function checkinHtml(y,Y,c){
   let h='';
   if(checking){
     const ym=today().slice(0,7);
-    h+='<div class="gb-open" style="margin-left:0">'+'<label>Month</label><input type="month" id="gb-ci-month" value="'+ym+'"><label>How did it go</label><textarea rows="4" id="gb-ci-note"></textarea><div class="gb-btns">'+btn('ci-save','Save check-in','','g')+btn('ci-cancel','Cancel')+'</div></div>';
+    h+='<div class="gb-open">'+'<label>Month</label><input type="month" id="gb-ci-month" value="'+ym+'"><label>How did it go</label><textarea rows="4" id="gb-ci-note"></textarea><div class="gb-btns">'+btn('ci-save','Save check-in','','g')+btn('ci-cancel','Cancel')+'</div></div>';
   }
   h+=Y.checkins.slice().reverse().map(k=>'<details class="gb-task" data-d="'+E(k.id)+'"'+(open[k.id]?' open':'')+'><summary class="gb-row"><span class="gb-name">'+E(monthName(k.month)+' '+k.month.slice(0,4))+'</span></summary><div class="gb-open"><div class="gb-mut">Saved '+nice(k.saved)+' · '+k.gigs+' weekly gigs · '+k.events+' events that month · '+k.weddings+' summer weddings booked for '+y+'</div><label>Finished that month</label><ul class="gb-list">'+(k.done.map(d=>'<li style="white-space:pre-wrap">'+E(d)+'</li>').join('')||'<li>Nothing ticked off</li>')+'</ul>'+field('How did it go','ci',k.note,'area','data-id="'+E(k.id)+'"')+'<div class="gb-btns">'+btn('ci-del','Delete','data-id="'+E(k.id)+'"')+'</div></div></details>').join('');
-  return h||'<div class="gb-mut" style="margin-top:.5rem">No check-ins yet</div>';
+  return h||'<div class="gb-mut">No check-ins yet</div>';
 }
 function render(force){
   const el=document.getElementById('gbRoot');if(!el)return;
@@ -15518,11 +15530,11 @@ function render(force){
   const years=Object.keys(D.years).map(Number).sort(),last=years[years.length-1];
   const done=Y.tasks.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:-1);
   let h='<div class="gb"><div class="gb-brand">Belladonna Entertainment</div><div class="gb-title">THE ROAD AHEAD</div><div class="gb-year"><select data-gb="year">'+years.map(v=>'<option'+(v===year?' selected':'')+'>'+v+'</option>').join('')+'</select>'+(new Date().getFullYear()>=last?btn('new-year','Start '+(last+1)):'')+'</div>'+
-    '<div class="gb-h">The Targets</div>'+cards(year,Y,c)+(editTargets?targetForm(Y):'<div class="gb-btns" style="justify-content:flex-end">'+btn('targets-edit','Edit targets')+'</div>')+
-    '<div class="gb-h">Checkpoints</div><div class="gb-cards">'+Y.checkpoints.map((k,i)=>'<div class="gb-card"><div class="gb-num">'+k.n+'</div><div>gigs by '+monthName(k.by)+'</div><div class="gb-now">'+cpStatus(Y,k,i,n)+'</div></div>').join('')+'</div>'+
-    COLS.map(col=>'<div class="gb-h">'+col[1]+'</div>'+column(Y,col[0])).join('')+
+    head('The Targets',editTargets?'':btn('targets-edit','Edit'))+cards(year,Y,c)+(editTargets?targetForm(Y):'')+
+    head('Checkpoints')+'<div class="gb-trio gb-cp">'+Y.checkpoints.map((k,i)=>'<div class="gb-col"><div class="gb-num">'+k.n+'</div><div>gigs by '+monthName(k.by)+'</div><div class="gb-now">'+cpStatus(Y,k,i,n)+'</div></div>').join('')+'</div>'+
+    COLS.map(col=>head(col[1],btn('add','+ Add','data-col="'+col[0]+'"'))+column(Y,col[0])).join('')+
     '<details class="gb-fold" data-d="done"'+(open.done?' open':'')+'><summary>Done ('+done.length+')</summary>'+(done.map(taskHtml).join('')||'<div class="gb-mut">Nothing yet</div>')+'</details>'+
-    '<div class="gb-h">Monthly Check-in</div>'+(checking?'':'<div class="gb-btns">'+btn('ci-new','+ Monthly check-in','','g')+'</div>')+checkinHtml(year,Y,c)+'</div>';
+    head('Monthly Check-in',checking?'':btn('ci-new','+ Add'))+checkinHtml(year,Y,c)+'</div>';
   if(force||h!==lastHtml){el.innerHTML=h;lastHtml=h;}
 }
 
