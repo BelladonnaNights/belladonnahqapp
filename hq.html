@@ -963,6 +963,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('goals',this)">2027 Goals</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
     <button class="tab" onclick="showTab('inventory',this);loadInventory()">Inventory</button>
+    <button class="tab" onclick="showTab('bingocards',this)">Bingo Cards</button>
     <button class="tab" onclick="showTab('evfeedback',this);evRenderAll()">Feedback<span id="evFbTabBadge" title="New guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('feedback',this);loadTriviaFeedback()">Trivia Feedback<span id="fbTabBadge" title="Questions with host notes waiting for review" style="display:none;margin-left:0.45rem;min-width:1.1rem;padding:0.05rem 0.4rem;border-radius:999px;background:var(--gold);color:#0a0a0a;font-size:0.6rem;font-weight:700;letter-spacing:0;vertical-align:middle;"></span></button>
     <button class="tab" onclick="showTab('screens',this)">Screens</button>
@@ -1900,6 +1901,31 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 </div>
 
 <!-- ACCOUNTS -->
+<div class="panel" id="panel-bingocards">
+  <style>
+  .bs-bar{display:flex;gap:.8rem 1.2rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;font-size:.8rem;color:var(--text2)}
+  .bs-key{display:inline-flex;align-items:center;gap:.4rem}.bs-key i{font-style:normal;display:inline-block;width:1.6rem;text-align:center;border-radius:6px;font-weight:700}
+  .bs-wrap{overflow:auto;max-height:70vh;border:1px solid var(--border2);border-radius:12px;width:max-content;max-width:100%}
+  table.bs{border-collapse:collapse;font-size:.85rem}
+  .bs th,.bs td{padding:.35rem .7rem;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+  .bs th{position:sticky;top:0;background:var(--surface2);color:var(--gold);z-index:2}
+  .bs th button{background:none;border:0;color:var(--text3);cursor:pointer;margin-left:.5rem}
+  .bs th:first-child,.bs td:first-child{position:sticky;left:0;text-align:left;background:var(--surface);min-width:13rem}
+  .bs th:first-child{z-index:3;background:var(--surface2)}
+  .bs-s{min-width:6.5rem;border:0;border-radius:999px;padding:.25rem .7rem;font-weight:700;text-align:center;text-align-last:center;cursor:pointer}
+  .bs-none{background:var(--surface3);color:var(--text3)}
+  .bs-ok{background:#d9ead3;color:#1e6b2a}.bs-low{background:#ffe599;color:#4a3800}.bs-out{background:#f4cccc;color:#8b0000}.bs-way{background:#d9d2e9;color:#2f2259}
+  .bs-s option{background:#fff;color:#000}
+  </style>
+  <div class="section-header"><div><div class="section-title">Bingo Cards</div></div></div>
+  <div class="bs-bar">
+    <span class="bs-key"><i class="bs-ok">✓</i>Filled</span><span class="bs-key"><i class="bs-low">↓</i>Getting Low</span><span class="bs-key"><i class="bs-out">X</i>Out</span><span class="bs-key"><i class="bs-way">→</i>On The Way</span>
+    <span style="flex:1"></span>
+    <select class="form-input" id="bsAdd" style="width:auto;min-width:200px" onchange="bsAddVenue(this.value)"></select>
+  </div>
+  <div id="bsGrid"></div>
+</div>
+
 <div class="panel" id="panel-venevents">
   <div class="section-header"><div><div class="section-title" id="veTitle">Venue Events</div><div style="font-size:.78rem;color:var(--text3)">Every upcoming venue event, soonest first, and everything each one needs. Click one to open it. This is the same list as the Events tab in Clio, so checkmarks show in both places.</div></div></div>
   <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0">
@@ -2903,6 +2929,7 @@ function showTab(id,el){
   if(id==='accounts'){loadAccounts();loadAccessRequests();}
   if(id==='prices')prLoad();
   if(id==='venevents')veOpen();
+  if(id==='bingocards'&&window.bsOpen)window.bsOpen();
   if(id==='screens')scrOpen();
   if(id==='campaigns'&&window.campOpen)window.campOpen();
   if(id==='feedback')loadTriviaFeedback();
@@ -5079,7 +5106,7 @@ function createGigEntry(base,repeatMode,count,existing){
     if(isMonthly)d.setMonth(d.getMonth()+w);
     else d.setDate(d.getDate()+w*(isBiweekly?14:7));
     const dateStr=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const entry={id:Date.now().toString()+'_'+w+'_'+Math.random().toString(36).slice(2,6),date:dateStr,timeLocked:!!base.timeLocked,time:base.time||'',endTime:base.endTime||'',kind:base.kind||'',venue:base.venue,host:base.host||'Unassigned',status:'scheduled',notes:base.notes||'',bigNight:!!base.bigNight,fbEvent:!!base.fbEvent,bigName:base.bigName||'',needBingo:!!base.needBingo,bingoRounds:base.bingoRounds||0,needTrivia:!!base.needTrivia,triviaRounds:base.triviaRounds||0,needKaraoke:!!base.needKaraoke,bingoPicks:base.bingoPicks||[],triviaPicks:base.triviaPicks||[],karaokePick:base.karaokePick||null,seriesId,cadence,cadenceAnchor:cadence?base.date:''};
+    const entry={id:Date.now().toString()+'_'+w+'_'+Math.random().toString(36).slice(2,6),date:dateStr,timeLocked:!!base.timeLocked,time:base.time||'',endTime:base.endTime||'',kind:base.kind||'',venue:base.venue,host:base.host||'Unassigned',status:'scheduled',notes:base.notes||'',bigNight:!!base.bigNight,fbEvent:!!base.fbEvent,bigName:base.bigName||'',needBingo:!!base.needBingo,bingoRounds:base.bingoRounds||0,needTrivia:!!base.needTrivia,triviaRounds:base.triviaRounds||0,needKaraoke:!!base.needKaraoke,bingoPicks:base.bingoPicks||[],triviaPicks:base.triviaPicks||[],karaokePick:base.karaokePick||null,needPrizes:!!base.needPrizes,prizes:base.prizes||'',picksAt:base.picksAt||0,seriesId,cadence,cadenceAnchor:cadence?base.date:''};
     gigSchedule.push(entry);
     persistGig(entry,false);
   }
@@ -15609,6 +15636,100 @@ document.addEventListener('focusout',e=>{const root=document.getElementById('gbR
 function tick(){const p=document.getElementById('panel-goals');if(!p||!p.classList.contains('active'))return;listen();if(!checking)render();}
 setInterval(tick,2500);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.tab'))setTimeout(tick,50);});
+})();
+</script>
+<script id="bingo-stock-js">
+/* ── Bingo Cards: card stock by category and venue. Low / Out / On the way are the same records as Thorne's print run. ── */
+(function(){
+const SEED_LOW=["90's Hip-Hop",'Disney','Classic Rock',"2000's Bingo (V1)","80's Throwbacks",'Golden Groups','One Hit Wonders',"Today's Pop Hits",'Punk & Emo','Outlaws & Legends','Motown','Divas',"90's Country","90's Rock","2000's Country","90's Metal",'Witchcore'];
+const SEED_OUT=['Halloween',"80's Synth & Neon",'Musicals V1','Musicals V2',"Back to the 90's","90's/00's Grunge & Alt Rock",'Catchy & Cringe','MTV Vault','Darkwave Dreams','TikTok Viral'];
+const ORDER=["90's Hip-Hop",'Disney','Classic Rock',"2000's Bingo (V1)",'Halloween'].concat(SEED_LOW.slice(4),SEED_OUT.slice(1),['Soundtrack Effect']);
+const tok=n=>String(n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const ck=n=>String(n||'').toLowerCase().replace(/bingo/g,'').replace(/[^a-z0-9]/g,'');
+const label=n=>String(n||'').replace(/\s*\bbingo\b/ig,'').replace(/\s{2,}/g,' ').trim()||String(n||'');
+let started=false,stock=null,stockFresh=false,restocks=null,cats=null,seeding=false;
+const stockRef=()=>db.collection('agent_config').doc('bingo_stock');
+const wardenRef=()=>db.collection('agent_config').doc('warden');
+const fail=e=>{console.warn('bingo cards',e);hqToast('Not saved: '+e.message,true);};
+const hqVenue=name=>(venues||[]).find(v=>v&&tok(v.name)===tok(name));
+const colFor=name=>{const v=hqVenue(name),n=v?v.name:name;return{key:(v&&v.venueId)||tok(n),id:(v&&v.venueId)||'',name:n};};
+const sameVenue=(r,c)=>(r.venueId&&c.id&&r.venueId===c.id)||tok(r.venue)===tok(c.name);
+const sheets=()=>Object.entries(restocks||{}).map(([id,r])=>Object.assign({id},r)).filter(r=>/bingo/i.test(r.item||'')&&ck(r.cat));
+const forCell=(c,cat)=>sheets().filter(r=>ck(r.cat)===cat&&sameVenue(r,c));
+function columns(){
+  const map=Object.assign({},(stock&&stock.cols)||{}),hidden=(stock&&stock.hidden)||{};
+  // a low-card report from a venue with no column yet adds its column
+  sheets().filter(r=>r.status!=='delivered'&&r.venue).forEach(r=>{const c=colFor(r.venue);
+    if(!map[c.key]&&!Object.values(map).some(x=>sameVenue(r,x))&&!(hidden[c.key]>=(r.requestedAt||0)))map[c.key]={id:c.id,name:c.name,at:r.requestedAt||0};});
+  return Object.entries(map).map(([key,c])=>Object.assign({key},c)).sort((a,b)=>(a.at||0)-(b.at||0)||String(a.name).localeCompare(b.name));
+}
+function rows(){
+  const m=new Map(),add=name=>{const k=ck(name);if(k&&!m.has(k))m.set(k,{key:k,name:label(name)});};
+  Object.values(cats||{}).forEach(c=>{if(c&&c.title&&!c.classicBingo&&!c.themedBingo&&c.status!=='coming'&&c.unified===true)add(c.title);});
+  Object.values((stock&&stock.names)||{}).forEach(add);
+  sheets().filter(r=>r.status!=='delivered').forEach(r=>add(r.cat));
+  const order=ORDER.map(ck),pos=k=>{const i=order.indexOf(k);return i<0?999:i;};
+  return [...m.values()].sort((a,b)=>pos(a.key)-pos(b.key)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+}
+function cellState(c,cat){
+  const all=forCell(c,cat),open=all.filter(r=>r.status!=='delivered'),asked=open.filter(r=>r.status==='requested');
+  if(asked.length)return asked.some(r=>/\bout\b/i.test(r.note||''))?'out':'low';
+  if(open.length)return 'way';
+  return ((stock&&stock.cells)||{})[c.key+'|'+cat]||(all.length?'ok':'');
+}
+const newRid=(c,cat)=>'bs_'+(c.key+'_'+cat).replace(/[^A-Za-z0-9_]/g,'')+'_'+Date.now();
+const newRow=(c,name,s)=>({item:'Bingo sheets',cat:name,note:s==='out'?'Out':'Low',qty:'',venue:c.name,venueId:c.id||'',host:'',requestedAt:Date.now(),status:s==='way'?'printed':'requested'});
+function setCell(c,cat,name,s){
+  const all=forCell(c,cat),open=all.filter(r=>r.status!=='delivered'),up={},cellKey=c.key+'|'+cat,del=firebase.firestore.FieldValue.delete();
+  if(s==='ok')open.forEach(r=>up[r.id]={status:'delivered',deliveredAt:Date.now()});
+  else if(!s)all.forEach(r=>up[r.id]=del);
+  else if(!open.length)up[newRid(c,cat)]=newRow(c,name,s);
+  else open.forEach(r=>up[r.id]=s==='way'?{status:'printed',printedAt:Date.now()}:{status:'requested',note:s==='out'?'Out':'Low'});
+  if(Object.keys(up).length)wardenRef().set({restocks:up},{merge:true}).catch(fail);
+  stockRef().set({cells:{[cellKey]:s==='ok'?'ok':del},cols:{[c.key]:{id:c.id||'',name:c.name,at:c.at||Date.now()}},names:{[cat]:name}},{merge:true}).catch(fail);
+}
+// One time only: brings in the sheet she was keeping (The Coaster filled, Redd Dog low / out).
+function seed(){
+  if(seeding||!stockFresh||(stock&&stock.seeded)||!restocks||!venuesLoadedFromServer)return;
+  seeding=true;
+  const a=colFor('The Coaster'),b=colFor('Redd Dog'),cells={},names={},up={},now=Date.now();
+  ORDER.forEach(n=>{names[ck(n)]=label(n);});
+  SEED_LOW.concat(SEED_OUT).forEach(n=>{const k=ck(n);cells[a.key+'|'+k]='ok';
+    if(!forCell(b,k).some(r=>r.status!=='delivered'))up['bs_seed_'+k]=newRow(b,label(n),SEED_OUT.includes(n)?'out':'low');});
+  const batch=db.batch();
+  batch.set(wardenRef(),{restocks:up},{merge:true});
+  batch.set(stockRef(),{seeded:now,cells,names,cols:{[a.key]:{id:a.id,name:a.name,at:1},[b.key]:{id:b.id,name:b.name,at:2}}},{merge:true});
+  batch.commit().catch(e=>{seeding=false;fail(e);});
+}
+const OPTS=[['','—',''],['ok','✓','Filled'],['low','↓','Getting Low'],['out','X','Out'],['way','→','On The Way']];
+function render(){
+  const box=document.getElementById('bsGrid');if(!box)return;
+  if(!stock&&!stockFresh){box.innerHTML='<div class="empty-state">Loading…</div>';return;}
+  const cols=columns(),list=rows();
+  const have=new Set(cols.map(c=>tok(c.name)));
+  const add=(venues||[]).filter(v=>v&&v.name&&!have.has(tok(v.name))).map(v=>v.name).sort((x,y)=>x.localeCompare(y));
+  document.getElementById('bsAdd').innerHTML='<option value="">+ Add venue column</option>'+add.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  const wrap=box.querySelector('.bs-wrap'),sx=wrap?wrap.scrollLeft:0,sy=wrap?wrap.scrollTop:0;
+  box.innerHTML='<div class="bs-wrap"><table class="bs"><thead><tr><th>Category</th>'+cols.map(c=>'<th>'+esc(c.name)+'<button type="button" data-bsdel="'+esc(c.key)+'" title="Remove this column">✕</button></th>').join('')+'</tr></thead><tbody>'+
+    list.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(c=>{const s=cellState(c,r.key);return '<td><select class="bs-s bs-'+(s||'none')+'" data-col="'+esc(c.key)+'" data-cat="'+r.key+'">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===s?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  const w=box.querySelector('.bs-wrap');w.scrollLeft=sx;w.scrollTop=sy;
+}
+window.bsAddVenue=function(name){if(!name)return;const c=colFor(name);
+  stockRef().set({cols:{[c.key]:{id:c.id,name:c.name,at:Date.now()}},hidden:{[c.key]:firebase.firestore.FieldValue.delete()}},{merge:true}).catch(fail);};
+document.addEventListener('change',e=>{const t=e.target;if(!t.classList||!t.classList.contains('bs-s'))return;
+  const c=columns().find(x=>x.key===t.dataset.col),r=rows().find(x=>x.key===t.dataset.cat);if(c&&r)setCell(c,r.key,r.name,t.value);});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bsdel]');if(!b)return;
+  const c=columns().find(x=>x.key===b.dataset.bsdel);if(!c||!confirm('Remove the '+c.name+' column?'))return;
+  stockRef().set({cols:{[c.key]:firebase.firestore.FieldValue.delete()},hidden:{[c.key]:Date.now()}},{merge:true}).catch(fail);});
+function start(){
+  if(started||!db||!rtdb||!authInst||!authInst.currentUser)return;
+  started=true;
+  stockRef().onSnapshot({includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)stockFresh=true;stock=s.exists?s.data():(stockFresh?{}:null);seed();render();},()=>{started=false;});
+  wardenRef().onSnapshot(s=>{if(!restocks&&s.metadata.fromCache)return;restocks=(s.exists&&s.data().restocks)||{};seed();render();},()=>{started=false;});
+  rtdb.ref('bingo/landing/categories').on('value',s=>{cats=s.val()||{};render();},()=>{});
+}
+window.bsOpen=function(){start();render();};
+setInterval(()=>{start();seed();},3000);
 })();
 </script>
 <script id="card-requests-js">
