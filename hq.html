@@ -2784,7 +2784,11 @@ const veAdd=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);ret
 const veDayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const veAway=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(veToday()+'T12:00:00'))/864e5);return n===0?'Today':n===1?'Tomorrow':n+' days away';};
 const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue Event):\s*/i,'');
-const veGigOf=p=>{const m=/^g_(.+)_ev$/.exec(p.id||'');return m&&typeof gigSchedule!=='undefined'?gigSchedule.find(x=>String(x.id)===m[1]):null;};
+const veTok=n=>String(n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const veGigOf=p=>{if(typeof gigSchedule==='undefined')return null;
+  const m=/^g_(.+)_ev$/.exec(p.id||'');if(m)return gigSchedule.find(x=>String(x.id)===m[1])||null;
+  const at=/\sat\s(.+)$/.exec(veTitle(p)),v=at&&veTok(at[1]);
+  return v?gigSchedule.find(x=>x.date===p.date&&x.status!=='cancelled'&&(x.bigNight||x.bigName)&&veTok(x.venue)===v)||null:null;};
 const veName=p=>{const g=veGigOf(p);if(g&&(g.bigName||g.title))return String(g.bigName||g.title).trim();return veTitle(p).replace(/\s+at\s+[^]+$/,'');};
 const veVenueOf=p=>{const g=veGigOf(p);if(g&&g.venue)return String(g.venue).trim();const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
 function veAddEvent(){openGigModal();const c=document.getElementById('gigBig');if(c){c.checked=true;document.getElementById('gigBigNameRow').style.display='block';}}
@@ -2806,7 +2810,7 @@ function veEvents(){
   const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
     if(!g.date||g.date<t||g.status==='cancelled'||!(g.needPrizes||g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes))return;
-    const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id))return;
+    const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id)||out.some(p=>{const x=veGigOf(p);return x&&x.id===g.id;}))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
   });
@@ -5190,7 +5194,7 @@ function renderScheduleSpreadsheet(){
         <td><span class="sched-status-dot" style="background:${st.color};display:inline-block"></span></td>
         <td>${formatDateShort(g.date)}</td>
         <td>${g.time||'—'}</td>
-        <td>${g.venue}</td>
+        <td>${g.venue}${g.bigNight?`<div style="color:#AC797B;font-size:0.72rem;font-weight:700">★ Event${g.bigName?' · '+esc(g.bigName):''}</div>`:''}</td>
         <td>${g.host||'Unassigned'}${mismatch?` <span style="color:var(--text3);font-size:0.7rem">(signed in: ${signedBy})</span>`:''}</td>
         <td><span class="sched-status-label" style="color:${st.color};border:1px solid ${st.color};background:${st.color}22">${st.label}</span></td>
         <td style="white-space:nowrap;">
@@ -5251,7 +5255,7 @@ function renderGigCalendar(){
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
         const c=calGigColor(g.kind,isCancelled,g.bigNight);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
+        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.bigNight?'★ Event · ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
@@ -15743,7 +15747,7 @@ document.addEventListener('change',e=>{if(e.target.id==='bsSort')stockRef().set(
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bstype]');if(!b)return;
   const k=b.dataset.bstype;stockRef().set({view:{hide:{[k]:!viewNow().hide[k]}}},{merge:true}).catch(fail);});
 function render(){
-if(!box)return;
+  const box=document.getElementById('bsGrid');if(!box)return;
   if(!stock&&!stockFresh){box.innerHTML='<div class="empty-state">Loading…</div>';return;}
   const cols=columns(),list=rows();
   const have=new Set(cols.map(c=>tok(c.name)));
