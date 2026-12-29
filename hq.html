@@ -16632,11 +16632,13 @@ function html(){
   shown.forEach(function(l){(hs[l.host]=hs[l.host]||[]).push(l);});
   var hb=Object.keys(hs).sort().map(function(n){
     var L=hs[n],un=L.filter(function(l){return !l.nr&&!l.paid&&l.date<t;}),u=sum(un,function(l){return l.amt;});
-    var rows=L.map(function(l){
+    var line=function(l){
       var pi=hostInfo(l.id);
       return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(l.id)+'"'+(l.paid?' checked':'')+'> Paid</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+(l.date>=t?' <span class="mn-mut">(coming up)</span>':'')+(l.nr?' <span class="mn-mut">(no record)</span>':'')+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span>'
         +(l.paid?'<div class="mn-row mn-full">'+field('Paid on',dateIn('data-mnf="hpdate" data-k="'+E(l.id)+'"',isIso(l.paid)?l.paid:''))+field('How',sel('data-mnf="hpmethod" data-k="'+E(l.id)+'"',pi.method,METHODS))+field('Check #',inp('data-mnf="hpcheck" data-k="'+E(l.id)+'"',pi.check,'100px'))+'</div>':'')+'</div>';
-    }).join('');
+    };
+    var done=L.filter(function(l){return l.paid;});
+    var rows=L.filter(function(l){return !l.paid;}).map(line).join('')+(done.length?det('paid:'+n,'<b>Paid</b><span class="mn-mut">'+done.length+' night'+(done.length===1?'':'s')+'</span><span class="mn-amt">'+money(sum(done,function(l){return l.amt;}))+'</span>',done.map(line).join('')):'');
     var one=un.length?'<div class="mn-row">'+field('Check #',inp('data-allcheck="'+E(n)+'"','','110px'))+btn('payall',n,'Pay all '+un.length+' ('+money(u)+')',true)+'</div>':'';
     var rec=S().hostRec(n);
     var rates='<div class="mn-row mn-mut">Pay per night: '+['Karaoke','Bingo','Trivia','Events'].map(function(k){return E(S().KL[k])+' '+money(S().rateOf(n,k));}).join(' · ')+'</div>';
