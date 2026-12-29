@@ -16252,7 +16252,29 @@ function takeHost(p,used){
   return pick(sent,p.amt,function(l){return l.amt;})||pick(L,p.amt,function(l){return l.amt;});
 }
 /* Pay hosts: one list of who is owed, to type into QuickBooks in one sitting */
-var RUN=false,SKIP={},DONE={};
+var RUN=false,SKIP={},DONE={},EX=null;
+function isDue(l){return l.date<today()||(!!l.extra&&l.date<=today());}
+var EXTRA={bonus:'Bonus',back:'Paying back',other:'Extra pay'};
+function extraNames(){
+  var n=(typeof roster!=='undefined'?roster:[]).map(function(h){return h.name;}).concat(hostLines().map(function(l){return l.host;}));
+  if(!n.some(function(x){return /^(ahnna|bella)/i.test(String(x||''));}))n.push('Ahnna');
+  return n.filter(function(x,i){return x&&n.indexOf(x)===i;}).sort();
+}
+function extraHtml(){
+  var a=function(k){return 'data-mnf="exf" data-k="'+k+'"';};
+  return '<div class="mn-panel"><div class="mn-h">Extra pay</div><div class="mn-row">'
+    +field('Who',sel(a('h'),EX.h,[['','Choose']].concat(extraNames().map(function(n){return [n,n];}))))
+    +field('Kind',sel(a('k'),EX.k,[['bonus','Bonus'],['back','Paying back'],['other','Other']]))
+    +field('Amount ($)',inp(a('amt'),EX.amt,'100px'))+field('Date',dateIn(a('d'),EX.d))+field('What for',inp(a('n'),EX.n,'220px'))
+    +'</div><div class="mn-row">'+btn('exsave','x','Add it',true)+'</div></div>';
+}
+function extraSave(){
+  var amt=Number(String(EX.amt).replace(/[$,\s]/g,''));
+  if(!EX.h||!(amt>0)){alert('Choose who it is for and type an amount.');return;}
+  M.hist.push({id:uid(),d:EX.d||today(),v:'',t:EXTRA[EX.k]+(EX.n.trim()?': '+EX.n.trim():''),h:EX.h,fee:0,pay:amt,vp:null,hp:false,n:'',extra:EX.k});
+  OPEN['host:'+fullHost(EX.h)]=true;EX=null;view='pay';saveM();
+}
+function countOf(L){var x=L.filter(function(l){return l.extra;}).length,n=L.length-x,o=[];if(n)o.push(n+' night'+(n===1?'':'s'));if(x)o.push(x+' extra');return o.join(' + ');}
 function memoFor(L){
   var by={};L.forEach(function(l){var k=l.what.split(' \u00b7 ')[0];(by[k]=by[k]||[]).push((+l.date.slice(5,7))+'/'+(+l.date.slice(8,10)));});
   return Object.keys(by).map(function(k){return k+' '+by[k].join(', ');}).join('; ');
@@ -16273,7 +16295,7 @@ function runHtml(owe){
     (blocks?'<div class="mn-row"><a class="btn-sm" href="https://qbo.intuit.com/app/contractors" target="_blank" rel="noopener">Open QuickBooks</a></div>'+blocks:'<div class="empty-state">Every host is paid up.</div>')+'</div>';
 }
 function runPaid(n){
-  var t=today(),L=hostLines().filter(function(l){return l.host===n&&!l.nr&&!l.paid&&l.date<t&&!SKIP[l.id];});
+  var t=today(),L=hostLines().filter(function(l){return l.host===n&&!l.nr&&!l.paid&&isDue(l)&&!SKIP[l.id];});
   var total=L.reduce(function(a,l){return a+l.amt;},0);
   if(!L.length||!confirm('Mark '+money(total)+' paid to '+n+'? Do this after you send it in QuickBooks.'))return;
   L.forEach(function(l){
@@ -16417,7 +16439,7 @@ function hostLines(){
   months().forEach(function(mk){
     if(mk>=M.start)S().monthGigs(mk).forEach(function(g){if(!S().kindOf(g)||!S().realHost(g.host))return;out.push({id:g.id,date:g.date,host:S().realHost(g.host),what:(S().KL[S().kindOf(g)]||'')+' · '+g.venue,amt:gigPay(g),paid:S().D.paid[g.id]||''});});
   });
-  M.hist.forEach(function(r){if(r.h&&Number(r.pay))out.push({id:'h:'+r.id,date:r.d,host:fullHost(r.h),what:(r.t||'Event')+(r.v?' · '+r.v:''),amt:Number(r.pay),paid:r.hp?(r.hpd||'yes'):'',nr:r.hp===null});});
+  M.hist.forEach(function(r){if(r.h&&Number(r.pay))out.push({id:'h:'+r.id,date:r.d,host:fullHost(r.h),what:(r.t||'Event')+(r.v?' · '+r.v:''),amt:Number(r.pay),paid:r.hp?(r.hpd||'yes'):'',nr:r.hp===null,extra:r.extra||''});});
   M.other.forEach(function(o){if(o.host&&Number(o.hostPay))out.push({id:'o:'+o.id,date:o.date,host:o.host,what:o.desc||'Other event',amt:Number(o.hostPay),paid:S().D.paid['o:'+o.id]||''});});
   return out.sort(function(a,b){return String(a.date||"").localeCompare(String(b.date||""));});
 }
@@ -16519,7 +16541,7 @@ function status(k,date,how,chk){
 function chart(byM,H,year){
   var cur=today().slice(0,7),data=Object.keys(byM).filter(function(m){return m.slice(0,4)===year&&m<=cur;}).sort().map(function(mk){
     var i=byM[mk].list.reduce(function(s,x){return s+(x.state==='skipped'?0:x.total);},0);
-    var hp=H.filter(function(l){return l.date.slice(0,7)===mk;}).reduce(function(s,l){return s+l.amt;},0);
+    var hp=H.filter(function(l){return l.extra!=='back'&&l.date.slice(0,7)===mk;}).reduce(function(s,l){return s+l.amt;},0);
     return {mk:mk,i:i,p:i-hp};
   });
   var max=Math.max.apply(null,data.map(function(d){return d.i;}).concat(100)),step=Math.pow(10,Math.floor(Math.log10(max)));if(max/step<3)step/=2;var top=Math.ceil(max/step)*step;
@@ -16534,7 +16556,7 @@ function chart(byM,H,year){
   return '<svg class="mn-chart" viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="Monthly income and profit">'+g+'</svg><div class="mn-legend"><span><i class="mn-bar-i"></i>Income</span><span><i class="mn-bar-p"></i>After host pay</span></div>';
 }
 function donut(H){
-  var by={};H.filter(function(l){return inP(l.date);}).forEach(function(l){by[l.host]=(by[l.host]||0)+l.amt;});
+  var by={};H.filter(function(l){return l.extra!=='back'&&inP(l.date);}).forEach(function(l){by[l.host]=(by[l.host]||0)+l.amt;});
   var names=Object.keys(by).filter(function(n){return by[n]>0;}).sort(function(a,b){return by[b]-by[a];}),tot=names.reduce(function(s,n){return s+by[n];},0);
   if(!tot)return '<div class="empty-state">No host pay for '+pLabel()+' yet.</div>';
   var at=0,C=2*Math.PI*60,arcs=names.map(function(n,i){var len=C*by[n]/tot,o='<circle r="60" cx="80" cy="80" fill="none" stroke="'+SHADES[i%SHADES.length]+'" stroke-width="24" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-at)+'" transform="rotate(-90 80 80)"/>';at+=len;return o;}).join('');
@@ -16543,7 +16565,7 @@ function donut(H){
 function dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum){
   var R=eventRows(byM),list=[],pms=isAll()?Object.keys(byM).filter(function(m){return inP(m)&&m<=today().slice(0,7);}):[month];
   pms.forEach(function(m){list=list.concat((byM[m]||{list:[]}).list);});
-  var rev=sum(list,function(x){return x.state==='skipped'?0:x.total;}),hp=sum(H.filter(function(l){return inP(l.date)&&pms.indexOf(l.date.slice(0,7))>=0;}),function(l){return l.amt;}),bills=pms.reduce(function(s,m){return s+billsTotal(m);},0),gross=rev-hp,net=gross-bills;
+  var rev=sum(list,function(x){return x.state==='skipped'?0:x.total;}),hp=sum(H.filter(function(l){return l.extra!=='back'&&inP(l.date)&&pms.indexOf(l.date.slice(0,7))>=0;}),function(l){return l.amt;}),bills=pms.reduce(function(s,m){return s+billsTotal(m);},0),gross=rev-hp,net=gross-bills;
   var nEv=R.filter(function(r){return inP(r.d)&&!r.cancel;}).length;
   var name=pName(),owed=sum(owedAll),unpaid=R.filter(function(r){return r.vp==='no';});
   var h='';
@@ -16558,7 +16580,7 @@ function dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum){
   var pend=unpaid.slice(0,10);
   h+='<div class="mn-panel"><div class="mn-h">Pending / unpaid events</div>'+(pend.length?'<table class="mn-t mn-stack"><tr><th>Date</th><th>Venue</th><th>Type</th><th>Host</th><th>Venue pays us</th><th>We pay host</th><th>Host status</th></tr>'+pend.map(function(r){return '<tr><td data-l="Date">'+E(day(r.d))+'</td><td data-l="Venue">'+E(r.v)+'</td><td data-l="Type">'+E(r.t)+'</td><td data-l="Host">'+E(r.h||'—')+'</td><td data-l="Venue pays us"><b>'+money(r.fee)+'</b></td><td data-l="We pay host">'+money(r.pay)+'</td><td data-l="Host status">'+status(r.hp,r.hpd,r.hm,r.hc)+'</td></tr>';}).join('')+'</table>'+(unpaid.length>pend.length?'<div class="mn-row">'+btn('goto','records:vno','See all '+unpaid.length)+'</div>':''):'<div class="empty-state">Nothing pending.</div>')+'</div>';
   var prev=isAll()?'':addM(month,-1),pl=byM[prev],pg='';
-  if(pl)pg=' · '+FULL[+prev.slice(5)-1]+' gross profit: '+money(sum(pl.list,function(x){return x.state==='skipped'?0:x.total;})-sum(H.filter(function(l){return l.date.slice(0,7)===prev;}),function(l){return l.amt;}));
+  if(pl)pg=' · '+FULL[+prev.slice(5)-1]+' gross profit: '+money(sum(pl.list,function(x){return x.state==='skipped'?0:x.total;})-sum(H.filter(function(l){return l.extra!=='back'&&l.date.slice(0,7)===prev;}),function(l){return l.amt;}));
   var pct=rev?Math.round(gross/rev*100):0;
   h+='<div class="mn-panel"><div class="mn-h">'+name+' profit snapshot</div><div class="mn-snap"><span>Revenue: '+money(rev)+'</span><span>Host pay: '+money(-hp)+'</span><span>Bills: '+money(-bills)+'</span><b>Net: '+money(net)+'</b></div><div class="mn-meter"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div><div class="mn-mut">Gross margin: '+pct+'%'+pg+'</div></div>';
   return h;
@@ -16611,13 +16633,14 @@ function html(){
   var byM={};ms.forEach(function(mk){var r=invoicesFor(mk);byM[mk]=r;r.list.forEach(function(x){CACHE[x.key]=x;});if(mk<=cur){all=all.concat(r.list);}});
   var sent=all.filter(function(x){return x.state==='sent'||x.state==='unpaid';}),rdy=all.filter(function(x){return x.state==='ready';});
   var sum=function(a,f){return a.reduce(function(s,x){return s+(f?f(x):x.total);},0);};
-  var H=hostLines(),owe=H.filter(function(l){return !l.nr&&!l.paid&&l.date<t;});
+  var H=hostLines(),owe=H.filter(function(l){return !l.nr&&!l.paid&&isDue(l);});
   var due=M.bills.filter(function(b){return !M.billPaid[billKey(b,cur)]&&Number(b.amt)>0;});
   var nowD=+t.slice(8),late=due.filter(function(b){return +b.due&&+b.due<nowD;}).length;
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
   var h='<div class="section-header"><div class="section-title">Money</div></div>';
   h+='<div class="subtabs">'+[['money','Money'],['pay','Host Pay']].map(function(v){return '<button type="button" class="subtab'+(view===v[0]?' active':'')+'" data-mn="view" data-k="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div>';
-  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+'</div>';
+  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+btn('extra','x',EX?'Close extra pay':'+ Add extra pay')+'</div>';
+  if(EX)h+=extraHtml();
   if(RUN)h+=runHtml(owe);
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
   h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
@@ -16628,21 +16651,21 @@ function html(){
   var owedAll=sent.concat(rdy),hostOwed=sum(owe,function(l){return l.amt;});
   h+='<!--dash-->';
   /* hosts */
-  var shown=H.filter(function(l){return inP(l.date)||(!l.nr&&!l.paid&&l.date<t&&l.date.slice(0,7)<pStart());}),hs={};
+  var shown=H.filter(function(l){return inP(l.date)||(!l.nr&&!l.paid&&isDue(l)&&l.date.slice(0,7)<pStart());}),hs={};
   shown.forEach(function(l){(hs[l.host]=hs[l.host]||[]).push(l);});
   var hb=Object.keys(hs).sort().map(function(n){
-    var L=hs[n],un=L.filter(function(l){return !l.nr&&!l.paid&&l.date<t;}),u=sum(un,function(l){return l.amt;});
+    var L=hs[n],un=L.filter(function(l){return !l.nr&&!l.paid&&isDue(l);}),u=sum(un,function(l){return l.amt;});
     var line=function(l){
       var pi=hostInfo(l.id);
-      return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(l.id)+'"'+(l.paid?' checked':'')+'> Paid</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+(l.date>=t?' <span class="mn-mut">(coming up)</span>':'')+(l.nr?' <span class="mn-mut">(no record)</span>':'')+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span>'
-        +(l.paid?'<div class="mn-row mn-full">'+field('Paid on',dateIn('data-mnf="hpdate" data-k="'+E(l.id)+'"',isIso(l.paid)?l.paid:''))+field('How',sel('data-mnf="hpmethod" data-k="'+E(l.id)+'"',pi.method,METHODS))+field('Check #',inp('data-mnf="hpcheck" data-k="'+E(l.id)+'"',pi.check,'100px'))+'</div>':'')+'</div>';
+      return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(l.id)+'"'+(l.paid?' checked':'')+'> Paid</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+(!isDue(l)&&l.date>=t?' <span class="mn-mut">(coming up)</span>':'')+(l.nr?' <span class="mn-mut">(no record)</span>':'')+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span>'
+        +(l.paid?'<div class="mn-row mn-full">'+field('Paid on',dateIn('data-mnf="hpdate" data-k="'+E(l.id)+'"',isIso(l.paid)?l.paid:''))+field('How',sel('data-mnf="hpmethod" data-k="'+E(l.id)+'"',pi.method,METHODS))+field('Check #',inp('data-mnf="hpcheck" data-k="'+E(l.id)+'"',pi.check,'100px'))+'</div>':'')+(l.extra?'<div class="mn-row mn-full">'+btn('delrec',l.id.slice(2),'Delete')+'</div>':'')+'</div>';
     };
     var done=L.filter(function(l){return l.paid;});
-    var rows=L.filter(function(l){return !l.paid;}).map(line).join('')+(done.length?det('paid:'+n,'<b>Paid</b><span class="mn-mut">'+done.length+' night'+(done.length===1?'':'s')+'</span><span class="mn-amt">'+money(sum(done,function(l){return l.amt;}))+'</span>',done.map(line).join('')):'');
+    var rows=L.filter(function(l){return !l.paid;}).map(line).join('')+(done.length?det('paid:'+n,'<b>Paid</b><span class="mn-mut">'+countOf(done)+'</span><span class="mn-amt">'+money(sum(done,function(l){return l.amt;}))+'</span>',done.map(line).join('')):'');
     var one=un.length?'<div class="mn-row">'+field('Check #',inp('data-allcheck="'+E(n)+'"','','110px'))+btn('payall',n,'Pay all '+un.length+' ('+money(u)+')',true)+'</div>':'';
     var rec=S().hostRec(n);
     var rates='<div class="mn-row mn-mut">Pay per night: '+['Karaoke','Bingo','Trivia','Events'].map(function(k){return E(S().KL[k])+' '+money(S().rateOf(n,k));}).join(' · ')+'</div>';
-    return det('host:'+n,'<b>'+E(n)+'</b><span class="mn-mut">'+L.length+' night'+(L.length===1?'':'s')+'</span><span class="mn-amt">'+(u?'Owe '+money(u):'Nothing owed')+'</span>',rates+rows+one+(rec?'<div class="mn-row">'+btn('host',n,'Edit pay rates in profile')+'</div>':''));
+    return det('host:'+n,'<b>'+E(n)+'</b><span class="mn-mut">'+countOf(L)+'</span><span class="mn-amt">'+(u?'Owe '+money(u):'Nothing owed')+'</span>',rates+rows+one+(rec?'<div class="mn-row">'+btn('host',n,'Edit pay rates in profile')+'</div>':''));
   }).join('');
   if(view==='pay'){
     var tot=sum(shown,function(l){return l.amt;}),pd=sum(shown.filter(function(l){return l.paid;}),function(l){return l.amt;});
@@ -16756,7 +16779,7 @@ function act(a,k,el){
   else if(a==='delother'){if(!confirm('Delete this entry?'))return;M.other=M.other.filter(function(o){return o.id!==k;});delete S().D.paid['o:'+k];saveM();savePay();}
   else if(a==='payall'){
     var box=Array.prototype.find.call(document.querySelectorAll('#moneyRoot [data-allcheck]'),function(i){return i.getAttribute('data-allcheck')===k;}),ck=box?box.value.trim():'';
-    var L=hostLines().filter(function(l){return l.host===k&&!l.nr&&!l.paid&&l.date<t&&(l.date.slice(0,7)<=pEnd());});
+    var L=hostLines().filter(function(l){return l.host===k&&!l.nr&&!l.paid&&isDue(l)&&(l.date.slice(0,7)<=pEnd());});
     if(!confirm('Mark '+L.length+' night'+(L.length===1?'':'s')+' paid to '+k+' ('+money(L.reduce(function(s,l){return s+l.amt;},0))+')'+(ck?' with check '+ck:'')+'?'))return;
     L.forEach(function(l){setHostPaid(l.id,t,ck?'Check':null,ck||null);});
   }
@@ -16768,6 +16791,8 @@ function act(a,k,el){
   }
   else if(a==='addrec'){var nr={id:uid(),d:t,v:'',t:'',h:'',fee:0,pay:0,vp:false,hp:false,n:''};M.hist.push(nr);FLT={m:'',v:'',h:'',s:''};OPEN.records=true;OPEN['rec:'+nr.id]=true;saveM();}
   else if(a==='delrec'){if(!confirm('Delete this record?'))return;M.hist=M.hist.filter(function(r){return r.id!==k;});saveM();}
+  else if(a==='extra'){EX=EX?null:{h:'',k:'bonus',amt:'',d:t,n:''};}
+  else if(a==='exsave'){if(EX)extraSave();}
   else if(a==='import'){var fi=document.getElementById('mnImport');if(fi)fi.click();return;}
   else if(a==='more'){SHOW+=60;}
   else if(a==='billpay'){var b=M.bills.find(function(b){return b.id===k;});M.billPaid[billKey(b,billMonth())]={date:t,amt:Number(b.amt)||0};saveM();}
@@ -16778,6 +16803,7 @@ function act(a,k,el){
 }
 function change(el){
   if(el.getAttribute('data-mnf')==='run'){var rk=el.getAttribute('data-k');if(el.checked)delete SKIP[rk];else SKIP[rk]=true;render();return;}
+  if(el.getAttribute('data-mnf')==='exf'){if(EX)EX[el.getAttribute('data-k')]=el.value;return;}
   var f=el.getAttribute('data-mnf'),k=el.getAttribute('data-k'),sub=el.getAttribute('data-f'),v=el.type==='checkbox'?el.checked:el.value,x=CACHE[k];
   if(f==='qburl'){var u=v.trim();if(!u)return;if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){alert('That does not look like the web app address. It starts with https://script.google.com and ends with /exec');return;}MAIL.url=u;db.collection('hq_data').doc('lineup-mail').set({value:JSON.stringify(MAIL)}).then(function(){sync(true);}).catch(fail);render();return;}
   if(f==='month'){var p=month.split('-');if(k==='m')p[1]=v;else p[0]=v;month=p.join('-');if(month<first())month=first();}
