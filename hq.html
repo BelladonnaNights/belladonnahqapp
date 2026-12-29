@@ -16646,7 +16646,7 @@ function html(){
   h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
   if(WARN)h+='<div class="mn-warn">'+E(WARN)+'</div>';
   var p=month.split('-'),ys=[];for(var y=+first().slice(0,4);y<=+cur.slice(0,4)+1;y++)ys.push([String(y),String(y)]);
-  h+='<div class="mn-row">'+sel('data-mnf="month" data-k="m" aria-label="Month"',p[1],[['all','Whole year']].concat(FULL.map(function(n,i){return [String(i+1).padStart(2,'0'),n];})))+sel('data-mnf="month" data-k="y" aria-label="Year"',p[0],ys)+'</div>';
+  h+='<div class="mn-row">'+sel('data-mnf="month" data-k="m" aria-label="Month"',p[1],FULL.map(function(n,i){return [String(i+1).padStart(2,'0'),n];}).concat([['all','Whole year']]))+sel('data-mnf="month" data-k="y" aria-label="Year"',p[0],ys)+btn('year','x','Whole year',isAll())+'</div>';
 
   var owedAll=sent.concat(rdy),hostOwed=sum(owe,function(l){return l.amt;});
   h+='<!--dash-->';
@@ -16791,6 +16791,7 @@ function act(a,k,el){
   }
   else if(a==='addrec'){var nr={id:uid(),d:t,v:'',t:'',h:'',fee:0,pay:0,vp:false,hp:false,n:''};M.hist.push(nr);FLT={m:'',v:'',h:'',s:''};OPEN.records=true;OPEN['rec:'+nr.id]=true;saveM();}
   else if(a==='delrec'){if(!confirm('Delete this record?'))return;M.hist=M.hist.filter(function(r){return r.id!==k;});saveM();}
+  else if(a==='year'){var yp=month.split('-');month=yp[0]+'-'+(yp[1]!=='all'?'all':yp[0]===t.slice(0,4)?t.slice(5,7):'01');if(yp[1]==='all'&&month<first())month=first();}
   else if(a==='extra'){EX=EX?null:{h:'',k:'bonus',amt:'',d:t,n:''};}
   else if(a==='exsave'){if(EX)extraSave();}
   else if(a==='import'){var fi=document.getElementById('mnImport');if(fi)fi.click();return;}
