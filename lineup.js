@@ -103,6 +103,7 @@ const matching=(v,game)=>game==='sep'?[]:nights(v).filter(n=>game==='any'||plann
    (on that night, included); Add-On Event = everyone else (their own day, at the add-on price).
    Unticking a venue in its own list leaves it off. */
 const priceNum=v=>Number(String(v||'').replace(/[^0-9.]/g,''))||0;
+const rateNum=v=>Number((/\d+(\.\d+)?/.exec(String(v||'').replace(/,/g,''))||[0])[0]);
 function choice(v,it){
   const c=((M.picks||{})[venueKey(v)]||{})[it.key]||{},own=ownNight(it,v),game=gameOf(it),l=lib(it);
   const runs=matching(v,game).length>0,applies=!!(own||(runs&&l.pz)||l.ao),on=c.on!=null?c.on:applies;
@@ -117,18 +118,24 @@ function choice(v,it){
     else{if(!n&&!own)n=nearest(L,date);if(n){date=n.date;time=n.time||time;night=n.kind;}}
   }
   const price=l.price||'';
-  let mode='';
-  if(on)mode=own||type==='pizazz'?'inc':(String(price).trim()&&!priceNum(price)?'free':'paid');
+  let mode='',extra=0,rate=0,needRate='';
+  if(type==='pizazz'){
+    /* on their own gig night they only pay what is above their usual rate for that night */
+    const k=plannerKindKey(night);rate=k?rateNum((v.payAmounts||{})[k]):0;
+    if(priceNum(price)&&k){if(!rate)needRate=k;else extra=Math.max(0,priceNum(price)-rate);}
+  }
+  if(on)mode=type==='pizazz'?(extra?'up':'inc'):own?'inc':(String(price).trim()&&!priceNum(price)?'free':'paid');
   /* an add-on they have not booked has no date yet: the venue picks it */
   if(!own&&type==='event'){date='';time='';}
-  return {mode,date,time,type,night,game,price,own:!!own,on};
+  return {mode,date,time,type,night,game,price,extra,needRate,own:!!own,on};
 }
 const included=v=>items().map(it=>({it,c:choice(v,it)})).filter(x=>x.c.mode);
 function problems(v){
   const out=[];
   included(v).forEach(({it,c})=>{
-    if(c.mode==='inc'&&!c.date)out.push(it.name+' has no date');
-    if(c.mode==='paid'&&!priceNum(c.price))out.push(it.name+' has no add-on price (type 0 if it is free)');
+    if((c.mode==='inc'||c.mode==='up')&&!c.date)out.push(it.name+' has no date');
+    if(c.needRate)out.push(it.name+': type their '+c.needRate+' rate in the box beside it');
+    if(c.mode==='paid'&&!priceNum(c.price))out.push(it.name+' has no price (type 0 if it is free)');
   });
   return out;
 }
@@ -195,7 +202,7 @@ function words(v){
 const br=s=>E(s).replace(/\n/g,'<br>');
 const gameWords=c=>{const k=plannerKindKey(c.night);return isGame(k)?k.toLowerCase()+' ':'';};
 const inclLine=c=>'This is included in your weekly '+gameWords(c)+'gigs!';
-const addLine=c=>'This is an add-on event '+(c.mode==='paid'?'for '+money(c.price):'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.';
+const addLine=c=>c.mode==='up'?'Add this to your weekly '+gameWords(c)+'gig for just '+money(c.extra)+' more.':'This is an add-on event '+(c.mode==='paid'?'for '+money(c.price):'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.';
 function emailHtml(v,token,srcFor){
   const W=words(v),list=included(v),inc=list.filter(x=>x.c.mode==='inc'),add=list.filter(x=>x.c.mode!=='inc');
   const link=q=>PAGE+'?v='+token+(q||'');
@@ -216,8 +223,10 @@ function emailHtml(v,token,srcFor){
     h+='<div style="'+F+'font-size:23px;font-weight:bold;color:#2b2320;text-align:center;margin:26px 0 14px">Want to add more?</div>';
     add.forEach(({it,c})=>{
       h+=card(img(it,488)+name(it)+about(it)+
+        (c.mode==='up'?sub(when(c)):'')+
         '<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:8px">'+E(addLine(c))+'</div>'+
-        '<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:#2b2320;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:30px">Choose a date</a></div>'+
+        (c.mode==='up'?'<div style="'+F+'font-size:11px;color:#8a7f76;margin-top:4px">The full cost is '+E(money(c.price))+'.</div>':'')+
+        '<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:#2b2320;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:30px">'+(c.mode==='up'?'Yes, add it':'Choose a date')+'</a></div>'+
         '<div style="margin-top:10px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:#8a7f76;text-decoration:underline">not for us</a></div>');
     });
   }
@@ -227,7 +236,7 @@ function emailHtml(v,token,srcFor){
 }
 function emailText(v,token){
   const W=words(v);
-  return W.hello+'\n'+W.headline+'\n\n'+included(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'booked')+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
+  return W.hello+'\n'+W.headline+'\n\n'+included(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c)+(c.mode==='up'?' The full cost is '+money(c.price)+'.':''):c.type==='pizazz'?inclLine(c):'booked')+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
     '\n\nSee it all here: '+PAGE+'?v='+token+'\n\n'+W.closing+'\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
 }
 async function loadPosters(ids){
@@ -246,7 +255,7 @@ async function sendOne(v){
   const ids=[...new Set(list.map(x=>posterOf(x.it)).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
-    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
+    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):c.mode==='up'?money(c.extra):'',full:c.mode==='up'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
     sentAt:Date.now()};
   await portal(token).set(page,{merge:true});
   const links={};list.forEach((x,i)=>{const u=urlOf(x.it);if(u)links['u'+i]={url:u,inHtml:E(u)};});
@@ -400,7 +409,7 @@ function itemsHtml(list){
       '<div class="lu-row"><label>Goes With<select class="form-input" data-f="game">'+GAMES.map(t=>'<option value="'+t[0]+'"'+(g===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label>'+
       (g==='sep'?'':'<label class="lu-chk"><input type="checkbox" data-f="pz"'+(l.pz?' checked':'')+'>Pizazz Gig</label>')+
       '<label class="lu-chk"><input type="checkbox" data-f="ao"'+(l.ao?' checked':'')+'>Add-On Event</label>'+
-      '<label>Add-On Price<input class="form-input lu-price" inputmode="decimal" data-f="usual" value="'+E(l.price||'')+'"></label></div>'+
+      '<label>Price<input class="form-input lu-price" inputmode="decimal" data-f="usual" value="'+E(l.price||'')+'"></label></div>'+
       '<div class="lu-row"><button class="btn-sm" data-lu="drop">'+(it.on.length?'Don\u2019t Offer This':'Delete Event')+'</button></div></div></div>';
   }).join('')||'<div class="empty-state">Nothing on the schedule for this month yet.</div>';
 }
@@ -436,8 +445,10 @@ function venuesHtml(list){
       h+='<div class="lu-sec">Their Events</div>'+list.map(it=>{
         const c=choice(v,it);
         return '<div class="lu-pick" data-k="'+E(it.key)+'"><label class="lu-chk lu-name"><input type="checkbox" data-f="on"'+(c.mode?' checked':'')+'>'+E(it.name)+'</label>'+
-          (!c.mode?'':c.mode!=='inc'?'<small class="lu-none">Add-On Event \u00b7 '+(c.mode==='free'?'Free':E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
-            :c.type==='pizazz'?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
+          (c.needRate?'<label>Their '+E(c.needRate)+' Rate ($)<input class="form-input lu-price" inputmode="decimal" data-f="rate" data-kind="'+E(c.needRate)+'"></label>':'')+
+          (c.mode==='up'?'<small class="lu-none">'+E(money(c.extra))+' Extra \u00b7 Full Cost '+E(money(c.price))+'</small>':'')+
+          (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">Add-On Event \u00b7 '+(c.mode==='free'?'Free':E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
+            :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
       h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
     }
@@ -454,7 +465,7 @@ function draw(){
       (OPEN.words?txt('subject','Subject (standard: the month and venue name)')+txt('headline','Headline (standard: \u201c'+E(new Date(month+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}))+' is gonna be fun\u201d)')+txt('note','A note under the headline',1)+txt('closing','Last line (standard: \u201cDo any of these sound like your crowd?\u201d)',1):'')+'</div>'+
     '<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
     '<div class="lu-btns">'+(OPEN.add?'':'<button class="btn-sm" data-lu="addopen">+ Add an event to offer</button>')+(Object.keys(M.hidden||{}).length?'<button class="btn-sm" data-lu="restore">Bring back left-out events</button>':'')+'</div>'+
-    (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Add-On Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
+    (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
     '<h4>Venues</h4>'+venuesHtml(list)+picHtml(list);
   ov.querySelector('.lu-scroll').scrollTop=top;
 }
@@ -531,6 +542,10 @@ document.addEventListener('change',function(ev){
   else if(f==='game'){setLib(key,{game:el.value,type:''});draw();}
   else if(f==='night'){if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
   else if(f==='blurb'){setLib(key,{blurb:el.value.trim()});}
+  else if(f==='rate'){
+    const z=venueList().find(x=>venueKey(x)===vk);
+    if(z&&el.value.trim()){z.payAmounts=Object.assign({},z.payAmounts||{},{[el.dataset.kind]:el.value.trim()});persist('venues-list',venues,'venuesSave');draw();}
+  }
   else if(f==='usual'){setLib(key,{price:el.value.trim()});draw();}
   else if(f==='pz'||f==='ao'){setLib(key,{[f]:el.checked});draw();}
   else if(f==='on'){setPick(vk,key,{on:el.checked});draw();}

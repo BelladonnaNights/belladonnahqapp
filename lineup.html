@@ -17,6 +17,7 @@ h2{font-size:22px;margin:28px 0 14px}
 .name{font-size:21px;font-weight:bold}
 .when{color:#6d625a;font-size:14px;margin-top:4px}
 .blurb{margin-top:8px;line-height:1.6;white-space:pre-wrap}
+.full{color:#8a7f76;font-size:11px;margin-top:4px}
 .price{color:#c2416b;font-weight:bold;margin-top:6px}
 .chip{display:inline-block;background:#e2f3ea;color:#14543a;font-weight:bold;font-size:13px;padding:6px 16px;border-radius:20px;margin-top:10px}
 button{font:inherit;cursor:pointer}
@@ -58,8 +59,9 @@ function draw(){
     const card=i=>{
       const p=picks[i.key];
       const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
-      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>'+
-        (done[i.key]?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
+      const up=i.mode==='up',game=(/bingo|karaoke|trivia/i.exec(i.night||'')||[''])[0].toLowerCase();
+      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
+        (done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
     };
@@ -77,7 +79,7 @@ root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a;
   if(a==='send'){
-    const open=D.items.find(i=>i.mode!=='inc'&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
+    const open=D.items.find(i=>i.mode!=='inc'&&i.mode!=='up'&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
     if(open){document.getElementById('msg').textContent='Please choose a date for '+open.name+'.';return;}
     b.disabled=true;
     try{
