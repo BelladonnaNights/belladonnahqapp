@@ -1934,7 +1934,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <select class="form-input" id="bsAdd" style="width:auto;min-width:200px" onchange="bsAddVenue(this.value)"></select>
   </div>
   <div class="bs-view">
-    <button type="button" class="bs-t" data-bstype="evergreen">Evergreen</button><button type="button" class="bs-t" data-bstype="themed">Themed</button><button type="button" class="bs-t" data-bstype="holiday">Holiday</button>
+    <button type="button" class="bs-t" data-bstype="classic">Classic</button><button type="button" class="bs-t" data-bstype="evergreen">Evergreen</button><button type="button" class="bs-t" data-bstype="themed">Themed</button><button type="button" class="bs-t" data-bstype="holiday">Holiday</button><button type="button" class="bs-t" data-bstype="wildcard">Wildcard</button>
     <span style="flex:1"></span>
     <select class="form-input" id="bsSort" style="width:auto;min-width:220px" aria-label="Sort">
       <option value="type">By type</option><option value="az">A–Z</option>
@@ -15773,7 +15773,7 @@ function columns(){
 }
 function rows(){
   const m=new Map(),add=name=>{const k=ck(name);if(k&&!m.has(k))m.set(k,{key:k,name:label(name)});};
-  Object.values(cats||{}).forEach(c=>{if(c&&c.title&&!c.classicBingo&&!c.themedBingo&&c.status!=='coming'&&c.unified===true)add(c.title);});
+  Object.values(cats||{}).forEach(c=>{if(c&&c.title&&c.status!=='coming'&&c.unified===true)add(c.title);});
   Object.values((stock&&stock.names)||{}).forEach(add);
   sheets().filter(r=>r.status!=='delivered').forEach(r=>add(r.cat));
   const order=ORDER.map(ck),pos=k=>{const i=order.indexOf(k);return i<0?999:i;};
@@ -15810,16 +15810,19 @@ function seed(){
   batch.commit().catch(e=>{seeding=false;fail(e);});
 }
 const GROUPS=[['evergreen','Evergreen'],['themed','Themed'],['holiday','Holiday']];
+// Classic and Wildcard come from the category itself; the other three are the section she files it under.
+const SECTIONS=[['classic','Classic Bingo']].concat(GROUPS,[['wildcard','Wildcard Bingo']]);
+const kindOf=k=>{const c=Object.values(cats||{}).find(c=>c&&(c.classicBingo||c.themedBingo)&&ck(c.title)===k);return c?(c.themedBingo?'wildcard':'classic'):'';};
 const HOLIDAY=/hallowe|christmas|xmas|holiday|thanksgiving|valentine|patrick|easter|new ?year|4th of july|fourth of july|mardi gras|cinco de mayo|gingerbread/i;
-const groupOf=r=>((stock&&stock.groups)||{})[r.key]||(HOLIDAY.test(r.name)||Object.values(cats||{}).some(c=>c&&ck(c.title)===r.key&&HOLIDAY.test([c.group,c.genre].concat(c.genres||[]).join(' ')))?'holiday':'evergreen');
+const groupOf=r=>kindOf(r.key)||((stock&&stock.groups)||{})[r.key]||(HOLIDAY.test(r.name)||Object.values(cats||{}).some(c=>c&&ck(c.title)===r.key&&HOLIDAY.test([c.group,c.genre].concat(c.genres||[]).join(' ')))?'holiday':'evergreen');
 const OPTS=[['','—',''],['ok','✓','Filled'],['low','↓','Getting Low'],['out','X','Out'],['way','→','On The Way']];
 // How she likes to look at it: which types show, and in what order. Saved with the grid.
 const viewNow=()=>{const v=(stock&&stock.view)||{};return{sort:v.sort||'type',hide:v.hide||{}};};
 function body(cols,list){
   const v=viewNow(),shown=list.filter(r=>!v.hide[groupOf(r)]),az=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
-  const line=r=>{const g=groupOf(r);return '<tr><td>'+esc(r.name)+'<button type="button" class="bs-ren" data-bsren="'+r.key+'" title="Rename">✎</button><select class="bs-g" data-gcat="'+r.key+'" title="Move to another section">'+GROUPS.map(o=>'<option value="'+o[0]+'"'+(o[0]===g?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>'+cols.map(c=>{const s=cellState(c,r.key);return '<td><select class="bs-s bs-'+(s||'none')+'" data-col="'+esc(c.key)+'" data-cat="'+r.key+'">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===s?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>';}).join('')+'</tr>';};
+  const line=r=>{const g=groupOf(r);return '<tr><td>'+esc(r.name)+'<button type="button" class="bs-ren" data-bsren="'+r.key+'" title="Rename">✎</button>'+(kindOf(r.key)?'':'<select class="bs-g" data-gcat="'+r.key+'" title="Move to another section">'+GROUPS.map(o=>'<option value="'+o[0]+'"'+(o[0]===g?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>')+'</td>'+cols.map(c=>{const s=cellState(c,r.key);return '<td><select class="bs-s bs-'+(s||'none')+'" data-col="'+esc(c.key)+'" data-cat="'+r.key+'">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===s?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></td>';}).join('')+'</tr>';};
   const none='<tr><td>Nothing to show.</td>'+cols.map(()=>'<td></td>').join('')+'</tr>';
-  if(v.sort==='type')return GROUPS.filter(g=>!v.hide[g[0]]).map(g=>{const mine=shown.filter(r=>groupOf(r)===g[0]);
+  if(v.sort==='type')return SECTIONS.filter(g=>!v.hide[g[0]]&&(shown.some(r=>groupOf(r)===g[0])||GROUPS.some(x=>x[0]===g[0]))).map(g=>{const mine=shown.filter(r=>groupOf(r)===g[0]);
     return '<tr class="bs-group"><th colspan="'+(cols.length+1)+'"><span>'+g[1]+' · '+mine.length+'</span></th></tr>'+mine.map(line).join('');}).join('')||none;
   if(v.sort==='az')shown.sort(az);
   else{
@@ -15855,7 +15858,7 @@ async function rename(r){
   const retitle=t=>String(t).includes(r.name)?String(t).replace(r.name,()=>n):n;
   const del=firebase.firestore.FieldValue.delete();
   try{
-    const mine=Object.entries(cats||{}).filter(([,c])=>c&&c.title&&!c.classicBingo&&!c.themedBingo&&ck(c.title)===r.key);
+    const mine=Object.entries(cats||{}).filter(([,c])=>c&&c.title&&ck(c.title)===r.key);
     const up={};mine.forEach(([id,c])=>{up[id+'/title']=retitle(c.title);});
     if(mine.length)await rtdb.ref('bingo/landing/categories').update(up);
     for(const [,c] of mine){
