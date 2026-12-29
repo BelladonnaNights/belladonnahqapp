@@ -51,7 +51,7 @@ function pipeline(){
   const {out,aside}=cards(),q=Q.toLowerCase(),hit=c=>!q||(c.rec.name+' '+(c.rec.city||'')).toLowerCase().includes(q);
   const keep=document.activeElement&&document.activeElement.id==='crmQ';
   el.innerHTML='<div class="cr-top"><div class="section-title">Pipeline</div><label class="cr-find">Search <input class="form-input" id="crmQ" value="'+E(Q)+'"></label></div><div class="cr-board">'+
-    STAGES.map(s=>{const L=out.filter(c=>c.col===s[0]&&hit(c)).sort((a,b)=>(a.next||'9999').localeCompare(b.next||'9999')||a.rec.name.localeCompare(b.rec.name));
+    STAGES.filter(s=>s[0]!=='target').map(s=>{const L=out.filter(c=>c.col===s[0]&&hit(c)).sort((a,b)=>(a.next||'9999').localeCompare(b.next||'9999')||a.rec.name.localeCompare(b.rec.name));
       return '<div class="cr-col"><div class="cr-h">'+s[1]+'<i>'+L.length+'</i></div>'+L.map(cardHtml).join('')+'</div>';}).join('')+'</div>'+
     '<details class="cr-aside"><summary>Set Aside ('+aside.filter(hit).length+')</summary><div class="cr-grid">'+aside.filter(hit).map(cardHtml).join('')+'</div></details>';
   if(keep){const i=document.getElementById('crmQ');i.focus();i.setSelectionRange(Q.length,Q.length);}
