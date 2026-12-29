@@ -16147,7 +16147,8 @@ function day(ds){return ds&&/^\d{4}-/.test(ds)?new Date(ds+'T12:00:00').toLocale
 function monday(ds){var d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d);}
 function uid(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function venueList(){return typeof venues!=='undefined'&&Array.isArray(venues)?venues:[];}
-function first(){return M.hist.reduce(function(a,r){var k=String(r.d||'').slice(0,7);return k&&k<a?k:a;},M.start);}
+function first(){return M.hist.reduce(function(a,r){var k=String(r.d||'').slice(0,7);return validMonth(k)&&k<a?k:a;},M.start);}
+function validMonth(k){return /^20\d\d-(0[1-9]|1[0-2])$/.test(String(k));}
 function months(){var out=[],m=first(),end=today().slice(0,7);while(m<=end&&out.length<60){out.push(m);m=addM(m,1);}return out;}
 
 /* ── data ── */
@@ -16896,7 +16897,7 @@ function status(k,date,how,chk){
   return '<span class="mn-st mn-st-'+k+'">'+E(t)+'</span>';
 }
 function chart(byM,H,year){
-  var cur=today().slice(0,7),data=Object.keys(byM).filter(function(m){return m.slice(0,4)===year&&m<=cur;}).sort().map(function(mk){
+  var cur=today().slice(0,7),data=Object.keys(byM).filter(function(m){return validMonth(m)&&m.slice(0,4)===year&&m<=cur;}).sort().map(function(mk){
     var i=byM[mk].list.reduce(function(s,x){return s+(x.state==='skipped'?0:x.total);},0);
     var hp=H.filter(function(l){return l.extra!=='back'&&l.date.slice(0,7)===mk;}).reduce(function(s,l){return s+l.amt;},0);
     return {mk:mk,i:i,p:i-hp};
@@ -16979,6 +16980,7 @@ function ledger(byM,H){
 var CACHE={};
 function html(){
   var t=today(),cur=t.slice(0,7),all=[],loose=[];CACHE={};
+  if(!validMonth(month)&&!/^20\d\d-all$/.test(month))month=cur;
   var ms=months();if(!isAll()&&ms.indexOf(month)<0)ms=ms.concat(month);
   var byM={};ms.forEach(function(mk){var r=invoicesFor(mk);byM[mk]=r;r.list.forEach(function(x){CACHE[x.key]=x;});if(mk<=cur){all=all.concat(r.list);}});
   var sent=all.filter(function(x){return x.state==='sent'||x.state==='unpaid';}),rdy=all.filter(function(x){return x.state==='ready';});
