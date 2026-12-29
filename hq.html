@@ -16713,7 +16713,7 @@ function donut(H){
   var names=Object.keys(by).filter(function(n){return by[n]>0;}).sort(function(a,b){return by[b]-by[a];}),tot=names.reduce(function(s,n){return s+by[n];},0);
   if(!tot)return '<div class="empty-state">No host pay for '+pLabel()+' yet.</div>';
   var at=0,C=2*Math.PI*60,arcs=names.map(function(n,i){var len=C*by[n]/tot,o='<circle r="60" cx="80" cy="80" fill="none" stroke="'+SHADES[i%SHADES.length]+'" stroke-width="24" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-at)+'" transform="rotate(-90 80 80)"/>';at+=len;return o;}).join('');
-  return '<svg class="mn-donut" viewBox="0 0 160 160" role="img" aria-label="Host pay by host">'+arcs+'</svg><div class="mn-legend">'+names.map(function(n,i){return '<span><i style="background:'+SHADES[i%SHADES.length]+'"></i>'+E(n)+' '+money(by[n])+'</span>';}).join('')+'</div>';
+  return '<svg class="mn-donut" viewBox="6 6 148 148" role="img" aria-label="Host pay by host">'+arcs+'</svg><div class="mn-legend">'+names.map(function(n,i){return '<span><i style="background:'+SHADES[i%SHADES.length]+'"></i>'+E(n)+' '+money(by[n])+'</span>';}).join('')+'</div>';
 }
 function dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum){
   var R=eventRows(byM),list=[],pms=isAll()?Object.keys(byM).filter(function(m){return inP(m)&&m<=today().slice(0,7);}):[month];
@@ -16723,11 +16723,11 @@ function dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum){
   var name=pName(),owed=sum(owedAll),unpaid=R.filter(function(r){return r.vp==='no';});
   var h='';
   if(owed)h+='<button type="button" class="mn-alert" data-mn="goto" data-k="records:vno">Venues still owe you '+money(owed)+' for '+unpaid.length+' event'+(unpaid.length===1?'':'s')+'</button>';
-  h+='<div class="mn-cards mn-four">'+card('sum',name+' Revenue',rev,nEv+' event'+(nEv===1?'':'s')+' so far')
+  h+='<div class="mn-cards mn-six">'+card('sum',name+' Revenue',rev,nEv+' event'+(nEv===1?'':'s')+' so far')
     +card('sum','Gross Profit',gross,'after host pay')
     +card('bills','Net Profit',net,'after all costs')
     +card('records:vno','Venues Owe Us',owed,unpaid.length+' event'+(unpaid.length===1?'':'s')+' pending')
-    +'</div><div class="mn-cards mn-two">'+card('records:hno','You Owe Hosts',hostOwed,owe.length+' night'+(owe.length===1?'':'s')+' not marked paid')
+    +card('records:hno','You Owe Hosts',hostOwed,owe.length+' night'+(owe.length===1?'':'s')+' not marked paid')
     +card('bills','Bills Left This Month',sum(due,function(b){return Number(b.amt)||0;}),due.length+' to pay'+(late?' · '+late+' past due date':''))+'</div>';
   h+='<div class="mn-two-col"><div class="mn-panel"><div class="mn-h">Monthly Income Vs Profit</div>'+chart(byM,H,month.slice(0,4))+'</div><div class="mn-panel"><div class="mn-h">'+name+' — Host Pay</div>'+donut(H)+'</div></div>';
   var pend=unpaid.slice(0,10);
@@ -17078,11 +17078,12 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 #moneyRoot .mn-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;border-bottom:1px solid var(--border-gold);padding:0 .1rem .6rem;margin:0 0 .8rem;font-size:1.05rem}
 #moneyRoot .mn-sec-head .mn-amt{margin-left:auto;color:var(--gold)}
 #moneyRoot .mn-sec>.mn-body{padding:0}
-#moneyRoot .mn-cols,#moneyRoot .mn-sec-owed>.mn-body,#moneyRoot .mn-sec-bills>.mn-body,#moneyRoot .mn-sec-records>.mn-body,#moneyRoot .mn-sec-rates>.mn-body,#moneyRoot [data-open="billsoff"]>.mn-body,#moneyRoot [data-open="oweddone"]>.mn-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));column-gap:.6rem;align-content:start;align-items:start}
-#moneyRoot .mn-body>:not(details),#moneyRoot .mn-body>details[data-open="billsoff"],#moneyRoot .mn-body>details[data-open="oweddone"]{grid-column:1/-1}
-#moneyRoot .mn-cols>details{min-width:0}
 #moneyRoot .mn-chart{max-height:380px}
-@media(min-width:1300px){#moneyRoot .mn-four{float:left;width:66%;margin-right:1%}#moneyRoot .mn-two{margin-left:67%}}
+#moneyRoot .mn-six{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1300px){#moneyRoot .mn-six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#moneyRoot .mn-six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#moneyRoot .mn-two-col .mn-panel{display:flex;flex-direction:column}
+#moneyRoot .mn-two-col .mn-donut{flex:1 1 0;width:100%;min-height:240px;margin:0}
 @media(max-width:1000px){#moneyRoot .mn-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){
   #moneyRoot .mn-bar .mn-row{width:100%;gap:.3rem}
