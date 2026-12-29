@@ -1952,6 +1952,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <select class="form-input" id="veVen" style="width:auto;min-width:200px" onchange="veSetVen(this.value)"></select>
     <span style="flex:1"></span>
     <button class="btn-sm btn-gold" onclick="veAddEvent()">+ Add venue event</button>
+    <button class="btn-sm btn-gold" id="luOpen" data-lu="open" type="button">Monthly Lineup</button>
     <button class="btn-sm" onclick="veEditTasks()">Edit checklists</button>
   </div>
   <div id="veList"></div>
@@ -16710,5 +16711,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
   #moneyRoot .mn-stack td:nth-child(6):before{content:'Host ';color:var(--text3)}
 }
 </style>
+<script src="lineup.js?v=1"></script>
 </body>
 </html>

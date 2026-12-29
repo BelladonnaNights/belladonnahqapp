@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your lineup · Belladonna Entertainment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff6ea;color:#2b2320;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;padding:24px 14px 50px}
+main{max-width:520px;margin:0 auto;text-align:center}
+.hello{color:#c2416b;font-size:15px}
+h1{font-size:32px;margin:8px 0 20px;line-height:1.2}
+h2{font-size:22px;margin:28px 0 14px}
+.card{background:#fff;border:1px solid #eadfce;border-radius:18px;padding:16px;margin-bottom:16px}
+.card img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
+.name{font-size:21px;font-weight:bold}
+.when{color:#6d625a;font-size:14px;margin-top:4px}
+.price{color:#c2416b;font-weight:bold;margin-top:6px}
+.chip{display:inline-block;background:#e2f3ea;color:#14543a;font-weight:bold;font-size:13px;padding:6px 16px;border-radius:20px;margin-top:10px}
+button{font:inherit;cursor:pointer}
+.yes{background:#2b2320;color:#fff;border:2px solid #2b2320;border-radius:30px;padding:12px 32px;font-weight:bold;margin-top:12px}
+.yes.on{background:#1f7a55;border-color:#1f7a55}
+.no{display:block;margin:10px auto 0;background:none;border:0;color:#8a7f76;font-size:12px;text-decoration:underline}
+.no.on{color:#2b2320;font-weight:bold;text-decoration:none}
+textarea{width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:12px;padding:12px;background:#fff;color:inherit;min-height:80px}
+.send{width:100%;background:#c2416b;color:#fff;border:0;border-radius:30px;padding:15px;font-weight:bold;font-size:17px;margin-top:14px}
+.send:disabled{opacity:.45;cursor:default}
+.msg{margin-top:12px;font-weight:bold}
+.foot{color:#6d625a;font-size:13px;margin-top:26px;line-height:1.7}
+label{display:block;text-align:left;font-size:14px;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<main id="root">Loading…</main>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+firebase.initializeApp({apiKey:"AIzaSyCIfAE1JGHsUGzzVH2pz1Vyj5b5OhA0tDQ",authDomain:"belladonna-hq.firebaseapp.com",projectId:"belladonna-hq",storageBucket:"belladonna-hq.firebasestorage.app",messagingSenderId:"1021873183587",appId:"1:1021873183587:web:def283bb7b5ca48e4f9156"});
+const db=firebase.firestore(),root=document.getElementById('root'),Q=new URLSearchParams(location.search),token=Q.get('v')||'';
+const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const day=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):'';
+const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m[1];return ((h%12)||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' AM':' PM');};
+const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
+let D=null,picks={},note='',dirty=false,imgs={};
+function draw(){
+  const inc=D.items.filter(i=>i.mode==='inc'),add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{};
+  const head=i=>(imgs[i.poster]?'<img src="'+imgs[i.poster]+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>';
+  let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
+  h+=inc.map(i=>'<div class="card">'+head(i)+'<div class="chip">You’re booked</div></div>').join('');
+  if(add.length){
+    h+='<h2>Want to add more?</h2>'+add.map(i=>{
+      const p=picks[i.key];
+      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+'<div class="price">'+(i.mode==='paid'?E(i.price):'No extra cost')+'</div>'+
+        (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
+        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
+    }).join('');
+    h+='<label for="n">Anything we should know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send my answers</button>';
+    h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div>';
+  }
+  h+='<div class="foot">Ahnna<br>Belladonna Entertainment<br><a href="https://www.belladonnanights.com" style="color:#c2416b">www.belladonnanights.com</a></div>';
+  root.innerHTML=h;
+}
+root.addEventListener('input',e=>{if(e.target.id==='n'){note=e.target.value;dirty=true;const b=root.querySelector('.send');if(b)b.disabled=false;}});
+root.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a;
+  if(a==='send'){
+    b.disabled=true;
+    try{
+      const det={submitted:true,picks,note:note.trim()};
+      await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
+      D.details=det;dirty=false;draw();
+    }catch(err){b.disabled=false;document.getElementById('msg').textContent='That did not save. Please try again, or reply to our email.';}
+    return;
+  }
+  const k=b.closest('[data-k]').dataset.k;
+  if(picks[k]===a)delete picks[k];else picks[k]=a;
+  dirty=true;draw();
+});
+(async function(){
+  if(token==='preview'||!/^ln_[a-z0-9]+$/.test(token)){root.innerHTML=gone;return;}
+  try{
+    const s=await db.collection('eventPortal').doc(token).get();
+    if(!s.exists){root.innerHTML=gone;return;}
+    D=s.data();
+    picks=Object.assign({},(D.details||{}).picks);note=(D.details||{}).note||'';
+    /* a button pressed in the email arrives already chosen; nothing is saved until Send is pressed */
+    [['yes',Q.get('yes')],['no',Q.get('no')]].forEach(([v,k])=>{if(k&&D.items.some(i=>i.key===k&&i.mode!=='inc')&&picks[k]!==v){picks[k]=v;dirty=true;}});
+    draw();
+    await Promise.all([...new Set(D.items.map(i=>i.poster).filter(Boolean))].map(async id=>{try{const p=await db.collection('eventPortal').doc(id).get();if(p.exists)imgs[id]=p.data().img;}catch(e){}}));
+    draw();
+  }catch(e){root.innerHTML=gone;}
+})();
+})();
+</script>
+</body>
+</html>
