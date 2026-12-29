@@ -386,12 +386,14 @@ function itemsHtml(list){
   return list.map(it=>{
     const src=urlOf(it)?E(urlOf(it)):POSTERS[posterOf(it)];
     const where=it.on.length?'On the schedule at '+[...new Set(it.on.map(s=>s.venue))].join(', '):'Added here';
+    /* what "Every venue" is set to now */
+    const set=venueList().map(v=>(((M.picks||{})[venueKey(v)]||{})[it.key]||{}).mode),same=set.length&&set.every(x=>x===set[0])&&set[0]!=null,mixed=!same&&set.some(x=>x!=null);
     return '<div class="lu-item" data-k="'+E(it.key)+'"><label class="lu-poster" title="'+(src?'Change poster':'Add poster')+'">'+(src?'<img src="'+src+'" alt="">':'<span>+ Poster</span>')+'<input type="file" accept="image/*" data-f="poster"></label><div class="lu-mid">'+
       '<b>'+(it.pizazz?'\u2605 ':'')+E(it.name)+'</b><small>'+E([day(it.date),clock(it.time)].filter(Boolean).join(' \u00b7 '))+'</small><small>'+E(where)+'</small>'+
       '<label class="lu-l">Picture link (or tap the box to upload one)</label><input class="form-input" data-f="url" inputmode="url" value="'+E(urlOf(it))+'">'+
-      '<div class="lu-row"><label>Goes with<select class="form-input" data-f="game">'+GAMES.map(t=>'<option value="'+t[0]+'"'+(gameOf(it)===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label><label>Usual price<input class="form-input lu-price" inputmode="decimal" data-f="usual" value="'+E(lib(it).price||'')+'"></label>'+
-      '<label>Every venue<select class="form-input" data-f="all"><option value="-">Choose</option>'+MODES.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')+'</select></label>'+
-      '<button class="btn-sm" data-lu="drop">Leave out</button></div></div></div>';
+      '<div class="lu-row"><label>Goes with<select class="form-input" data-f="game">'+GAMES.map(t=>'<option value="'+t[0]+'"'+(gameOf(it)===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label><label>Price If Paid Add-On<input class="form-input lu-price" inputmode="decimal" data-f="usual" value="'+E(lib(it).price||'')+'"></label>'+
+      '<label>Every Venue<select class="form-input" data-f="all"><option value="-">'+(mixed?'Different Per Venue':'Choose')+'</option>'+MODES.map(m=>'<option value="'+m[0]+'"'+(same&&set[0]===m[0]?' selected':'')+'>'+m[1]+'</option>').join('')+'</select></label>'+
+      '<button class="btn-sm" data-lu="drop">'+(it.on.length?'Don\u2019t Offer This':'Delete Event')+'</button></div></div></div>';
   }).join('')||'<div class="empty-state">Nothing on the schedule for this month yet.</div>';
 }
 function whenBoxes(v,c){
@@ -478,7 +480,12 @@ document.addEventListener('click',function(ev){
     setLib(key,Object.assign({game:document.getElementById('luType').value},price?{price}:{}));
     const link=document.getElementById('luUrl').value;OPEN.add=false;save();draw();if(link.trim())setUrl(key,link);
   }
-  else if(a==='drop'){const k=row.dataset.k;M.hidden=M.hidden||{};M.hidden[k]=true;save();draw();}
+  else if(a==='drop'){
+    const k=row.dataset.k,it=items().find(x=>x.key===k);
+    if(it&&!it.on.length){if(!confirm('Delete '+it.name+'?'))return;M.manual=(M.manual||[]).filter(x=>x.key!==k);Object.keys(M.picks||{}).forEach(vk=>delete M.picks[vk][k]);}
+    else{M.hidden=M.hidden||{};M.hidden[k]=true;}
+    save();draw();
+  }
   else if(a==='restore'){M.hidden={};save();draw();}
   else if(a==='preview')preview(vk);
   else if(a==='send')send(vk);
@@ -514,14 +521,16 @@ document.addEventListener('change',function(ev){
 
 const css=document.createElement('style');
 css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#0b0a09);color:var(--text,#eee)}'+
-'#luOv .lu-scroll{height:100%;overflow:auto;-webkit-overflow-scrolling:touch}#luOv .lu-wrap{max-width:860px;margin:0 auto;padding:0 14px 60px}'+
+'#luOv .lu-scroll{height:100%;overflow:auto;-webkit-overflow-scrolling:touch}#luOv .lu-wrap{width:100%;box-sizing:border-box;padding:0 18px 60px}'+
 '.lu-bar{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}'+
 '#luOv .lu-bar{position:sticky;top:0;z-index:2;background:var(--bg,#0b0a09);padding:14px 0;border-bottom:1px solid var(--gold)}#luOv .lu-bar b{color:var(--gold);font-size:1.3rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase;margin-right:auto}#luOv .lu-bar select{width:auto}'+
 '#luOv h4{color:var(--gold);font-weight:400;letter-spacing:.1em;text-transform:uppercase;margin:1.6rem 0 .6rem;font-size:.9rem}'+
 '#luOv .lu-card,#luOv .lu-item{border:1px solid var(--border);background:var(--surface);padding:.75rem .9rem;margin-top:.55rem}'+
 '#luOv .lu-head{display:flex;gap:.6rem;align-items:center;cursor:pointer;flex-wrap:wrap}#luOv .lu-head span{color:var(--gold);width:12px}#luOv .lu-head b{font-weight:600}#luOv .lu-head em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--text3)}#luOv .lu-head em.hot{color:var(--gold);font-weight:700}'+
-'#luOv .lu-item{display:flex;gap:.8rem}#luOv .lu-poster{width:92px;min-height:115px;flex:none;border:1px dashed var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:.75rem;overflow:hidden;align-self:flex-start}#luOv .lu-poster img{width:100%;display:block}#luOv .lu-poster input{display:none}'+
-'#luOv .lu-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}#luOv .lu-mid small{color:var(--text3);font-size:.76rem}'+
+'#luOv .lu-item{display:flex;gap:1.4rem;align-items:stretch}#luOv .lu-poster{width:360px;aspect-ratio:4/5;box-sizing:border-box;flex:none;border:1px dashed var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:.75rem;overflow:hidden;align-self:flex-start}#luOv .lu-poster img{width:100%;height:100%;object-fit:contain;display:block}#luOv .lu-poster input{display:none}'+
+'#luOv .lu-mid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.4rem}#luOv .lu-mid>b{font-size:1.4rem}#luOv .lu-mid small{color:var(--text3);font-size:.95rem}'+
+'#luOv .lu-mid .lu-l,#luOv .lu-mid .lu-row label{font-size:.85rem}#luOv .lu-mid .lu-row{gap:1rem;margin-top:.8rem}#luOv .lu-mid>input.form-input{width:100%;box-sizing:border-box}'+
+'@media(max-width:800px){#luOv .lu-item{flex-direction:column;gap:.8rem}#luOv .lu-poster{width:100%;max-width:360px;align-self:center}}'+
 '#luOv .lu-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-top:.45rem}#luOv .lu-row label,#luOv .lu-pick label{font-size:.68rem;color:var(--text3);display:flex;flex-direction:column;gap:2px}'+
 '#luOv .lu-price{width:96px}#luOv .lu-row .form-input,#luOv .lu-pick .form-input{width:auto}'+
 '#luOv .lu-row label,#luOv .lu-pick label{min-width:0;max-width:100%}#luOv select.form-input{max-width:100%;text-overflow:ellipsis}#luOv .lu-none{font-size:.68rem;color:var(--text3);align-self:center}#luOv .lu-row .lu-price,#luOv .lu-pick .lu-price{width:96px}'+
