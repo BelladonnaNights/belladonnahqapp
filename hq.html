@@ -16365,8 +16365,9 @@ function sameVendor(b,s,k){
 function applySubs(list){
   var changed=0,t=today(),ig=M.billIgnore||(M.billIgnore={}),seen=M.seenSubs||(M.seenSubs={});
   list.slice().sort(function(a,b){return String(a.d).localeCompare(String(b.d));}).forEach(function(s){
-    var k=vkey(s.who),amt=Number(s.amt)||0;if(!k||!amt||!s.d||seen[s.id])return;
-    seen[s.id]={k:k,a:amt,d:s.d};changed++;
+    var k=vkey(s.who),amt=Number(s.amt)||0;if(!k||!amt||!s.d)return;
+    if(seen[s.id]){seen[s.id].n=s.who;return;}
+    seen[s.id]={k:k,a:amt,d:s.d,n:s.who};changed++;
     /* the bank alert and the receipt are the same charge */
     var twin=Object.keys(seen).some(function(id){var x=seen[id];return id!==s.id&&x.k===k&&Math.abs(x.a-amt)<.05&&Math.abs(new Date(x.d)-new Date(s.d))<=4*86400000;});
     if(twin)return;
@@ -16382,7 +16383,29 @@ function applySubs(list){
     if(!b.last||s.d>b.last)b.last=s.d;
     if(mk>=M.start&&!M.billPaid[billKey(b,mk)])M.billPaid[billKey(b,mk)]={date:s.d,amt:amt,auto:true};
   });
+  /* the same vendor charging about the same amount in two different months is recurring */
+  var by={};Object.keys(seen).forEach(function(id){var x=seen[id];(by[x.k]=by[x.k]||[]).push(x);});
+  Object.keys(by).forEach(function(k){
+    var L=by[k].sort(function(a,b){return String(a.d).localeCompare(String(b.d));}),x=L[L.length-1];
+    if(ig[k]||!x.n||(new Date(t)-new Date(x.d))>65*86400000)return;
+    if(!L.some(function(y){return y.d.slice(0,7)!==x.d.slice(0,7)&&Math.abs(y.a-x.a)<=x.a*.25;}))return;
+    if(M.bills.some(function(b){return sameVendor(b,{amt:x.a},k);}))return;
+    var b={id:uid(),name:x.n,amt:x.a,due:String(+x.d.slice(8)),note:'Added from your email',src:k,from:L[0].d.slice(0,7),every:'',mon:x.d.slice(5,7),last:x.d};
+    M.bills.push(b);changed++;
+    L.forEach(function(y){var mk=y.d.slice(0,7);if(mk>=M.start&&!M.billPaid[billKey(b,mk)])M.billPaid[billKey(b,mk)]={date:y.d,amt:y.a,auto:true};});
+  });
   return changed;
+}
+/* every payment found in email for this bill */
+function billHistory(b){
+  var seen=M.seenSubs||{},out=[];
+  Object.keys(seen).map(function(id){return seen[id];}).sort(function(a,c){return String(c.d).localeCompare(String(a.d));}).forEach(function(x){
+    var mine=M.bills.filter(function(o){return sameVendor(o,{amt:x.a},x.k);}).sort(function(a,c){return Math.abs((Number(a.amt)||0)-x.a)-Math.abs((Number(c.amt)||0)-x.a);})[0];
+    if(mine!==b)return;
+    if(out.some(function(y){return Math.abs(y.a-x.a)<.05&&Math.abs(new Date(y.d)-new Date(x.d))<=4*86400000;}))return;
+    out.push(x);
+  });
+  return out;
 }
 function billOwedIn(b,mk){
   if(b.from&&mk<b.from)return false;
@@ -16403,6 +16426,8 @@ function billCard(b){
     +field('Due day',inp(ba('due'),b.due,'70px'))+field('Notes','<textarea class="form-input mn-in" rows="2" style="width:220px" '+ba('note')+'>'+E(b.note)+'</textarea>')+'</div>';
   if(p)body+='<div class="mn-row">'+field('Paid on',dateIn('data-mnf="billdate" data-k="'+E(b.id)+'"',p.date))+field('Amount paid ($)',inp('data-mnf="billamt" data-k="'+E(b.id)+'"',p.amt,'100px'))+'</div>'+(Number(p.amt)!==Number(b.amt)?'<div class="mn-bad">Different from the usual '+money(b.amt)+'</div>':'');
   body+='<div class="mn-row">'+(p?btn('billundo',b.id,'Undo paid'):b.off?'':btn('billpay',b.id,'Mark paid for '+mLabel(mk),true))+btn('billoff',b.id,b.off?'Make Active':'Archive')+btn('billdel',b.id,'Delete bill')+'</div>';
+  var past=billHistory(b);
+  if(past.length)body+='<div class="mn-sub">Payments Found ('+past.length+')</div>'+past.map(function(x){return '<div class="mn-line"><span class="mn-date">'+E(new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</span><span class="mn-end">'+money(x.a)+'</span></div>';}).join('');
   return det('bill:'+b.id,head,body);
 }
 function billsHtml(total){
@@ -17164,6 +17189,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
   #moneyRoot .mn-stack td:nth-child(6):before{content:'Host ';color:var(--text3)}
 }
 </style>
-<script src="lineup.js?v=5"></script>
+<script src="lineup.js?v=6"></script>
 </body>
 </html>

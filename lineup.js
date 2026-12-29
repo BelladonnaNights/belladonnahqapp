@@ -328,8 +328,14 @@ async function decide(token,key,yes){
 /* runs in Google Apps Script, not in HQ: it is copied into the script as text */
 function findSubs() {
   const list = [];
-  const q = 'newer_than:120d -from:quickbooks@notification.intuit.com {from:noreply@quicken.com subject:receipt subject:"subscription payment" subject:"thank you for your payment" subject:"payment received" subject:"you paid" subject:"account has been funded" subject:"payment successful"}';
-  GmailApp.search(q, 0, 150).forEach(function (t) {
+  const q = 'newer_than:730d -from:quickbooks@notification.intuit.com {from:noreply@quicken.com subject:receipt subject:"subscription payment" subject:"thank you for your payment" subject:"payment received" subject:"you paid" subject:"account has been funded" subject:"payment successful" subject:"your invoice"}';
+  let found = [];
+  for (let from = 0; from < 400; from += 100) {
+    const page = GmailApp.search(q, from, 100);
+    found = found.concat(page);
+    if (page.length < 100) break;
+  }
+  found.forEach(function (t) {
     t.getMessages().forEach(function (m) {
       const from = m.getFrom(), subject = m.getSubject();
       if (/belladonnanights\.com|quickbooks@notification/i.test(from)) return;
@@ -343,7 +349,7 @@ function findSubs() {
         if (x) list.push({ id: m.getId(), d: d, who: x[2].trim(), amt: num(x[1]), sub: true, yearly: false });
         return;
       }
-      if (!/receipt|subscription|thank you for your payment|payment received|payment successful|you paid|account has been funded/i.test(subject)) return;
+      if (!/receipt|subscription|your invoice|thank you for your payment|payment received|payment successful|you paid|account has been funded/i.test(subject)) return;
       const amt = body.match(/(?:amount paid|total|we charged|payment of|you paid)\D{0,14}\$\s?([\d,]+\.\d\d)/i) || body.match(/\$\s?([\d,]+\.\d\d)/);
       if (!amt || !num(amt[1])) return;
       const r = subject.match(/receipt from (.+?)(?:\s+#[\w-]+)?\.?$/i);
