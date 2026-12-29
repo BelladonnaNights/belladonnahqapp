@@ -16283,7 +16283,7 @@ function memoDates(memo,paidOn){
     var iso=make();if(!y&&iso>addDays(paidOn,3)){yy--;iso=make();}
     if(out.indexOf(iso)<0)out.push(iso);
   };
-  var re=/(?:\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*|\b(\d{1,2})[\/.])(\d{1,2})(?:st|nd|rd|th)?(?:[\/.](\d{2,4}))?((?:\s*(?:,|&|\+|\band\b)\s*\d{1,2}(?:st|nd|rd|th)?(?![\d\/.]))*)/gi;
+  var re=/(?:\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*|(?<![\d\/.])(\d{1,2})[\/.])(\d{1,2})(?:st|nd|rd|th)?(?:[\/.](\d{2,4}))?((?:\s*(?:,|&|\+|\band\b)\s*\d{1,2}(?:st|nd|rd|th)?(?![\d\/.]))*)/gi;
   while((m=re.exec(String(memo||'')))){
     var mo=m[1]?MON.indexOf(m[1].toLowerCase())+1:m[2];add(mo,m[3],m[4]);
     (m[5].match(/\d{1,2}/g)||[]).forEach(function(d){add(mo,d,m[4]);});
@@ -16293,11 +16293,17 @@ function memoDates(memo,paidOn){
 function memoNights(p,used){
   var dates=memoDates(p.memo,p.d),f=firstName(p.who);
   if(!dates.length)return [];
-  return hostLines().filter(function(l){return !used[l.id]&&!l.nr&&firstName(l.host)===f&&dates.indexOf(l.date)>=0;});
+  var L=hostLines().filter(function(l){return !used[l.id]&&!l.nr&&firstName(l.host)===f&&dates.indexOf(l.date)>=0;});
+  /* "Karaoke 12/19" means the karaoke night when that host had two that day */
+  var kinds=String(p.memo).toLowerCase().match(/bingo|karaoke|trivia/g);
+  if(kinds){var K=L.filter(function(l){var w=String(l.what).split(' \u00b7 ')[0].toLowerCase();return kinds.some(function(k){return w.indexOf(k)>=0;});});if(K.length)L=K;}
+  return L;
 }
 /* the memo decides. Without one, a payment sent up to a week or so later counts for the last nights worked */
 function takeHost(p,used){
   var named=memoNights(p,used);if(named.length)return named;
+  /* the memo names a night HQ has no record of: ask, do not guess another one */
+  if(memoDates(p.memo,p.d).length)return null;
   var f=firstName(p.who),from=addDays(p.d,-45);
   var L=hostLines().filter(function(l){
     if(used[l.id]||l.nr||firstName(l.host)!==f||!(l.amt>0)||l.date>p.d||l.date<from)return false;
@@ -16611,9 +16617,10 @@ function reportRows(rows){
     var amt=Math.abs(Number(String(r[c.amt]==null?'':r[c.amt]).replace(/[^\d.\-]/g,'')));
     if(!m||!who||!amt||!hosts[firstName(who)])return;
     var d=m[4]?m[4]+'-'+m[5]+'-'+m[6]:(m[3].length===2?'20'+m[3]:m[3])+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');
-    if(d<M.start+'-01')return;
+    var memo=String(r[c.memo]||'').trim();
+    if(d<M.start+'-01'&&!memoNights({who:who,d:d,memo:memo},{}).length)return;
     var k=d+'|'+firstName(who)+'|'+amt;seen[k]=(seen[k]||0)+1;
-    out.push({id:'qbx:'+k+'|'+seen[k],dir:'out',d:d,who:who,amt:amt,memo:String(r[c.memo]||'').trim()});
+    out.push({id:'qbx:'+k+'|'+seen[k],dir:'out',d:d,who:who,amt:amt,memo:memo});
   });
   return out;
 }
@@ -16629,7 +16636,8 @@ function loadReport(list){
   var wanted={},moved={};
   Q.list.forEach(function(p){
     if(p.dir!=='out'||!p.memo||p.done)return;
-    var ids=memoNights(p,wanted).map(function(l){return l.id;});if(!ids.length)return;
+    var ids=memoNights(p,wanted).map(function(l){return l.id;});
+    if(!ids.length){if(p.units&&memoDates(p.memo,p.d).length)moved[p.id]=p;return;}
     ids.forEach(function(id){wanted[id]=p.id;});
     if(p.units&&p.units.slice().sort().join()!==ids.slice().sort().join())moved[p.id]=p;
   });
