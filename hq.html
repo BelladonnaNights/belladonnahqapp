@@ -1314,6 +1314,8 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 <div class="panel" id="panel-venues">
   <div class="subtabs">
     <button class="subtab active" onclick="showSub('venues','manage',this)">Our Venues</button>
+    <button class="subtab" data-crmtab="crmpipe" onclick="crmShow('crmpipe')">Pipeline</button>
+    <button class="subtab" data-crmtab="crmdash" onclick="crmShow('crmdash')">Sales Dashboard</button>
     <button class="subtab" id="invTabBtn" onclick="showSub('venues','invoices',this);invOpen()">Invoices</button>
     <button class="subtab" onclick="showSub('venues','leads',this);renderLeads()" id="leadsTabBtn" style="display:none;">Leads</button>
     <button class="subtab" onclick="showSub('venues','prospects',this);renderProspects()">Prospects</button>
@@ -1322,6 +1324,9 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="subtab" onclick="showSub('venues','stats',this);loadStats()">Stats</button>
     <a href="https://belladonnanights.github.io/belladonna-tools/index.html" class="subtab" target="_blank" style="text-decoration:underline !important;color:var(--text3);">Venue Menu</a>
   </div>
+  <div class="subpanel" id="sub-venues-crmpipe"><div id="crmPipeline"></div></div>
+  <div class="subpanel" id="sub-venues-crmdash"><div id="crmDash"></div></div>
+  <div class="subpanel" id="sub-venues-crmpage"><div id="crmPage"></div></div>
   <div class="subpanel active" id="sub-venues-manage">
     <div class="section-header">
       <div class="section-title">Venues <span class="save-dot" id="venuesSave">Saved ✓</span></div>
@@ -5574,7 +5579,7 @@ function evReqSeen(id){db.collection('eventRequests').doc(id).update({status:'se
 function evReqDel(id){if(!confirm('Delete this request?'))return;db.collection('eventRequests').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evFbDone(id){db.collection('guestFeedback').doc(id).update({status:'reviewed',updatedAt:evSv()}).catch(e=>hqToast('Failed: '+e.message,true));}
 function evFbDel(id){if(!confirm('Delete this feedback?'))return;db.collection('guestFeedback').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
-function evSetStage(id,v){db.collection('eventPipeline').doc(id).update(Object.assign({stage:v,updatedAt:evSv()},v==='quoted'?{holdStart:Date.now(),holdUntil:''}:{})).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
+function evSetStage(id,v){db.collection('eventPipeline').doc(id).update(Object.assign({stage:v,updatedAt:evSv()},v==='booked'?{bookedAt:Date.now()}:{},v==='quoted'?{holdStart:Date.now(),holdUntil:''}:{})).then(()=>hqToast('Moved to '+((EV_STG.find(x=>x[0]===v)||[0,v])[1])+'.')).catch(e=>hqToast('Failed: '+e.message,true));}
 function evPipeDel(id){if(!confirm('Delete this event?'))return;{const pp=evPipe.find(x=>x.id===id);if(pp&&pp.portalToken)db.collection('eventPortal').doc(pp.portalToken).delete().catch(()=>{});}db.collection('eventPipeline').doc(id).delete().catch(e=>hqToast('Failed: '+e.message,true));}
 function evLeadFromReq(r,isNew){
   const sv=Array.isArray(r.services)?r.services:(r.services?[r.services]:[]),addr=r.venueAddress||r.location||'',tlItems=(r.quote&&r.quote.timeline&&Array.isArray(r.quote.timeline.items))?r.quote.timeline.items:[];
@@ -6650,8 +6655,9 @@ function setLeadStage(id,stageKey,evt){
   const l=leads.find(x=>x.id===id);if(!l)return;
   const prev=l.stage;
   l.stage=stageKey;
+  const won=(stageKey==='signed'||stageKey==='active')&&!l.wonAt?{wonAt:new Date().toISOString()}:{};Object.assign(l,won);
   renderLeads();
-  db.collection('leads').doc(id).set({stage:stageKey,updatedAt:new Date().toISOString()},{merge:true}).catch(e=>{
+  db.collection('leads').doc(id).set({...won,stage:stageKey,updatedAt:new Date().toISOString()},{merge:true}).catch(e=>{
     l.stage=prev;renderLeads();
     alert('Failed to update stage: '+e.message);
   });
@@ -6711,7 +6717,7 @@ function renderLeads(){
         ${l.usingCompetitor?'<div style="color:var(--rose);">Currently using a competitor</div>':''}
         ${l.hours?`<div><b>Hours:</b> ${String(l.hours).replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>`:''}${l.foundFrom?`<div><b>Where we got them:</b> ${l.foundFrom}</div>`:''}${l.notes?`<div><b>Notes:</b> ${l.notes}</div>`:''}
         <div style="display:flex;gap:0.5rem;margin-top:0.4rem;">
-          <button class="btn-sm" onclick="openLeadModal('${l.id}')">Edit</button>${(!lv&&l.stage!=='signed'&&l.stage!=='active'&&l.stage!=='transferred'&&window.hqLeadToProspect)?`<button class="btn-sm" onclick="hqLeadToProspect('${l.id}',this)">&larr; Move back to Prospects</button>`:''}
+          <button class="btn-sm btn-gold" data-cr="open" data-t="lead" data-id="${l.id}">Open Page</button><button class="btn-sm" onclick="openLeadModal('${l.id}')">Edit</button>${(!lv&&l.stage!=='signed'&&l.stage!=='active'&&l.stage!=='transferred'&&window.hqLeadToProspect)?`<button class="btn-sm" onclick="hqLeadToProspect('${l.id}',this)">&larr; Move back to Prospects</button>`:''}
           ${(!lv&&(l.stage==='signed'||l.stage==='active'))?`<button class="btn-sm btn-gold" onclick="transferLeadToVenue('${l.id}')">Transfer to Our Venues →</button>`:''}${(lv&&(curStage==='contract'))?`<button class="btn-sm btn-gold" onclick="setLeadStage('${l.id}','active',event)">They won't sign: working anyway</button>`:''}${lv?`<button class="btn-sm" onclick="openVenueModal('${lv.id}')">Open in Our Venues</button>`:''}
         </div>
       </div>`:''}
@@ -8141,7 +8147,7 @@ function renderVenueManage(){
     // each with a dropdown that changes the PERMANENT host (a one-off fill-in is done from the
     // This Week dashboard or the Planner). Venues with no Planner night keep the old default host.
     const hostLine=v.host?`<div style="font-size:0.68rem;color:var(--gold);margin-top:0.4rem;">Default host: ${esc(v.host)}</div>`:'';
-    return `<div class="venue-manage-card"${v.inactive?' style="opacity:0.55;"':(v.noRecurring?' style="opacity:0.8;"':'')}><div class="venue-manage-header" style="margin-bottom:.35rem;gap:.8rem;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;min-width:0"><div class="venue-manage-name">${v.name}${v.inactive?' <span style="font-size:0.62rem;color:var(--text4);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· Inactive</span>':(v.noRecurring?' <span style="font-size:0.62rem;color:var(--text3);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· One-off only</span>':(v.recurring?' <span style="font-size:0.62rem;color:var(--text3);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· Recurring gig</span>':''))}${v.locationId?` <span style="font-size:0.65rem;color:var(--text3);font-weight:400;">· ${locationLabel(v.locationId)}</span>`:''}</div><div class="venue-gig-tags" style="margin:0">${(v.gigs||[]).map(g=>`<span class="venue-gig-tag ${gigClass(g)}">${g}</span>`).join('')}</div></div><div style="display:flex;gap:0.4rem;align-items:center;">${window.hqBadgeOnly?window.hqBadgeOnly(v):''}<button class="btn-sm" style="padding:0.3rem 0.6rem;font-size:0.6rem;" onclick="invGo('${v.id}')">See invoice</button><button class="btn-sm modal-history-btn" style="padding:0.3rem 0.6rem;font-size:0.6rem;" onclick="openVenueHistoryModal('${v.id}')">History</button><button class="action-btn edit" onclick="openVenueModal('${v.id}')">✎</button></div></div>${window.socHtml?window.socHtml('venue',v):''}${window.hqVenueLine?window.hqVenueLine(v):''}</div>`;
+    return `<div class="venue-manage-card"${v.inactive?' style="opacity:0.55;"':(v.noRecurring?' style="opacity:0.8;"':'')}><div class="venue-manage-header" style="margin-bottom:.35rem;gap:.8rem;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;min-width:0"><button class="btn-sm btn-gold" data-cr="open" data-t="venue" data-id="${v.id}">Open Page</button><div class="venue-manage-name">${v.name}${v.inactive?' <span style="font-size:0.62rem;color:var(--text4);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· Inactive</span>':(v.noRecurring?' <span style="font-size:0.62rem;color:var(--text3);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· One-off only</span>':(v.recurring?' <span style="font-size:0.62rem;color:var(--text3);font-weight:400;text-transform:uppercase;letter-spacing:0.08em;">· Recurring gig</span>':''))}${v.locationId?` <span style="font-size:0.65rem;color:var(--text3);font-weight:400;">· ${locationLabel(v.locationId)}</span>`:''}</div><div class="venue-gig-tags" style="margin:0">${(v.gigs||[]).map(g=>`<span class="venue-gig-tag ${gigClass(g)}">${g}</span>`).join('')}</div></div><div style="display:flex;gap:0.4rem;align-items:center;">${window.hqBadgeOnly?window.hqBadgeOnly(v):''}<button class="btn-sm" style="padding:0.3rem 0.6rem;font-size:0.6rem;" onclick="invGo('${v.id}')">See invoice</button><button class="btn-sm modal-history-btn" style="padding:0.3rem 0.6rem;font-size:0.6rem;" onclick="openVenueHistoryModal('${v.id}')">History</button><button class="action-btn edit" onclick="openVenueModal('${v.id}')">✎</button></div></div>${window.socHtml?window.socHtml('venue',v):''}${window.hqVenueLine?window.hqVenueLine(v):''}</div>`;
   }).join('');
 }
 const VENUE_GIG_SLOT_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -11811,11 +11817,12 @@ function offersFallback(id,name){
   }catch(e){}return null;
 }
 
+window.crmBridge={S:S,col:col,otAll:otAll,prStage:prStage,isBlocked:isBlocked,start:start};
 OT_STEP.call='Phone call';OT_STEP.text='Text message';OT_STEP.visit='Visited in person';
 window.hqLogFormHtml=function(ctx,rec){
   const id='lg-'+ctx+'-'+rec.id,today=isoDay(Date.now());
   const F=(l,i)=>'<div class="form-group"><label class="form-label">'+l+'</label>'+i+'</div>';
-  return '<div style="padding:.7rem .8rem;border:1px solid rgba(201,169,110,.3);border-radius:8px;margin-bottom:.8rem"><div style="font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;opacity:.75;margin-bottom:.5rem">Log outreach</div>'+
+  return '<div data-lgbox="1" style="padding:.7rem .8rem;border:1px solid rgba(201,169,110,.3);border-radius:8px;margin-bottom:.8rem"><div style="font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;opacity:.75;margin-bottom:.5rem">Log outreach</div>'+
     '<div class="vm-grid vm-g3" style="align-items:end">'+
     F('What happened','<select class="form-input" data-lg="1" id="'+id+'-type"><option value="email">Sent an email</option><option value="dm">Sent an Instagram DM</option><option value="call">Phone call</option><option value="text">Text message</option><option value="visit">Visited in person</option><option value="reply">They replied</option><option value="">Only set the next date</option></select>')+
     F('Date','<input type="date" class="form-input" data-lg="date" id="'+id+'-date" value="'+today+'">')+
@@ -11827,7 +11834,8 @@ window.hqLogFormHtml=function(ctx,rec){
 window.hqLogPanel=function(ctx,rec,kind){return window.hqLogFormHtml(ctx,rec)+window.hqHistoryHtml(rec,kind||'venue');};
 window.hqLogAdd=async function(ctx,rid,btn){
   try{
-    const g=k=>{const e=document.getElementById('lg-'+ctx+'-'+rid+'-'+k);return e?e.value:'';};
+    const box=btn&&btn.closest&&btn.closest('[data-lgbox]');
+    const g=k=>{const id='lg-'+ctx+'-'+rid+'-'+k,e=box?box.querySelector('[id="'+id+'"]'):document.getElementById(id);return e?e.value:'';};
     const type=g('type'),date=g('date')||isoDay(Date.now()),subj=g('subj').trim(),body=g('body').trim(),next=g('next');
     const rec=ctx==='pr'?(S.venues||[]).find(x=>x.id===rid):hqLeads().find(x=>x.id===rid);
     if(!rec){toast('Could not find it.',true);return;}
@@ -11860,6 +11868,7 @@ window.hqLogAdd=async function(ctx,rid,btn){
       toast('Added to the log.');
       const h=document.getElementById('leadHistory');if(h)h.innerHTML=window.hqLogPanel('ld',rec,'venue');
     }
+    if(window.crmRefresh)window.crmRefresh();
   }catch(e){toast('Could not save: '+(e&&e.message||e),true);}
 };
 
@@ -12916,6 +12925,7 @@ function renderProspects(force){
     const line=(t,x)=>x?'<div style="margin:.25rem 0;font-size:.85rem"><b>'+t+':</b> '+esc(x)+'</div>':'';
     h+='<details data-pk="'+esc(v.id)+'"'+(S.open['pr_'+v.id]?' open':'')+' style="border:1px solid var(--border,#444);border-radius:10px;padding:.55rem .8rem;margin-bottom:.5rem"><summary style="cursor:pointer;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><span class="tm-tag '+(TAGC[st]||'')+'">'+esc(TAGL[st]||st)+'</span><b>'+esc(v.name)+'</b>'+thrownTag(v)+(irisDossier(v.name)?(prQuillDrafts(v).length?'<span class="tm-tag booked" title="Quill wrote a draft from Iris\'s research. Open this prospect to read it.">Quill draft ready</span>':'<span class="tm-tag booked" title="Iris has researched this venue. Quill writes the first email on the next weekday Lead run.">Researched, Quill writes next</span>'):'<span class="tm-tag" title="Iris researches new prospects every morning">Iris queued</span>')+'<span style="opacity:.7;font-size:.8rem">'+esc(v.city||'')+'</span>'+(hxLinks(v)?'<span>'+hxLinks(v)+'</span>':'')+(T.length?'<span style="opacity:.7;font-size:.75rem">'+T.length+' email'+(T.length>1?'s':'')+' sent</span>':'')+(v.followUpOn?'<span style="opacity:.7;font-size:.75rem">check back '+esc(v.followUpOn)+'</span>':'')+'</summary><div style="margin-top:.5rem">'+
       '<div class="vm-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.3rem 0 .6rem">'+pfIn(v,'name','Name')+pfIn(v,'city','City')+pfIn(v,'address','Address')+pfIn(v,'bizType','Types (more than one is fine, comma between)')+'</div>'+pfTa(v,'hours','Hours of service')+pfCard(v,em)+pfTa(v,'foundFrom','Where we got them from')+pfTa(v,'evidence','Why them')+pfTa(v,'pitch','Pitch (format and night)')+'<div class="form-group" style="margin:.3rem 0 .6rem"><label class="form-label">Notes</label><textarea class="form-textarea" id="lg-pf-'+esc(v.id)+'-notes" style="min-height:3.4rem;resize:vertical" onchange="hqPfSave(\''+esc(v.id)+'\',\'notes\',this.value)">'+esc(v.notes||'')+'</textarea></div>'+(thrownInfo(v)?line('Thrown to Raven from '+thrownInfo(v).who,thrownInfo(v).title+(thrownInfo(v).at?' ('+fmtDay(thrownInfo(v).at)+')':'')):'')+line("Iris's idea to open with",baitFor(v.name))+line("Iris's best pitch",bestFitText(v.name))+(v.hours?'':line('Hours Iris found',(irisDossier(v.name)||{}).hours))+line('Already runs',(function(){const r=irisDossier(v.name);if(!r)return '';const a=[].concat(r.runsNow||[]).filter(Boolean);return a.length?a.join('; '):(r.checkedAt?'Nothing found running':'');})())+
+      '<div style="margin:.5rem 0"><button type="button" class="btn-sm btn-gold" data-cr="open" data-t="prospect" data-id="'+esc(v.id)+'">Open Page</button></div>'+
       prDraftsHtml(v)+
       '<details data-pk="log_'+esc(v.id)+'"'+(S.open['pr_log_'+v.id]?' open':'')+' style="margin:.5rem 0;padding:.4rem .7rem;border:1px solid var(--border,#444);border-radius:8px"><summary style="cursor:pointer;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;opacity:.85">Outreach Log And Emails Sent'+(T.length?' ('+T.length+')':'')+'</summary><div style="margin-top:.5rem">'+window.hqLogFormHtml('pr',v)+window.hqHistoryHtml(v,'venue')+'</div></details>'+
       '<div class="og-box" data-ogname="'+esc(v.name)+'" style="margin:.6rem 0"></div>'+offersBlock(v.id,v.name,'pr')+'<div style="margin:.6rem 0;display:flex;gap:1rem;flex-wrap:wrap;align-items:center">'+((st==='target'||st==='followup')?'<label style="font-size:.85rem;display:inline-flex;gap:.4rem;align-items:center;cursor:'+(T.length?'default':'pointer')+'"'+(T.length?' title="Outreach has been logged, so this is in progress automatically"':'')+'><input type="checkbox"'+(st==='followup'?' checked':'')+(T.length?' disabled':'')+' onchange="hqPfProg(\''+esc(v.id)+'\',this.checked)" style="width:16px;height:16px"> In progress</label>':'')+'<label style="font-size:.85rem;display:inline-flex;gap:.4rem;align-items:center;cursor:pointer"><input type="checkbox"'+(v.goneCold?' checked':'')+' onchange="hqPfCold(\''+esc(v.id)+'\',this.checked)" style="width:16px;height:16px"> Gone cold</label>'+(st==='lead'?'<span class="tm-tag booked">Moved to Leads</span>':'<button type="button" class="btn-sm btn-gold" onclick="hqProspectToLead(\''+esc(v.id)+'\',this)">Move to Leads</button><button type="button" class="btn-sm" style="color:#C0654F;border-color:rgba(192,101,79,.5)" onclick="hqProspectDelete(\''+esc(v.id)+'\',this)">Delete</button>')+'</div><div style="font-size:.75rem;opacity:.7">Work this one on Raven\'s desk in My Team.</div></div></details>';
@@ -17211,5 +17221,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=12"></script>
+<script src="crm.js?v=1"></script>
 </body>
 </html>
