@@ -205,16 +205,17 @@ function emailHtml(v,token,srcFor){
   const card=(body)=>'<div style="background:#ffffff;border:1px solid #eadfce;border-radius:18px;padding:16px;margin:0 0 16px;text-align:center">'+body+'</div>';
   const name=(it)=>'<div style="'+F+'font-size:21px;font-weight:bold;color:#2b2320;line-height:1.3">'+(it.pizazz?'&#9733; ':'')+E(it.name)+'</div>';
   const sub=t=>'<div style="'+F+'font-size:14px;color:#6d625a;margin-top:4px">'+t+'</div>';
+  const about=it=>lib(it).blurb?'<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:8px">'+br(lib(it).blurb)+'</div>':'';
   let h='<div style="background:#fff6ea;padding:24px 12px"><div style="max-width:520px;margin:0 auto">';
   h+='<div style="text-align:center;margin-bottom:20px"><div style="'+F+'font-size:15px;color:#c2416b">'+E(W.hello)+'</div><div style="'+F+'font-size:34px;font-weight:bold;color:#2b2320;line-height:1.2;margin-top:8px">'+E(W.headline)+'</div>'+
     (W.note?'<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:12px">'+br(W.note)+'</div>':'')+'</div>';
-  inc.forEach(({it,c})=>{h+=card(img(it,488)+name(it)+sub(when(c))+(c.type==='pizazz'
+  inc.forEach(({it,c})=>{h+=card(img(it,488)+name(it)+sub(when(c))+about(it)+(c.type==='pizazz'
     ?'<div style="'+F+'font-size:16px;font-weight:bold;color:#14543a;margin-top:8px">'+E(inclLine(c))+'</div>'
     :'<div style="margin-top:10px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:#14543a;font-size:13px;font-weight:bold;padding:6px 16px;border-radius:20px">You\u2019re booked</span></div>'));});
   if(add.length){
     h+='<div style="'+F+'font-size:23px;font-weight:bold;color:#2b2320;text-align:center;margin:26px 0 14px">Want to add more?</div>';
     add.forEach(({it,c})=>{
-      h+=card(img(it,488)+name(it)+
+      h+=card(img(it,488)+name(it)+about(it)+
         '<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:8px">'+E(addLine(c))+'</div>'+
         '<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:#2b2320;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:30px">Choose a date</a></div>'+
         '<div style="margin-top:10px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:#8a7f76;text-decoration:underline">not for us</a></div>');
@@ -226,7 +227,7 @@ function emailHtml(v,token,srcFor){
 }
 function emailText(v,token){
   const W=words(v);
-  return W.hello+'\n'+W.headline+'\n\n'+included(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'booked')).join('\n')+
+  return W.hello+'\n'+W.headline+'\n\n'+included(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'booked')+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
     '\n\nSee it all here: '+PAGE+'?v='+token+'\n\n'+W.closing+'\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
 }
 async function loadPosters(ids){
@@ -245,7 +246,7 @@ async function sendOne(v){
   const ids=[...new Set(list.map(x=>posterOf(x.it)).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
-    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz})),
+    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
     sentAt:Date.now()};
   await portal(token).set(page,{merge:true});
   const links={};list.forEach((x,i)=>{const u=urlOf(x.it);if(u)links['u'+i]={url:u,inHtml:E(u)};});
@@ -394,6 +395,7 @@ function itemsHtml(list){
     const l=lib(it),has=!!(urlOf(it)||posterOf(it)),g=gameOf(it);
     return '<div class="lu-item" data-k="'+E(it.key)+'"><label class="lu-poster" title="'+(src?'Change poster':'Add poster')+'">'+(src?'<img src="'+src+'" alt="">':'<span>+ Poster</span>')+'<input type="file" accept="image/*" data-f="poster"></label><div class="lu-mid">'+
       '<b>'+(it.pizazz?'\u2605 ':'')+E(it.name)+'</b><small>'+E([day(it.date),clock(it.time)].filter(Boolean).join(' \u00b7 '))+'</small>'+(where?'<small>'+E(where)+'</small>':'')+
+      '<label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" data-f="blurb">'+E(l.blurb||'')+'</textarea>'+
       '<div class="lu-row"><button class="btn-sm" data-lu="pic">Picture Link'+(has?' <span class="lu-yes">\u2713</span>':'')+'</button></div>'+
       '<div class="lu-row"><label>Goes With<select class="form-input" data-f="game">'+GAMES.map(t=>'<option value="'+t[0]+'"'+(g===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label>'+
       (g==='sep'?'':'<label class="lu-chk"><input type="checkbox" data-f="pz"'+(l.pz?' checked':'')+'>Pizazz Gig</label>')+
@@ -528,6 +530,7 @@ document.addEventListener('change',function(ev){
   else if(f==='url')setUrl(key,el.value);
   else if(f==='game'){setLib(key,{game:el.value,type:''});draw();}
   else if(f==='night'){if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
+  else if(f==='blurb'){setLib(key,{blurb:el.value.trim()});}
   else if(f==='usual'){setLib(key,{price:el.value.trim()});draw();}
   else if(f==='pz'||f==='ao'){setLib(key,{[f]:el.checked});draw();}
   else if(f==='on'){setPick(vk,key,{on:el.checked});draw();}
@@ -548,6 +551,7 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '#luOv .lu-mid .lu-l,#luOv .lu-mid .lu-row label{font-size:.85rem}#luOv .lu-mid .lu-row{gap:1rem;margin-top:.8rem}#luOv .lu-mid>input.form-input{width:100%;box-sizing:border-box}'+
 '@media(max-width:800px){#luOv .lu-item{flex-direction:column;gap:.8rem}#luOv .lu-poster{width:100%;max-width:360px;align-self:center}}'+
 '#luOv .lu-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-top:.45rem}#luOv .lu-row label,#luOv .lu-pick label{font-size:.68rem;color:var(--text3);display:flex;flex-direction:column;gap:2px}'+
+'#luOv .lu-mid textarea.lu-blurb{width:100%;box-sizing:border-box;resize:vertical;min-height:76px}'+
 '#luOv .lu-price{width:96px}#luOv .lu-row .form-input,#luOv .lu-pick .form-input{width:auto}'+
 '#luOv .lu-row label,#luOv .lu-pick label{min-width:0;max-width:100%}#luOv select.form-input{max-width:100%;text-overflow:ellipsis}#luOv .lu-none{font-size:.68rem;color:var(--text3);align-self:center}#luOv .lu-row .lu-price,#luOv .lu-pick .lu-price{width:96px}'+
 '#luOv .lu-sec{color:var(--gold);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin:.9rem 0 .35rem;border-top:1px solid var(--border);padding-top:.7rem}'+

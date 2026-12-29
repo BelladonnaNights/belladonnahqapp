@@ -16,6 +16,7 @@ h2{font-size:22px;margin:28px 0 14px}
 .card img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
 .name{font-size:21px;font-weight:bold}
 .when{color:#6d625a;font-size:14px;margin-top:4px}
+.blurb{margin-top:8px;line-height:1.6;white-space:pre-wrap}
 .price{color:#c2416b;font-weight:bold;margin-top:6px}
 .chip{display:inline-block;background:#e2f3ea;color:#14543a;font-weight:bold;font-size:13px;padding:6px 16px;border-radius:20px;margin-top:10px}
 button{font:inherit;cursor:pointer}
@@ -50,7 +51,7 @@ const gone='<p>We could not open this page. Please reply to our email and we wil
 let D=null,picks={},dates={},note='',dirty=false,imgs={};
 function draw(){
   const inc=D.items.filter(i=>i.mode==='inc'),add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{};
-  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
+  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
   let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
   h+=inc.map(i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">You’re booked</div>')+'</div>').join('');
   if(add.length){
