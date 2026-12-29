@@ -27,6 +27,7 @@ textarea{width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:12px;pad
 .send{width:100%;background:#c2416b;color:#fff;border:0;border-radius:30px;padding:15px;font-weight:bold;font-size:17px;margin-top:14px}
 .send:disabled{opacity:.45;cursor:default}
 .msg{margin-top:12px;font-weight:bold}
+.group{color:#c2416b;font-weight:bold;font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:18px 0 10px}
 .foot{color:#6d625a;font-size:13px;margin-top:26px;line-height:1.7}
 label{display:block;text-align:left;font-size:14px;margin:18px 0 6px}
 </style>
@@ -46,16 +47,20 @@ const gone='<p>We could not open this page. Please reply to our email and we wil
 let D=null,picks={},note='',dirty=false,imgs={};
 function draw(){
   const inc=D.items.filter(i=>i.mode==='inc'),add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{};
-  const head=i=>(imgs[i.poster]?'<img src="'+imgs[i.poster]+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>';
+  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.type==='pizazz'?'<div class="when">Pizazz Gig'+(i.night?' on your '+E(i.night)+' night':'')+'</div>':'');
   let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
   h+=inc.map(i=>'<div class="card">'+head(i)+'<div class="chip">You’re booked</div></div>').join('');
   if(add.length){
-    h+='<h2>Want to add more?</h2>'+add.map(i=>{
+    const card=i=>{
       const p=picks[i.key];
       return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+'<div class="price">'+(i.mode==='paid'?E(i.price):'No extra cost')+'</div>'+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
-    }).join('');
+    };
+    h+='<h2>Want to add more?</h2>';
+    [['pizazz','Add it to your regular night'],['event','Book an extra night']].forEach(([t,title])=>{
+      const g=add.filter(i=>(i.type||'event')===t);if(g.length)h+='<div class="group">'+title+'</div>'+g.map(card).join('');
+    });
     h+='<label for="n">Anything we should know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send my answers</button>';
     h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div>';
   }
