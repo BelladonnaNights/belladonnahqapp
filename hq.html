@@ -16410,7 +16410,7 @@ function billsHtml(total){
   var on=sorted.filter(function(b){return !b.off;}),off=sorted.filter(function(b){return b.off;});
   var month=on.reduce(function(s,b){return s+perMonth(b);},0),paid=0,left=0;
   M.bills.forEach(function(b){var p=M.billPaid[billKey(b,mk)];if(p)paid+=Number(p.amt)||0;else if(!b.off&&billOwedIn(b,mk))left+=Number(b.amt)||0;});
-  var note=subsNote==='old'||!MAIL.url?'<div class="mn-warn">To have new subscriptions and paid bills show up by themselves, open QuickBooks Payments below and update your script.</div>':'';
+  var note=subsNote==='old'||!MAIL.url?'<div class="mn-warn">To have new subscriptions and paid bills show up by themselves, go to the QuickBooks tab and update your script.</div>':'';
   var body=note+'<div class="mn-totals"><span>Active per month <b>'+money(month)+'</b></span><span>Paid for '+mLabel(mk)+' <b>'+money(paid)+'</b></span><span>Not paid yet <b>'+money(left)+'</b></span></div>'
     +on.map(billCard).join('')+'<div class="mn-row">'+btn('addbill','x','+ Add bill',true)+'</div>'
     +(off.length?det('billsoff','<b>Archived</b><span class="mn-amt">'+off.length+'</span>',off.map(billCard).join('')):'');
@@ -16625,7 +16625,7 @@ function sel(attrs,val,opts){return '<select class="form-input mn-in" style="wid
 function field(label,html){return '<label class="mn-f"><span>'+label+'</span>'+html+'</label>';}
 function btn(act,key,label,gold,extra){return '<button type="button" class="btn-sm'+(gold?' btn-gold':'')+'" data-mn="'+act+'" data-k="'+E(key)+'" '+(extra||'')+'>'+label+'</button>';}
 var METHODS=[['',''],['Check','Check'],['Cash','Cash'],['ACH','ACH'],['QuickBooks','QuickBooks'],['Venmo/CashApp/Zelle','Venmo / CashApp / Zelle']];
-function det(id,head,body,cls){return '<details class="mn-d '+(cls||'')+'" data-open="'+E(id)+'"'+(OPEN[id]?' open':'')+'><summary>'+head+'</summary><div class="mn-body">'+body+'</div></details>';}
+function det(id,head,body,cls){if(cls==='mn-top')return '<section class="mn-sec mn-sec-'+E(id)+'"><div class="mn-sec-head">'+head+'</div><div class="mn-body">'+body+'</div></section>';return '<details class="mn-d '+(cls||'')+'" data-open="'+E(id)+'"'+(OPEN[id]?' open':'')+'><summary>'+head+'</summary><div class="mn-body">'+body+'</div></details>';}
 function tag(x){
   var t={unpaid:'Not marked paid',norec:'No payment record',paid:'Paid '+day(x.rec.paid),sent:'Sent '+day(x.sent)+', not paid',ready:'Ready to send',upcoming:x.type==='month'?'Send '+day(x.readyOn):'Coming up',skipped:'No invoice',noprice:'Needs a price'}[x.state];
   return '<span class="mn-tag mn-'+x.state+'">'+t+'</span>';
@@ -16784,19 +16784,14 @@ function html(){
   var nowD=+t.slice(8),late=due.filter(function(b){return +b.due&&+b.due<nowD;}).length;
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
   var h='<div class="section-header"><div class="section-title">Money</div></div>';
-  h+='<div class="subtabs">'+[['money','Money'],['pay','Host Pay']].map(function(v){return '<button type="button" class="subtab'+(view===v[0]?' active':'')+'" data-mn="view" data-k="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div>';
-  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+btn('extra','x',EX?'Close extra pay':'+ Add extra pay')+btn('pdf','x',PDF?'Close PDF':'Download PDF')+'</div>';
-  if(PDF)h+=pdfHtml();
-  if(EX)h+=extraHtml();
-  if(RUN)h+=runHtml(owe);
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
   h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
   if(WARN)h+='<div class="mn-warn">'+E(WARN)+'</div>';
   var p=month.split('-'),ys=[];for(var y=+first().slice(0,4);y<=+cur.slice(0,4)+1;y++)ys.push([String(y),String(y)]);
-  h+='<div class="mn-row">'+sel('data-mnf="month" data-k="m" aria-label="Month"',p[1],FULL.map(function(n,i){return [String(i+1).padStart(2,'0'),n];}).concat([['all','Whole year']]))+sel('data-mnf="month" data-k="y" aria-label="Year"',p[0],ys)+btn('year','x','Whole year',isAll())+'</div>';
+  h+='<div class="mn-bar"><div class="mn-row">'+sel('data-mnf="month" data-k="m" aria-label="Month"',p[1],FULL.map(function(n,i){return [String(i+1).padStart(2,'0'),n];}).concat([['all','Whole year']]))+sel('data-mnf="month" data-k="y" aria-label="Year"',p[0],ys)+btn('year','x','Whole year',isAll())+'</div><div class="mn-row">'+btn('run','x',RUN?'Close Pay Hosts':'Pay Hosts',true)+btn('extra','x',EX?'Close Extra Pay':'+ Add Extra Pay')+btn('pdf','x',PDF?'Close PDF':'Download PDF')+'</div></div><!--tabs-->';
 
   var owedAll=sent.concat(rdy),hostOwed=sum(owe,function(l){return l.amt;});
-  h+='<!--dash-->';
+  var head=h;h='';
   /* hosts */
   var shown=H.filter(function(l){return inP(l.date)||(!l.nr&&!l.paid&&isDue(l)&&l.date.slice(0,7)<pStart());}),hs={};
   shown.forEach(function(l){(hs[l.host]=hs[l.host]||[]).push(l);});
@@ -16814,12 +16809,10 @@ function html(){
     var rates='<div class="mn-row mn-mut">Pay per night: '+['Karaoke','Bingo','Trivia','Events'].map(function(k){return E(S().KL[k])+' '+money(S().rateOf(n,k));}).join(' · ')+'</div>';
     return det('host:'+n,'<b>'+E(n)+'</b><span class="mn-mut">'+countOf(L)+'</span><span class="mn-amt">'+(u?'Owe '+money(u):'Nothing owed')+'</span>',rates+rows+one+(rec?'<div class="mn-row">'+btn('host',n,'Edit pay rates in profile')+'</div>':''));
   }).join('');
-  if(view==='pay'){
-    var tot=sum(shown,function(l){return l.amt;}),pd=sum(shown.filter(function(l){return l.paid;}),function(l){return l.amt;});
-    var head=h.slice(0,h.indexOf('<!--dash-->'));
-    return head+'<div class="mn-totals"><span>Pay for these nights <b>'+money(tot)+'</b></span><span>Paid <b>'+money(pd)+'</b></span><span>Owed now <b>'+money(sum(owe,function(l){return l.amt;}))+'</b></span></div>'+(hb||'<div class="empty-state">No nights with a host for '+pLabel()+' yet.</div>')+qbHtml();
-  }
-  h+=dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum);
+  var tot=sum(shown,function(l){return l.amt;}),pd=sum(shown.filter(function(l){return l.paid;}),function(l){return l.amt;});
+  var page={};
+  page.pay='<section class="mn-sec mn-sec-pay"><div class="mn-sec-head"><b>Host Pay</b><span class="mn-amt">'+money(sum(owe,function(l){return l.amt;}))+' owed</span></div><div class="mn-body"><div class="mn-totals"><span>Pay for these nights <b>'+money(tot)+'</b></span><span>Paid <b>'+money(pd)+'</b></span><span>Owed now <b>'+money(sum(owe,function(l){return l.amt;}))+'</b></span></div>'+(hb?'<div class="mn-cols">'+hb+'</div>':'<div class="empty-state">No nights with a host for '+pLabel()+' yet.</div>')+'</div></section>';
+  page.money=dashboard(byM,H,owedAll,hostOwed,owe,due,late,card,sum);
   /* owed */
   var waits=function(x){return x.type==='month'&&x.state==='upcoming';};
   var pms=isAll()?ms.filter(function(m){return inP(m)&&m<=cur;}):[month],list=[];
@@ -16837,12 +16830,12 @@ function html(){
   if(lo.length)body+='<div class="mn-warn">On the schedule but not matched to a venue, so not invoiced: '+lo.map(function(g){return E(day(g.date)+' '+g.venue);}).join(', ')+'</div>';
   body+='<div class="mn-row">'+btn('addother','x','+ Add another event or payment',true)+'</div>';
   if(shutI.length)body+=det('oweddone','<b>Paid And Closed</b><span class="mn-mut">'+shutI.length+'</span><span class="mn-amt">'+money(sum(shutI.filter(function(x){return x.state==='paid';})))+' paid</span>',shutI.map(invCard).join(''));
-  h+=det('owed','<b>Who Owes You</b><span class="mn-amt">'+money(sum(shownI.filter(function(x){return x.state==='sent'||x.state==='ready'||x.state==='unpaid';}).concat(older)))+' open</span>',body,'mn-top');
-  h+=qbHtml();
-
-  h+=ledger(byM,H);
+  var openTotal=sum(shownI.filter(function(x){return x.state==='sent'||x.state==='ready'||x.state==='unpaid';}).concat(older));
+  page.owed=det('owed','<b>Who Owes You</b><span class="mn-amt">'+money(sum(shownI.filter(function(x){return x.state==='sent'||x.state==='ready'||x.state==='unpaid';}).concat(older)))+' open</span>',body,'mn-top');
+  page.qb=qbHtml();
+  page.records=ledger(byM,H);
   /* bills */
-  h+=billsHtml();
+  page.bills=billsHtml();
 
   /* month by month */
   var tI=0,tH=0,tB=0,rows=ms.filter(function(m){return m<=cur&&(!isAll()||inP(m));}).map(function(mk){
@@ -16851,7 +16844,7 @@ function html(){
     var bt=billsTotal(mk);tI+=i;tH+=hp;tB+=bt;
     return '<tr><td>'+mLabel(mk)+'</td><td>'+money(i)+'</td><td>'+money(hp)+'</td><td>'+money(bt)+'</td><td><b>'+money(i-hp-bt)+'</b></td></tr>';
   }).join('');
-  h+=det('sum','<b>Month By Month</b><span class="mn-amt">Profit '+money(tI-tH-tB)+'</span>','<div class="mn-scroll"><table class="mn-t"><tr><th>Month</th><th>Income</th><th>Host pay</th><th>Bills</th><th>Profit</th></tr>'+rows+'<tr><th>Total</th><th>'+money(tI)+'</th><th>'+money(tH)+'</th><th>'+money(tB)+'</th><th>'+money(tI-tH-tB)+'</th></tr></table></div><div class="mn-mut">Counts every night on the schedule, including ones still coming up. Each night is counted once. Months before December come from your spreadsheet; where it has no bill total, today\'s bill list is used.</div>','mn-top');
+  page.months=det('sum','<b>Month By Month</b><span class="mn-amt">Profit '+money(tI-tH-tB)+'</span>','<div class="mn-scroll"><table class="mn-t"><tr><th>Month</th><th>Income</th><th>Host pay</th><th>Bills</th><th>Profit</th></tr>'+rows+'<tr><th>Total</th><th>'+money(tI)+'</th><th>'+money(tH)+'</th><th>'+money(tB)+'</th><th>'+money(tI-tH-tB)+'</th></tr></table></div><div class="mn-mut">Counts every night on the schedule, including ones still coming up. Each night is counted once. Months before December come from your spreadsheet; where it has no bill total, today\'s bill list is used.</div>','mn-top');
 
   /* rates */
   var rv=venueList().filter(function(v){return !v.inactive;}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));}).map(function(v){
@@ -16859,8 +16852,14 @@ function html(){
     var pa=v.payAmounts||{};
     return det('rate:'+v.id,'<b>'+E(v.name)+'</b><span class="mn-amt">'+(f==='gig'?'Pays per gig':f==='week'?'Pays weekly':'Pays monthly')+'</span>','<div class="mn-row">'+field('Pays',sel(va('freq'),f,[['','Monthly'],['week','Weekly'],['gig','Per gig']]))+['Karaoke','Bingo','Trivia','Events'].map(function(k){return field(S().KL[k]+' ($)',inp(va(k),pa[k]||'','90px'));}).join('')+'</div>');
   }).join('');
-  h+=det('rates','<b>Venue Rates And Billing</b>',rv,'mn-top');
-  return h;
+  page.rates=det('rates','<b>Venue Rates And Billing</b>',rv,'mn-top');
+  if(!page[view])view='money';
+  var look=qb().list.filter(function(p){return !p.units&&!p.done;}).length;
+  var monthly=M.bills.filter(function(b){return !b.off;}).reduce(function(s,b){return s+perMonth(b);},0);
+  var tabs='<div class="mn-tabs" role="tablist">'+[['money','Overview',''],['owed','Who Owes You',money(openTotal)],['pay','Host Pay',money(sum(owe,function(l){return l.amt;}))],['bills','Bills',money(monthly)+' /mo'],['records','Records',''],['months','Months',money(tI-tH-tB)],['qb','QuickBooks',look?look+' to check':''],['rates','Venue Rates','']]
+    .map(function(v){return '<button type="button" role="tab" aria-selected="'+(view===v[0])+'" class="mn-tab'+(view===v[0]?' active':'')+'" data-mn="view" data-k="'+v[0]+'"><span>'+v[1]+'</span>'+(v[2]?'<em>'+v[2]+'</em>':'')+'</button>';}).join('')+'</div>';
+  var tools=(PDF?pdfHtml():'')+(EX?extraHtml():'')+(RUN?runHtml(owe):'');
+  return head.replace('<!--tabs-->',function(){return tools+tabs;})+page[view];
 }
 function busy(){var a=document.activeElement,r=document.getElementById('moneyRoot');return !!(a&&r&&r.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox');}
 function render(soft){
@@ -16905,7 +16904,7 @@ function act(a,k,el){
     else{var hn=(typeof roster!=='undefined'?roster:[]).find(function(h){return firstName(h.name)===firstName(qp.who);});M.hist.push({id:uid(),d:qp.d,v:'',t:'Other pay',h:hn?hn.name:qp.who,fee:0,pay:qp.amt,vp:null,hp:true,hpd:qp.d,hm:'QuickBooks',n:''});qp.done='added';}
     saveM();render();return;
   }
-  if(a==='goto'){var gp=k.split(':');k=gp[0];if(k==='hosts'||gp[1]==='hno'){view='pay';render();window.scrollTo(0,0);return;}view='money';if(gp[1])FLT={m:'',v:'',h:'',s:gp[1]};OPEN[k]=true;render();var d=document.querySelector('#moneyRoot [data-open="'+k+'"]');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(a==='goto'){var gp=k.split(':');k=gp[0];view=k==='hosts'||gp[1]==='hno'?'pay':({sum:'months',records:'records',bills:'bills'})[k]||'money';if(view==='records'&&gp[1])FLT={m:'',v:'',h:'',s:gp[1]};render();window.scrollTo(0,0);return;}
   if(a==='sent'){setInv(x,'sent',t);if(x.type==='month')sigSet(x.v.id,x.sigK,Date.now());saveM();}
   else if(a==='unsent'){setInv(x,'sent','');if(x.type==='month')sigSet(x.v.id,x.sigK,0);saveM();}
   else if(a==='paid'){setInv(x,'paid',t);if(x.type==='month'&&!x.sent){setInv(x,'sent',t);sigSet(x.v.id,x.sigK,Date.now());}saveM();}
@@ -17066,7 +17065,36 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
   #moneyRoot .mn-stack td{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.1rem 0;text-align:right}
   #moneyRoot .mn-stack td:before{content:attr(data-l);color:var(--text3)}
 }
-#moneyRoot{max-width:1000px;margin:0 auto}
+#moneyRoot{width:100%;margin:0}
+#moneyRoot .mn-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 1rem;margin:0 0 .4rem}
+#moneyRoot .mn-bar .mn-row{margin:0 0 .4rem}
+#moneyRoot .mn-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;margin:.2rem 0 1rem}
+#moneyRoot .mn-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:58px;min-width:0;padding:.5rem .3rem;background:var(--surface);border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-family:inherit;cursor:pointer;text-align:center}
+#moneyRoot .mn-tab span{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;line-height:1.35}
+#moneyRoot .mn-tab em{font-style:normal;font-size:.78rem;color:var(--gold)}
+#moneyRoot .mn-tab:hover{border-color:var(--border-gold)}
+#moneyRoot .mn-tab.active{background:var(--gold);border-color:var(--gold);color:#0c0c0c;font-weight:700}
+#moneyRoot .mn-tab.active em{color:#0c0c0c}
+#moneyRoot .mn-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;border-bottom:1px solid var(--border-gold);padding:0 .1rem .6rem;margin:0 0 .8rem;font-size:1.05rem}
+#moneyRoot .mn-sec-head .mn-amt{margin-left:auto;color:var(--gold)}
+#moneyRoot .mn-sec>.mn-body{padding:0}
+#moneyRoot .mn-cols,#moneyRoot .mn-sec-owed>.mn-body,#moneyRoot .mn-sec-bills>.mn-body,#moneyRoot .mn-sec-records>.mn-body,#moneyRoot .mn-sec-rates>.mn-body,#moneyRoot [data-open="billsoff"]>.mn-body,#moneyRoot [data-open="oweddone"]>.mn-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));column-gap:.6rem;align-content:start;align-items:start}
+#moneyRoot .mn-body>:not(details),#moneyRoot .mn-body>details[data-open="billsoff"],#moneyRoot .mn-body>details[data-open="oweddone"]{grid-column:1/-1}
+#moneyRoot .mn-cols>details{min-width:0}
+#moneyRoot .mn-chart{max-height:380px}
+@media(min-width:1300px){#moneyRoot .mn-four{float:left;width:66%;margin-right:1%}#moneyRoot .mn-two{margin-left:67%}}
+@media(max-width:1000px){#moneyRoot .mn-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){
+  #moneyRoot .mn-bar .mn-row{width:100%;gap:.3rem}
+  #moneyRoot .mn-bar .mn-row:last-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #moneyRoot .mn-bar .mn-row:last-child button{min-width:0;height:100%;padding:.45rem .2rem;font-size:.6rem;letter-spacing:.06em}
+  #moneyRoot .mn-sec-sum .mn-t{width:100%;table-layout:fixed}
+  #moneyRoot .mn-sec-sum .mn-t th,#moneyRoot .mn-sec-sum .mn-t td{padding:.4rem .1rem;font-size:.66rem;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+  #moneyRoot .mn-tabs{gap:.3rem}
+  #moneyRoot .mn-tab{padding:.4rem .15rem;min-height:54px}
+  #moneyRoot .mn-tab span{font-size:.56rem;letter-spacing:.06em}
+  #moneyRoot .mn-tab em{font-size:.7rem}
+}
 #moneyRoot .mn-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:0 0 1rem}
 #moneyRoot .mn-card{background:var(--surface);border:1px solid var(--border-gold);border-radius:10px;padding:.9rem;text-align:left;cursor:pointer;color:var(--text);font-family:inherit;display:flex;flex-direction:column;gap:.3rem}
 #moneyRoot .mn-card span{font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3)}
