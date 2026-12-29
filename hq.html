@@ -899,6 +899,12 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 :root[data-theme="light"] .kgg-t th{background:#ede2c8}
 :root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{color-scheme:light}
 </style>
+<style>
+.need-tag{display:inline-block;background:var(--gold);color:#000;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.daybox-item.needs-host,.dh-row.needs-host,.gig-event.needs-host{outline:1px dashed var(--gold);outline-offset:-1px}
+.need-box{border:1px dashed var(--gold);border-radius:6px;padding:.5rem .7rem;margin:.4rem 0;color:var(--text);font-size:.8rem}
+.need-box b{display:block;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem}
+</style>
 </head>
 <body>
 
@@ -2201,6 +2207,10 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
         <div class="form-group"><label class="form-label">Gig type</label><select class="form-input" id="gigKindSel" onchange="onGigKind(this.value)"></select></div>
         <div class="form-group"><label class="form-label">Venue</label><select class="form-input" id="gigVenueSel" onchange="onGigVenue(this.value)"></select></div>
         <div class="form-group"><label class="form-label">Host</label><select class="form-input" id="gigHostSel" onchange="onGigHost(this.value)"></select></div>
+      </div>
+      <div id="gigOutRow" style="display:none;margin-top:.6rem">
+        <label style="display:flex;gap:.55rem;align-items:center;cursor:pointer;color:var(--gold)"><input type="checkbox" id="gigOut" onchange="outModalNote()"> Host Can't Make It (Needs A Host)</label>
+        <div class="need-box" id="gigOutNote" style="display:none"></div>
       </div>
 
     </div>
@@ -3931,6 +3941,47 @@ function timeSortKey(t){
   if(!ap&&m[1].length===1&&h>=1&&h<=11)h+=12;
   return String(h).padStart(2,'0')+':'+(m[2]||'00');
 }
+// ── BETWEEN HOSTS: a host said they can't make one night. Kept per venue + type + date until another host is put on it. ──
+let hostOut={},_outSub=false,_outStart=null;
+const outKey=(venue,kind,date)=>normVenueName(venue)+'|'+(plannerKindKey(kind)||kind)+'|'+date;
+function outListen(){
+  if(_outSub||!db||!firebase.auth().currentUser)return;_outSub=true;
+  db.collection('hq_data').doc('hostout').onSnapshot(sn=>{try{hostOut=sn.exists?JSON.parse(sn.data().value)||{}:{};}catch(e){hostOut={};}renderScheduleAll();renderDashboardWeek();},()=>{_outSub=false;});
+}
+// the name of the host who is out, while nobody else has taken the night yet
+function outFor(venue,kind,date,host){const o=hostOut[outKey(venue,kind,date)];return o&&(!host||host==='Unassigned'||host===o.host)?o.host:'';}
+function outSave(){db.collection('hq_data').doc('hostout').set({value:JSON.stringify(hostOut)}).catch(cloudSaveFailed);}
+function outSet(venue,kind,date,host){hostOut[outKey(venue,kind,date)]={host,at:Date.now()};outSave();}
+function outClear(venue,kind,date){const k=outKey(venue,kind,date);if(!hostOut[k])return;delete hostOut[k];outSave();}
+function outToggle(idx,fromSchedule,on){
+  const it=fromSchedule?scheduleExternalItemsFlat[idx]:dashboardItemsFlat[idx];if(!it)return;
+  if(on){const who=it.host&&it.host!=='Unassigned'?it.host:(it.regularHost||'');if(!who){hqToast('There is no host on this night yet.',true);return;}outSet(it.venue,it.kind,it.dk,who);}
+  else outClear(it.venue,it.kind,it.dk);
+  renderScheduleAll();renderDashboardWeek();showDashGigDetail(idx,fromSchedule);
+}
+// Edit Gig pop-up: the tick box under the host
+function outModalSync(date,venue,kind,host){
+  const row=document.getElementById('gigOutRow'),box=document.getElementById('gigOut');
+  _outStart=date?{date,venue,kind,host:host||'Unassigned'}:null;
+  const who=_outStart?outFor(venue,kind,date,host):'';
+  if(who)_outStart.out=who;
+  box.checked=!!who;row.style.display=_outStart?'':'none';outModalNote();
+}
+function outModalNote(){
+  const on=document.getElementById('gigOut').checked,n=document.getElementById('gigOutNote');
+  const who=_outStart&&(_outStart.out||(selectedGigHost!=='Unassigned'?selectedGigHost:_outStart.host));
+  n.style.display=on?'':'none';
+  n.innerHTML=on?'<b>Between Hosts</b> '+esc(who&&who!=='Unassigned'?who+" can't make it. ":'')+'Choose the new host above when you have one.':'';
+}
+function outFromModal(date){
+  const box=document.getElementById('gigOut'),s=_outStart;
+  if(s)outClear(s.venue,s.kind,s.date);
+  if(!s)return;
+  if(box.checked){
+    const who=s.out||(selectedGigHost!=='Unassigned'?selectedGigHost:s.host);
+    if(who&&who!=='Unassigned'&&(selectedGigHost==='Unassigned'||selectedGigHost===who))outSet(selectedGigVenue,selectedGigKind,date,who);
+  }
+}
 function isFillIn(it){return !!(it.regularHost&&it.host&&it.host!=='Unassigned'&&it.host!==it.regularHost);}
 function hostOptionsHtml(current){
   const names=roster.map(h=>h.name);
@@ -3949,6 +4000,7 @@ function renderDashboardWeek(){
   const endLabel=new Date(start.getFullYear(),start.getMonth(),start.getDate()+6);
   document.getElementById('dashboardWeekLabel').textContent=start.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+endLabel.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   dashboardItemsFlat=[];
+  outListen();
   const hostsMode=dashboardKindFilter==='hosts';
   let html='';
   for(let i=0;i<7;i++){
@@ -3962,7 +4014,12 @@ function renderDashboardWeek(){
       html+=items.map(it=>{
         const idx=dashboardItemsFlat.length;dashboardItemsFlat.push(it);
         const unassigned=!it.host||it.host==='Unassigned';
-        const fill=isFillIn(it);
+        const fill=isFillIn(it),out=!it.cancelled&&outFor(it.venue,it.kind,it.dk,it.host);
+        if(out)return `<div class="dh-row needs-host" title="${escAttr(it.kind+' · '+it.venue)}" onclick="showDashGigDetail(${idx})">
+          <span class="dh-time">${esc(fmtGigTime(it.time)||'—')}</span>
+          <span class="dh-name struck">${esc(out)}</span>
+          <div class="dh-fill"><span class="need-tag">Needs A Host</span></div>
+        </div>`;
         return `<div class="dh-row${it.cancelled?' cancelled':''}" title="${escAttr(it.kind+' · '+it.venue)}" onclick="showDashGigDetail(${idx})">
           <span class="dh-time">${esc(fmtGigTime(it.time)||'—')}</span>
           <span class="dh-name${fill?' struck':''}${unassigned?' unassigned':''}">${esc(fill?it.regularHost:(unassigned?'Unassigned':it.host))}</span>
@@ -3972,11 +4029,11 @@ function renderDashboardWeek(){
     }else{
       html+=items.map(it=>{
         const idx=dashboardItemsFlat.length;dashboardItemsFlat.push(it);
-        const fill=isFillIn(it);
-        return `<div class="daybox-item${it.cancelled?' cancelled':''}" onclick="showDashGigDetail(${idx})">
+        const fill=isFillIn(it),out=!it.cancelled&&outFor(it.venue,it.kind,it.dk,it.host);
+        return `<div class="daybox-item${it.cancelled?' cancelled':''}${out?' needs-host':''}" onclick="showDashGigDetail(${idx})">
           <span class="daybox-kind-tag">${esc(it.kind)}</span>${it.pizazz?' <span style="color:var(--gold)" title="Pizazz Gig">★</span>':''}${it.venueNote?' <span style="color:var(--gold)" title="Venue left a note">✎</span>':''}${it.time?` <span style="font-size:9px;color:var(--text3)">${esc(fmtGigTime(it.time))}</span>`:''}${it.cancelled?' <span style="font-size:9px">· CANCELLED</span>':''}<br>${esc(it.venue)}
           ${dashNote(it)?`<div class="dash-theme">${esc(dashNote(it))}</div>`:''}
-          ${fill?`<div class="dash-host-line" style="text-decoration:line-through;color:var(--text3)">${esc(it.regularHost)}</div><div class="dash-host-line fill" style="margin-left:12px">${esc(it.host)}</div>`:`<div class="dash-host-line">${esc(it.host&&it.host!=='Unassigned'?it.host:'Unassigned')}</div>`}
+          ${out?`<div class="dash-host-line" style="text-decoration:line-through;color:var(--text3)">${esc(out)}</div><span class="need-tag">Needs A Host</span>`:fill?`<div class="dash-host-line" style="text-decoration:line-through;color:var(--text3)">${esc(it.regularHost)}</div><div class="dash-host-line fill" style="margin-left:12px">${esc(it.host)}</div>`:`<div class="dash-host-line">${esc(it.host&&it.host!=='Unassigned'?it.host:'Unassigned')}</div>`}
         </div>`;
       }).join('');
     }
@@ -3987,7 +4044,7 @@ function renderDashboardWeek(){
 function showDashGigDetail(idx,fromSchedule){
   const it=fromSchedule?scheduleExternalItemsFlat[idx]:dashboardItemsFlat[idx];
   if(!it)return;
-  const fill=isFillIn(it);
+  const fill=isFillIn(it),out=!it.cancelled&&outFor(it.venue,it.kind,it.dk,it.host);
   document.getElementById('dashGigDetailBody').innerHTML=`
     <div class="modal-title">${esc(it.venue)}</div>
     <div style="font-size:0.8rem;color:var(--text2);line-height:1.9;">
@@ -3995,12 +4052,14 @@ function showDashGigDetail(idx,fromSchedule){
       ${it.dk?`<div><b style="color:var(--text3)">Date:</b> ${esc(it.dk)}${it.time?' · '+esc(fmtGigTime(it.time)):''}</div>`:''}
       ${dashNote(it)?`<div><b style="color:var(--text3)">Theme:</b> ${esc(dashNote(it))}</div>`:''}
       ${it.venueNote?`<div style="color:var(--gold)"><b>★ Note from the venue:</b> ${esc(it.venueNote)}</div>`:''}
-      <div><b style="color:var(--text3)">Host for this night only:</b>
+      ${out?`<div class="need-box"><b>Between Hosts</b> ${esc(out)} can't make it. Choose the new host below when you have one.</div>`:''}
+      <div><b style="color:var(--text3)">${out?'New host for this night':'Host for this night only'}:</b>
         <select class="dash-host-sel${fill?' fill':''}" style="width:auto;min-width:160px;margin-top:0;" onchange="onDashHostChange(${idx},this,${fromSchedule?'true':'false'})">${hostOptionsHtml(it.host)}</select>
       </div>
       ${fill?`<div style="color:#c9a0dc;font-size:0.72rem;">Fill-in for regular host ${esc(it.regularHost)}</div>`:(it.regularHost?`<div style="font-size:0.72rem;color:var(--text3)">Regular host: ${esc(it.regularHost)}</div>`:'')}
       ${it.cancelled?'<div style="color:var(--rose)"><b>Cancelled</b></div>':''}
       ${(()=>{const t=!it.cancelled&&window.hqPaidText?window.hqPaidText(window.hqPaidFor(it.host,it.venue,it.dk)):'';return t?'<div><b style="color:var(--text3)">Host pay:</b> '+esc(t)+'</div>':'';})()}
+      ${it.cancelled?'':`<div style="margin-top:0.5rem;"><button class="btn-sm" style="color:var(--gold);border-color:var(--gold);" onclick="outToggle(${idx},${fromSchedule?'true':'false'},${out?'false':'true'})">${out?escAttr(out)+' Can Make It After All':"Host Can't Make It"}</button></div>`}
       <div style="margin-top:0.5rem;"><button class="btn-sm" onclick="editFullGigFromDash(${idx},${fromSchedule?'true':'false'})">Edit full gig…</button> <button class="btn-sm" style="color:var(--rose);border-color:var(--rose);" onclick="deleteGigFromDash(${idx},${fromSchedule?'true':'false'})">Delete</button></div>
     </div>`;
   document.getElementById('dashGigDetailModal').classList.add('open');
@@ -4075,6 +4134,7 @@ function editFullGigFromDash(idx,fromSchedule){
   // This gig lives in the Planner, not in HQ's own schedule — it can still be deleted from here.
   editingExternalGig=it;
   document.getElementById('gigDeleteBtn').style.display='inline-block';
+  outModalSync(it.dk,it.venue,it.kind,it.host);
 }
 
 // ── HOST ASSIGNMENT ──
@@ -4203,6 +4263,7 @@ async function confirmHostChange(scope){
   renderDashboardWeek();renderGigCalendar();
 }
 async function applyHostChange(it,newHost,scope){
+  if(newHost!=='Unassigned')outClear(it.venue,it.kind,it.dk);
   const hostVal=newHost==='Unassigned'?null:newHost;
   if(!it.hqGigId&&!it.pVenueId&&it.source==='Venue schedule'){materializeSlotGig(it,{host:newHost});return;}
   if(it.hqGigId){
@@ -5290,6 +5351,7 @@ function renderGigCalendar(){
   const calVenue=document.getElementById('calFilterVenue')?.value||'';
   const calType=document.getElementById('calFilterType')?.value||'';
   scheduleExternalItemsFlat=[];
+  outListen();
   let html='';
   for(let m=0;m<3;m++){
     let yr=startYear,mo=startMonth+m;
@@ -5317,15 +5379,16 @@ function renderGigCalendar(){
       let entriesHtml='';
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
-        const c=calGigColor(g.kind,isCancelled,false);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'✎ ':''}${isPizazz(g)?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
+        const c=calGigColor(g.kind,isCancelled,false),out=!isCancelled&&outFor(g.venue,g.kind,g.date,(plannerRecordForGig(g)||{}).host||g.host);
+        entriesHtml+=`<div class="gig-event${out?' needs-host':''}" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'✎ ':''}${isPizazz(g)?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}${out?' <span class="need-tag">Needs A Host</span>':''}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
         .forEach(it=>{
         const c=calGigColor(it.kind,it.cancelled);
         const idx=scheduleExternalItemsFlat.length;scheduleExternalItemsFlat.push(it);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From ${esc(it.source||'the Planner')}" onclick="event.stopPropagation();showDashGigDetail(${idx},true)">${it.venueNote?'★ ':''}${it.kind}: ${it.venue}</div>`;
+        const out=!it.cancelled&&outFor(it.venue,it.kind,dateStr,it.host);
+        entriesHtml+=`<div class="gig-event${out?' needs-host':''}" style="background:${c}22;border:1px solid ${c};color:${c}" title="From ${esc(it.source||'the Planner')}" onclick="event.stopPropagation();showDashGigDetail(${idx},true)">${it.venueNote?'★ ':''}${it.kind}: ${it.venue}${out?' <span class="need-tag">Needs A Host</span>':''}</div>`;
       });
       if(!calType||calType==='Events')calEventsOn(dateStr).filter(e=>!calVenue||e.venue===calVenue).forEach(e=>{
         entriesHtml+=`<div class="cal-ev" title="${escAttr((e.title||'')+(e.venue?' at '+e.venue:'')+(e.notes?': '+e.notes:''))}" onclick="event.stopPropagation();openCalEventModal('${e.id}')">${e.time?esc(e.time)+' ':''}${esc(e.title||'Event')}${e.venue?' · '+esc(e.venue):''}</div>`;
@@ -5803,7 +5866,7 @@ function populateGigHostChips(sel){
   selectedGigHost=sel||'Unassigned';
   document.getElementById('gigHostSel').innerHTML=gigOpts(['Unassigned',...roster.map(h=>h.name)],selectedGigHost);
 }
-function onGigHost(n){selectedGigHost=n;}
+function onGigHost(n){selectedGigHost=n;const s=_outStart;if(s&&n!=='Unassigned'&&n!==(s.out||s.host)){document.getElementById('gigOut').checked=false;}outModalNote();}
 function populateGigKindChips(sel){
   selectedGigKind=sel||'';
   document.getElementById('gigKindSel').innerHTML=gigOpts(SKILLS,selectedGigKind,'Choose a type');
@@ -5850,6 +5913,7 @@ function openGigModal(id,presetHost){
   document.getElementById('gigRepeatMode').value='none';
   document.getElementById('gigSeriesNote').style.display=(id&&g&&g.seriesId)?'':'none';
   pendingGigDate=null;
+  outModalSync(g&&g.date,g&&g.venue,g&&g.kind,g&&((plannerRecordForGig(g)||{}).host||g.host));
   document.getElementById('gigModal').classList.add('open');
 }
 function gigNeedsSync(){const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked;document.getElementById('gigBingoWrap').style.display=b?'block':'none';document.getElementById('gigTriviaWrap').style.display=t?'block':'none';if(b&&!document.getElementById('gigBingoRounds').value)document.getElementById('gigBingoRounds').value=1;if(t&&!document.getElementById('gigTriviaRounds').value)document.getElementById('gigTriviaRounds').value=1;gigPicksRender();}
@@ -5885,6 +5949,7 @@ function saveGig(){
   // a time typed in by hand that differs from the venue's usual time = a one-night change: keep it locked
   const _usual=vmxUsualTime(selectedGigKind,selectedGigVenue,new Date(date+'T12:00:00').getDay());
   const timeLocked=!!(time&&_usual&&time24(time)!==time24(_usual));
+  outFromModal(date);
   if(editingGigId){
     const g=gigSchedule.find(x=>x.id===editingGigId);
     if(!g)return;
