@@ -3394,6 +3394,8 @@ function renderSigninRow(g){
   if(g.issues&&!g.cancelled)tags.push('<span class="sg-tag warn">Issue</span>');
   if(g.photoUrl)tags.push('<span class="sg-tag gold">'+((g.photoUrls||[]).length>1?(g.photoUrls.length+' photos'):'Photo')+'</span>');
   if(g.reviewed)tags.push('<span class="sg-tag ok">Reviewed</span>');
+  const pay=!g.cancelled&&window.hqPaidFor?window.hqPaidFor(g.host,g.venue,g.date):null,payText=window.hqPaidText?window.hqPaidText(pay):'';
+  if(payText)tags.push('<span class="sg-tag '+(pay.paid?'ok':'warn')+'">'+(pay.paid?'Paid':'Not Paid')+'</span>');
   const inB=g.hasCheckin?`<span class="signin-badge checkin">In · ${g.checkinTime?formatTime12(g.checkinTime):'—'}</span>`:`<span class="signin-badge checkin" style="opacity:.4">In — none</span>`;
   const outB=g.hasCheckout?`<span class="signin-badge checkout">Out · ${g.checkoutTime?formatTime12(g.checkoutTime):'—'}</span>`:`<span class="signin-badge checkout" style="opacity:.4">Out — none</span>`;
   const detail=g.hasCheckout&&!g.cancelled?`<div class="signin-detail-grid">
@@ -3414,6 +3416,7 @@ function renderSigninRow(g){
       <span class="sg-chev"></span>
     </summary>
     <div class="sg-body">
+      ${payText?`<div class="signin-notes"><b style="color:var(--text3)">Host pay: </b>${payText}</div>`:''}
       ${detail}
       ${g.issues&&!g.cancelled?`<div class="signin-notes" style="border-left-color:var(--rose);"><b style="color:var(--rose)">Issues: </b>${g.issues}</div>`:''}
       ${g.checkinNotes?`<div class="signin-notes"><b style="color:var(--text3)">Check-in note: </b>${g.checkinNotes}</div>`:''}
@@ -3437,7 +3440,7 @@ function renderSigninSpreadsheet(entries){
   const el=document.getElementById('signinSheetWrap');
   if(!el)return;
   if(!entries.length){el.innerHTML='<div class="empty-state">No sign-in records match these filters.</div>';return;}
-  const cols=['Date','Host','Venue','In','Out','Crowd','Energy','Tips','Cancelled','Reviewed',''];
+  const cols=['Date','Host','Venue','In','Out','Crowd','Energy','Tips','Cancelled','Reviewed','Pay',''];
   el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:0.72rem;">
     <thead><tr style="border-bottom:1px solid var(--border-gold);">
       ${cols.map(c=>`<th style="text-align:left;padding:0.55rem 0.7rem;color:var(--gold);white-space:nowrap;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;">${c}</th>`).join('')}
@@ -3454,6 +3457,7 @@ function renderSigninSpreadsheet(entries){
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.tipScale||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;${g.cancelled?'color:var(--rose);':''}">${g.cancelled?'Yes':'No'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;${g.reviewed?'color:var(--teal2);':'color:var(--text4);'}">${g.reviewed?'Yes':'No'}</td>
+        <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${(!g.cancelled&&window.hqPaidText&&window.hqPaidText(window.hqPaidFor(g.host,g.venue,g.date)))||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;"><button class="btn-sm" style="margin-right:0.3rem;" onclick="openSigninEditModal('${g.key}')">Edit</button><button class="btn-sm" style="color:var(--rose);" onclick="deleteSigninEntry('${g.key}')">Delete</button></td>
       </tr>`).join('')}
     </tbody>
@@ -3533,13 +3537,13 @@ function exportSigninCSV(){
   if(!from||!to){alert('Please set both a from and to date.');return;}
   const rows=shiftsData.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||(a.hostName||'').localeCompare(b.hostName||''));
   if(!rows.length){alert('No records in that date range.');return;}
-  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed'];
+  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed','Host Pay'];
   const lines=[headers.join(',')];
   rows.forEach(s=>{
     lines.push([
       s.date,s.hostName||'',s.venue||'',s.checkinTime||'',s.checkoutTime||'',s.crowdSize||'',s.singers||'',s.energyLevel||'',
       s.venueBusy||'',s.tipScale||'',s.checkoutAvailability||s.availability||'',s.cancelled?'Yes':'No',s.cancelReason||'',s.issues||'',
-      s.checkinNotes||'',s.checkoutNotes||'',(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls.join(' '):(s.photoUrl||'')),s.reviewed?'Yes':'No'
+      s.checkinNotes||'',s.checkoutNotes||'',(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls.join(' '):(s.photoUrl||'')),s.reviewed?'Yes':'No',(!s.cancelled&&window.hqPaidText&&window.hqPaidText(window.hqPaidFor(s.hostName,s.venue,s.date)))||''
     ].map(csvEscape).join(','));
   });
   const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
@@ -3990,6 +3994,7 @@ function showDashGigDetail(idx,fromSchedule){
       </div>
       ${fill?`<div style="color:#c9a0dc;font-size:0.72rem;">Fill-in for regular host ${esc(it.regularHost)}</div>`:(it.regularHost?`<div style="font-size:0.72rem;color:var(--text3)">Regular host: ${esc(it.regularHost)}</div>`:'')}
       ${it.cancelled?'<div style="color:var(--rose)"><b>Cancelled</b></div>':''}
+      ${(()=>{const t=!it.cancelled&&window.hqPaidText?window.hqPaidText(window.hqPaidFor(it.host,it.venue,it.dk)):'';return t?'<div><b style="color:var(--text3)">Host pay:</b> '+esc(t)+'</div>':'';})()}
       <div style="margin-top:0.5rem;"><button class="btn-sm" onclick="editFullGigFromDash(${idx},${fromSchedule?'true':'false'})">Edit full gig…</button> <button class="btn-sm" style="color:var(--rose);border-color:var(--rose);" onclick="deleteGigFromDash(${idx},${fromSchedule?'true':'false'})">Delete</button></div>
     </div>`;
   document.getElementById('dashGigDetailModal').classList.add('open');
@@ -16961,6 +16966,29 @@ function render(soft){
   if(bad)h='<div class="mn-panel">Something on the Accounting tab hit an error. Send Claude a picture of this box.<br><small>'+E(String((bad&&bad.stack)||bad).slice(0,400))+'</small></div>'+h;if(soft&&h===lastHtml&&root.innerHTML!=='')return;lastHtml=h;
   var y=window.scrollY;root.innerHTML=h;window.scrollTo(0,y);
 }
+/* pay status for one host on one night, for the sign-in log and gig popups. null = no pay record */
+window.hqPaidFor=function(host,venue,date){
+  try{
+    start();if(!started||!loaded())return null;
+    var h=fullHost(host),a=normVenueName(venue);
+    var L=hostLines().filter(function(l){return l.date===date&&!l.extra&&!l.nr&&fullHost(l.host)===h;});
+    var hit=L.filter(function(l){var b=normVenueName(String(l.what).split(' · ').slice(1).join(' · '));return a&&b&&(a.indexOf(b)===0||b.indexOf(a)===0);});
+    var l=hit[0]||(L.length===1?L[0]:null);if(!l)return null;
+    var i=hostInfo(l.id);
+    return {paid:!!l.paid,on:isIso(l.paid)?day(l.paid):'',method:i.method||'',check:i.check||'',amt:l.amt,due:isDue(l)};
+  }catch(e){return null;}
+};
+window.hqPaidText=function(p){return !p?'':p.paid?['Paid'+(p.on?' '+p.on:''),p.method,p.check?'Check #'+p.check:'',p.amt?money(p.amt):''].filter(Boolean).join(' · '):p.due?'Not paid yet'+(p.amt?' · '+money(p.amt):''):'';};
+var paidSig='';
+setInterval(function(){
+  try{if(!started&&venuesOk())start();}catch(e){}
+  var el=document.getElementById('signinResults');if(!el||!el.offsetParent&&!(document.getElementById('signinSheetWrap')||{}).offsetParent)return;
+  try{
+    if(typeof shiftsData==='undefined'||!shiftsData.length)return;
+    var sig=shiftsData.map(function(s){return window.hqPaidText(window.hqPaidFor(s.hostName,s.venue,s.date));}).join('|');
+    if(sig!==paidSig){paidSig=sig;renderSigninLog();}
+  }catch(e){}
+},1500);
 window.moneyOpen=function(){if(!month)month=today().slice(0,7);start();lastHtml='';render();sync();var w=setInterval(function(){if(loaded()){clearInterval(w);sync();}},800);setTimeout(function(){clearInterval(w);},20000);};
 
 /* ── actions ── */
