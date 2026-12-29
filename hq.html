@@ -16153,6 +16153,9 @@ function start(){
   var hq=function(k){return db.collection('hq_data').doc(k);};
   listen('money',hq('money'),function(s){var o=parse(s);['inv','pay','billPaid','sep'].forEach(function(k){M[k]=o[k]||{};});M.qb=o.qb||{list:[]};M.billFix=!!o.billFix;M.bills=o.bills||[];M.other=o.other||[];M.hist=o.hist||[];M.recv=o.recv||[];M.billsHist=o.billsHist||{};M.pastPaid=!!o.pastPaid;M.billIgnore=o.billIgnore||{};M.seenSubs=o.seenSubs||{};M.start=o.start||'2026-12';M.seeded=!!o.seeded;M.hist=clean(M.hist,['d','v','h','t']);M.recv=clean(M.recv,['d','v','covers']);M.other=clean(M.other,['date','desc']);M.bills=clean(M.bills,['name','due']);M.qb.list=clean(M.qb.list,['d','who']);});
   listen('hostpay',hq('hostpay'),function(s){var o=parse(s);S().D.rates=o.rates||{};S().D.paid=o.paid||{};});
+  var outsOff=null,outsDay='';
+  var watchOuts=function(){if(outsDay===today())return;outsDay=today();if(outsOff)outsOff();outsOff=db.collection('shifts').where('date','==',outsDay).onSnapshot(function(s){OUTS=s.docs.map(function(d){return d.data();});render(true);},function(){});};
+  watchOuts();setInterval(watchOuts,60000);
   listen('adj',hq('invoiceadj'),function(s){S().D.adj=parse(s);});
   listen('sigil',db.collection('agent_config').doc('sigil'),function(s){SIG=(s.exists&&s.data().invoices)||{};});
   var sig='';
@@ -16271,7 +16274,14 @@ function takeHost(p,used){
 }
 /* Pay hosts: one list of who is owed, to type into QuickBooks in one sitting */
 var RUN=false,SKIP={},DONE={},EX=null;
-function isDue(l){return l.date<today()||(!!l.extra&&l.date<=today());}
+/* a night is due the day after, or tonight as soon as the host signs out */
+var OUTS=[];
+function signedOut(l){
+  if(l.date!==today())return false;
+  var venue=String(l.what).split(' · ').slice(1).join(' · ');
+  return OUTS.some(function(s){return !s.cancelled&&(s.status==='OFF'||s.checkoutTime)&&s.date===l.date&&fullHost(s.hostName)===l.host&&normVenueName(s.venue)===normVenueName(venue);});
+}
+function isDue(l){return l.date<today()||(!!l.extra&&l.date<=today())||signedOut(l);}
 var EXTRA={bonus:'Bonus',back:'Paying back',other:'Extra pay'};
 function extraNames(){
   var n=(typeof roster!=='undefined'?roster:[]).map(function(h){return h.name;}).concat(hostLines().map(function(l){return l.host;}));
@@ -16880,7 +16890,7 @@ function html(){
     var one=un.length?'<div class="mn-row">'+field('Check #',inp('data-allcheck="'+E(n)+'"','','110px'))+btn('payall',n,'Pay all '+un.length+' ('+money(u)+')',true)+'</div>':'';
     var rec=S().hostRec(n);
     var rates='<div class="mn-row mn-mut">Pay per night: '+['Karaoke','Bingo','Trivia','Events'].map(function(k){return E(S().KL[k])+' '+money(S().rateOf(n,k));}).join(' · ')+'</div>';
-    return det('host:'+n,'<b>'+E(n)+'</b><span class="mn-mut">'+countOf(L)+'</span>'+(lp.length?'<span class="mn-chip">'+lp.length+' payment'+(lp.length===1?'':'s')+' to check</span>':'')+'<span class="mn-amt">'+(u?'Owe '+money(u):'Nothing owed')+'</span>',rates+lp.map(qbRow).join('')+rows+one+(rec?'<div class="mn-row">'+btn('host',n,'Edit pay rates in profile')+'</div>':''));
+    return det('host:'+n,'<b>'+E(n)+'</b><span class="mn-mut">'+countOf(L)+'</span>'+(un.length?'<span class="mn-chip">'+countOf(un)+' to pay</span>':'')+(lp.length?'<span class="mn-chip">'+lp.length+' payment'+(lp.length===1?'':'s')+' to check</span>':'')+'<span class="mn-amt">'+(u?'Owe '+money(u):'Nothing owed')+'</span>',rates+lp.map(qbRow).join('')+rows+one+(rec?'<div class="mn-row">'+btn('host',n,'Edit pay rates in profile')+'</div>':''));
   }).join('');
   var tot=sum(shown,function(l){return l.amt;}),pd=sum(shown.filter(function(l){return l.paid;}),function(l){return l.amt;});
   var page={};
