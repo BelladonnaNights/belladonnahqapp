@@ -16248,7 +16248,40 @@ function takeHost(p,used){
     if(used[l.id]||firstName(l.host)!==f||!(l.amt>0)||l.date>p.d||l.date<from)return false;
     return !(isIso(l.paid)&&Math.abs(new Date(l.paid)-new Date(p.d))>10*864e5);
   }).reverse();
-  return pick(L,p.amt,function(l){return l.amt;});
+  var sent=L.filter(function(l){return (M.pay[l.id]||{}).wait;});
+  return pick(sent,p.amt,function(l){return l.amt;})||pick(L,p.amt,function(l){return l.amt;});
+}
+/* Pay hosts: one list of who is owed, to type into QuickBooks in one sitting */
+var RUN=false,SKIP={},DONE={};
+function memoFor(L){
+  var by={};L.forEach(function(l){var k=l.what.split(' \u00b7 ')[0];(by[k]=by[k]||[]).push((+l.date.slice(5,7))+'/'+(+l.date.slice(8,10)));});
+  return Object.keys(by).map(function(k){return k+' '+by[k].join(', ');}).join('; ');
+}
+function runHtml(owe){
+  var by={};owe.forEach(function(l){(by[l.host]=by[l.host]||[]).push(l);});
+  var names=Object.keys(by).concat(Object.keys(DONE).filter(function(n){return !by[n];})).sort(),all=0;
+  var blocks=names.map(function(n){
+    var L=by[n]||[],on=L.filter(function(l){return !SKIP[l.id];}),amt=on.reduce(function(a,l){return a+l.amt;},0),memo=memoFor(on);all+=amt;
+    var top=DONE[n]?'<div class="mn-line"><b>'+E(n)+'</b><span class="mn-end mn-tag mn-paid">Marked paid '+money(DONE[n])+'. See Host Pay</span></div>':'';
+    if(!L.length)return '<div class="mn-run">'+top+'</div>';
+    return '<div class="mn-run">'+top+'<div class="mn-line"><b>'+E(n)+'</b><span class="mn-end"><b>'+money(amt)+'</b></span></div>'+
+      L.map(function(l){return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="run" data-k="'+E(l.id)+'"'+(SKIP[l.id]?'':' checked')+'> Pay</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span></div>';}).join('')+
+      (on.length&&amt?'<div class="mn-mut">Memo: '+E(memo)+'</div><div class="mn-row">'+btn('copy',String(amt),'Copy amount')+btn('copy',memo,'Copy memo')+btn('runpaid',n,'Mark paid',true)+'</div>':'')+'</div>';
+  }).join('');
+  return '<div class="mn-panel"><div class="mn-line"><b>Pay hosts</b><span class="mn-end"><b>'+money(all)+'</b></span></div>'+
+    (qb().list.length?'':'<div class="mn-warn">Your QuickBooks payments are not loaded yet, so this may list nights you already paid.</div><div class="mn-row">'+btn('import','x','Load payments file',true)+'</div>')+
+    (blocks?'<div class="mn-row"><a class="btn-sm" href="https://qbo.intuit.com/app/contractors" target="_blank" rel="noopener">Open QuickBooks</a></div>'+blocks:'<div class="empty-state">Every host is paid up.</div>')+'</div>';
+}
+function runPaid(n){
+  var t=today(),L=hostLines().filter(function(l){return l.host===n&&!l.nr&&!l.paid&&l.date<t&&!SKIP[l.id];});
+  var total=L.reduce(function(a,l){return a+l.amt;},0);
+  if(!L.length||!confirm('Mark '+money(total)+' paid to '+n+'? Do this after you send it in QuickBooks.'))return;
+  L.forEach(function(l){
+    if(l.id.indexOf('h:')===0){var r=histBy(l.id.slice(2));if(r){r.hp=true;r.hpd=t;r.hm='QuickBooks';}}
+    else S().D.paid[l.id]=t;
+    var pi=M.pay[l.id]||(M.pay[l.id]={});pi.method='QuickBooks';pi.wait=t;
+  });
+  DONE[n]=total;savePay();saveM();render();
 }
 function matchAll(){
   var Q=qb(),used={},usedH={},changed=false,payChanged=false;
@@ -16269,6 +16302,7 @@ function matchAll(){
       L.forEach(function(l){
         if(l.id.indexOf('h:')===0){var r=histBy(l.id.slice(2));if(r){r.hp=true;if(!r.hpd)r.hpd=p.d;if(!r.hm)r.hm='QuickBooks';}}
         else{if(!isIso(S().D.paid[l.id])){S().D.paid[l.id]=p.d;payChanged=true;}var pi=M.pay[l.id]||(M.pay[l.id]={});if(!pi.method)pi.method='QuickBooks';}
+        if(M.pay[l.id])delete M.pay[l.id].wait;
       });
       changed=true;
     }
@@ -16583,6 +16617,8 @@ function html(){
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
   var h='<div class="section-header"><div class="section-title">Money</div></div>';
   h+='<div class="subtabs">'+[['money','Money'],['pay','Host Pay']].map(function(v){return '<button type="button" class="subtab'+(view===v[0]?' active':'')+'" data-mn="view" data-k="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div>';
+  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+'</div>';
+  if(RUN)h+=runHtml(owe);
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
   h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
   if(WARN)h+='<div class="mn-warn">'+E(WARN)+'</div>';
@@ -16687,6 +16723,9 @@ function setInv(x,f,val){
 function act(a,k,el){
   var x=CACHE[k],t=today();
   if(a==='view'){view=k;render();return;}
+  if(a==='run'){RUN=!RUN;render();return;}
+  if(a==='runpaid'){runPaid(k);return;}
+  if(a==='copy'){(navigator.clipboard?navigator.clipboard.writeText(k):Promise.reject()).then(function(){el.textContent='Copied';},function(){el.textContent='Could not copy';});return;}
   if(a==='qbsync'){sync(true);if(matchAll())saveM();render();return;}
   if(a==='qbcode'){
     var go=function(){var txt=window.luScript(MAIL.key);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){el.textContent='Copied';},function(){el.textContent='Could not copy';});};
@@ -16736,6 +16775,7 @@ function act(a,k,el){
   render();
 }
 function change(el){
+  if(el.getAttribute('data-mnf')==='run'){var rk=el.getAttribute('data-k');if(el.checked)delete SKIP[rk];else SKIP[rk]=true;render();return;}
   var f=el.getAttribute('data-mnf'),k=el.getAttribute('data-k'),sub=el.getAttribute('data-f'),v=el.type==='checkbox'?el.checked:el.value,x=CACHE[k];
   if(f==='qburl'){var u=v.trim();if(!u)return;if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){alert('That does not look like the web app address. It starts with https://script.google.com and ends with /exec');return;}MAIL.url=u;db.collection('hq_data').doc('lineup-mail').set({value:JSON.stringify(MAIL)}).then(function(){sync(true);}).catch(fail);render();return;}
   if(f==='month'){var p=month.split('-');if(k==='m')p[1]=v;else p[0]=v;month=p.join('-');if(month<first())month=first();}
@@ -16815,6 +16855,8 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 #moneyRoot .mn-four{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 #moneyRoot .mn-two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #moneyRoot .mn-alert{display:block;width:100%;text-align:left;margin:0 0 .7rem;padding:.75rem .9rem;border:0;border-left:3px solid var(--gold);border-radius:8px;background:rgba(201,168,76,.14);color:var(--gold);font-family:inherit;font-size:.95rem;cursor:pointer}
+#moneyRoot .mn-run{border-top:1px solid var(--border2);padding:.5rem 0;margin-top:.5rem}
+#moneyRoot a.btn-sm{text-decoration:none;display:inline-block}
 #moneyRoot .mn-two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem}
 #moneyRoot .mn-panel{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:.9rem;margin:0 0 .7rem}
 #moneyRoot .mn-h{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin:0 0 .6rem}
