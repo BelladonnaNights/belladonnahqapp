@@ -16274,14 +16274,37 @@ function payVenue(u,p){
   else if(u.o&&!u.o.paid){u.o.paid=p.d;u.o.method='QuickBooks';}
   if(u.month)M.recv.forEach(function(r){if(sameName(r.v,p.who)&&r.covers===u.mk)r.paid=true;});
 }
+/* dates written in a QuickBooks memo: 12/18, 12/19 or Dec 18 & 19 */
+function memoDates(memo,paidOn){
+  var out=[],m,MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  var add=function(mo,d,y){
+    mo=+mo;d=+d;if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return;
+    var yy=y?(+y<100?2000+(+y):+y):+paidOn.slice(0,4),make=function(){return yy+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');};
+    var iso=make();if(!y&&iso>addDays(paidOn,3)){yy--;iso=make();}
+    if(out.indexOf(iso)<0)out.push(iso);
+  };
+  var re=/(?:\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*|\b(\d{1,2})[\/.])(\d{1,2})(?:st|nd|rd|th)?(?:[\/.](\d{2,4}))?((?:\s*(?:,|&|\+|\band\b)\s*\d{1,2}(?:st|nd|rd|th)?(?![\d\/.]))*)/gi;
+  while((m=re.exec(String(memo||'')))){
+    var mo=m[1]?MON.indexOf(m[1].toLowerCase())+1:m[2];add(mo,m[3],m[4]);
+    (m[5].match(/\d{1,2}/g)||[]).forEach(function(d){add(mo,d,m[4]);});
+  }
+  return out;
+}
+function memoNights(p,used){
+  var dates=memoDates(p.memo,p.d),f=firstName(p.who);
+  if(!dates.length)return [];
+  return hostLines().filter(function(l){return !used[l.id]&&!l.nr&&firstName(l.host)===f&&dates.indexOf(l.date)>=0;});
+}
+/* the memo decides. Without one, a payment sent up to a week or so later counts for the last nights worked */
 function takeHost(p,used){
+  var named=memoNights(p,used);if(named.length)return named;
   var f=firstName(p.who),from=addDays(p.d,-45);
   var L=hostLines().filter(function(l){
-    if(used[l.id]||firstName(l.host)!==f||!(l.amt>0)||l.date>p.d||l.date<from)return false;
+    if(used[l.id]||l.nr||firstName(l.host)!==f||!(l.amt>0)||l.date>p.d||l.date<from)return false;
     return !(isIso(l.paid)&&Math.abs(new Date(l.paid)-new Date(p.d))>10*864e5);
   }).reverse();
-  var sent=L.filter(function(l){return (M.pay[l.id]||{}).wait;});
-  return pick(sent,p.amt,function(l){return l.amt;})||pick(L,p.amt,function(l){return l.amt;});
+  var amt=function(l){return l.amt;},sent=L.filter(function(l){return (M.pay[l.id]||{}).wait;}),recent=L.filter(function(l){return l.date>=addDays(p.d,-9);});
+  return pick(sent,p.amt,amt)||pick(recent,p.amt,amt)||pick(L,p.amt,amt);
 }
 /* Pay hosts: one list of who is owed, to type into QuickBooks in one sitting */
 var RUN=false,SKIP={},DONE={},EX=null;
@@ -16527,7 +16550,7 @@ function runPaid(n){
 function matchAll(){
   var Q=qb(),used={},usedH={},changed=false,payChanged=false;
   Q.list.forEach(function(p){(p.units||[]).forEach(function(id){(p.dir==='in'?used:usedH)[id]=1;});});
-  Q.list.slice().sort(function(a,b){return String(a.d||"").localeCompare(String(b.d||""));}).forEach(function(p){
+  Q.list.slice().sort(function(a,b){return (b.memo?1:0)-(a.memo?1:0)||String(a.d||"").localeCompare(String(b.d||""));}).forEach(function(p){
     if(p.done||p.units)return;
     if(p.dir==='in'){
       var us=takeVenue(p,used);if(!us)return;
@@ -16555,9 +16578,89 @@ function addPayments(list){
   var Q=qb(),have={},n=0;Q.list.forEach(function(p){have[p.id]=1;});
   (list||[]).forEach(function(p){
     if(!p||!p.id||have[p.id]||!Number(p.amt)||!p.who||!/^\d{4}-\d\d-\d\d$/.test(p.d))return;
+    var twin=p.dir==='out'&&Q.list.find(function(q){return !q.mail&&String(q.id).indexOf('qbx:')===0&&samePayment(q,p);});
+    if(twin){twin.mail=p.id;have[p.id]=1;return;}
+    if(Q.list.some(function(q){return q.mail===p.id;}))return;
     have[p.id]=1;Q.list.push({id:p.id,dir:p.dir==='out'?'out':'in',d:p.d,who:String(p.who),amt:Number(p.amt),no:p.no||''});n++;
   });
   return n;
+}
+function samePayment(a,b){return firstName(a.who)===firstName(b.who)&&Math.abs(a.amt-b.amt)<0.01&&Math.abs(new Date(a.d)-new Date(b.d))<=4*864e5;}
+/* take back what a guess marked paid, so the memo can place it properly */
+function release(p){
+  (p.units||[]).forEach(function(id){
+    if(id.indexOf('h:')===0){var r=histBy(id.slice(2));if(r&&r.hm==='QuickBooks'&&r.hpd===p.d){r.hp=false;delete r.hpd;r.hm='';}}
+    else if(S().D.paid[id]===p.d){delete S().D.paid[id];delete M.pay[id];}
+  });
+  delete p.units;delete p.covers;
+}
+/* a QuickBooks report saved as Excel or CSV: Date, Name, Memo and Amount columns */
+function reportRows(rows){
+  var h=-1,c={};
+  for(var i=0;i<rows.length&&h<0;i++){
+    var t=rows[i].map(function(x){return String(x==null?'':x).trim().toLowerCase();});
+    var find=function(re){for(var k=0;k<t.length;k++)if(re.test(t[k]))return k;return -1;};
+    var x={d:find(/^(transaction |payment )?date$/),who:find(/^(name|payee|vendor|contractor|employee)$/),amt:find(/^(amount|total)/),memo:find(/memo|description/)};
+    if(x.d>=0&&x.who>=0&&x.amt>=0&&x.memo>=0){h=i;c=x;}
+  }
+  if(h<0)return null;
+  var hosts={};hostLines().forEach(function(l){hosts[firstName(l.host)]=1;});
+  var seen={},out=[];
+  rows.slice(h+1).forEach(function(r){
+    var who=String(r[c.who]||'').trim(),m=String(r[c.d]||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$|^(\d{4})-(\d\d)-(\d\d)/);
+    var amt=Math.abs(Number(String(r[c.amt]==null?'':r[c.amt]).replace(/[^\d.\-]/g,'')));
+    if(!m||!who||!amt||!hosts[firstName(who)])return;
+    var d=m[4]?m[4]+'-'+m[5]+'-'+m[6]:(m[3].length===2?'20'+m[3]:m[3])+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');
+    if(d<M.start+'-01')return;
+    var k=d+'|'+firstName(who)+'|'+amt;seen[k]=(seen[k]||0)+1;
+    out.push({id:'qbx:'+k+'|'+seen[k],dir:'out',d:d,who:who,amt:amt,memo:String(r[c.memo]||'').trim()});
+  });
+  return out;
+}
+function loadReport(list){
+  var Q=qb(),taken={},added=0;
+  list.forEach(function(n){
+    var p=Q.list.find(function(q){return q.id===n.id;})||Q.list.find(function(q){return q.dir==='out'&&!taken[q.id]&&!q.memo&&samePayment(q,n);});
+    if(p){if(n.memo)p.memo=n.memo;}
+    else{p={id:n.id,dir:'out',d:n.d,who:n.who,amt:n.amt,memo:n.memo,no:''};Q.list.push(p);added++;}
+    taken[p.id]=1;
+  });
+  /* free up any night a memo names that a guess had given to a different payment */
+  var wanted={},moved={};
+  Q.list.forEach(function(p){
+    if(p.dir!=='out'||!p.memo||p.done)return;
+    var ids=memoNights(p,wanted).map(function(l){return l.id;});if(!ids.length)return;
+    ids.forEach(function(id){wanted[id]=p.id;});
+    if(p.units&&p.units.slice().sort().join()!==ids.slice().sort().join())moved[p.id]=p;
+  });
+  Q.list.forEach(function(p){if(p.dir==='out'&&(p.units||[]).some(function(id){return wanted[id]&&wanted[id]!==p.id;}))moved[p.id]=p;});
+  Object.keys(moved).forEach(function(k){release(moved[k]);});
+  matchAll();savePay();saveM();render();
+  return added;
+}
+function readReport(file){
+  var go=function(){
+    var fr=new FileReader();
+    fr.onload=function(){
+      var rows=null;
+      try{
+        var wb=window.XLSX.read(new Uint8Array(fr.result),{type:'array',raw:true,cellFormula:true}),ws=wb.Sheets[wb.SheetNames[0]];
+        /* QuickBooks sometimes saves amounts as formulas with no stored value */
+        Object.keys(ws).forEach(function(k){var c=ws[k];if(k[0]!=='!'&&c.f&&!c.v&&/^-?[\d.]+$/.test(c.f)){c.v=Number(c.f);c.t='n';}});
+        rows=window.XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+      }catch(e){rows=null;}
+      var list=rows&&reportRows(rows);
+      if(!list){alert('That file needs Date, Name, Memo and Amount columns. In QuickBooks use Reports, Transaction List by Date, then export it to Excel.');return;}
+      if(!list.length){alert('No host payments were found in that file.');return;}
+      loadReport(list);
+      var left=qb().list.filter(function(p){return p.dir==='out'&&!p.units&&!p.done;}).length;
+      alert(list.length+' host payments read from QuickBooks. '+(left?left+' still need a look in Host Pay.':'All matched.'));
+    };
+    fr.readAsArrayBuffer(file);
+  };
+  if(window.XLSX){go();return;}
+  var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload=go;s.onerror=function(){alert('Could not load the Excel reader. Check your connection and try again.');};document.head.appendChild(s);
 }
 function sync(force){
   if(syncing||!loaded()||(!force&&Date.now()-syncedAt<10*60000))return;
@@ -16878,7 +16981,7 @@ function html(){
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
   var h='<div class="section-header"><div class="section-title">Accounting</div></div>';
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
-  h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
+  h+='<input type="file" id="mnImport" accept=".json,.xlsx,.xls,.csv,application/json" style="display:none">';
   if(WARN)h+='<div class="mn-warn">'+E(WARN)+'</div>';
   var p=month.split('-'),ys=[];for(var y=+first().slice(0,4);y<=+cur.slice(0,4)+1;y++)ys.push([String(y),String(y)]);
   h+='<div class="mn-bar"><div class="mn-row">'+sel('data-mnf="month" data-k="m" aria-label="Month"',p[1],FULL.map(function(n,i){return [String(i+1).padStart(2,'0'),n];}).concat([['all','Whole year']]))+sel('data-mnf="month" data-k="y" aria-label="Year"',p[0],ys)+btn('year','x','Whole year',isAll())+'</div><div class="mn-row">'+btn('run','x',RUN?'Close Pay Hosts':'Pay Hosts',true)+btn('extra','x',EX?'Close Extra Pay':'+ Add Extra Pay')+btn('pdf','x',PDF?'Close PDF':'Download PDF')+'</div></div><!--tabs-->';
@@ -17109,6 +17212,7 @@ function change(el){
   setTimeout(function(){render();},0);
 }
 function importFile(file){
+  if(/\.(xlsx|xls|csv)$/i.test(file.name)){if(!loaded()){alert('Accounting is still loading. Try again in a moment.');return;}readReport(file);return;}
   var fr=new FileReader();
   fr.onload=function(){
     var o;try{o=JSON.parse(fr.result);}catch(e){o=null;}
