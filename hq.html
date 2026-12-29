@@ -8368,6 +8368,7 @@ function saveVenue(){
    if(bad){alert('Pick the "Example date it runs" for the '+bad.kind+' night on '+bad.day+'. Every other week and monthly nights need one date they run on, so the calendar knows which weeks to show.');return;}}
   
   const gv=i=>{const e=document.getElementById(i);return e?e.value.trim():'';};
+  try{pfRead(PF_V,['people']);}catch(e){} /* writes the Owner and Manager rows into their fields first */
   const det={address:gv('vmAddress'),hours:(function(){const e=document.getElementById('vmHours');return e?e.value.trim():'';})(),city:gv('vmCity'),owner:gv('vmOwner'),manager:gv('vmManager'),contactName:gv('vmContactName'),phone:gv('vmPhone'),email:gv('vmEmail'),website:gv('vmWebsite'),instagram:gv('vmInstagram'),facebook:gv('vmFacebook'),otherContacts:gv('vmOtherContacts'),billDay:gv('vmBillFreq')?'':gv('vmBillDay'),billFreq:gv('vmBillFreq'),billAmount:gv('vmBillAmount'),billNote:gv('vmBillNote'),billStart:gv('vmBillStart')};
   try{Object.assign(det,xfRead('vmx',XF_VENUE));Object.assign(det,pfRead(PF_V,PF_V_NEW));}catch(e){}
   const today=new Date().toISOString().slice(0,10);
@@ -15018,15 +15019,36 @@ document.addEventListener('click',function(e){
 window.ogRefresh=refresh;
 
 /* ── people rows (add as many as needed) ── */
+function vcRow(p){p=p||{};var f=function(k,l){return '<label class="ph-l vc-'+k+'"><span>'+l+'</span><input class="form-input" data-pp="'+k+'" value="'+q(p[k])+'"></label>';};return '<div class="pp-row vc-row">'+f('role','Title')+f('name','Name')+f('phone','Phone')+f('email','Email')+'<button type="button" class="btn-sm vc-x" data-ppact="del" aria-label="Remove contact" title="Remove">✕</button></div>';}
+/* Owner and Manager rows are stored in their own fields so the rest of HQ keeps seeing them */
+const VC_MAIN=[['owner','Owner'],['manager','Manager']];
+function vcRows(box,people){
+  const val=function(k){const e=document.getElementById(box.dataset[k.toLowerCase()]);return e?e.value.trim():'';};
+  let rest=(Array.isArray(people)?people:[]).slice(),out=[];
+  VC_MAIN.forEach(function(m){
+    const r={role:m[1],name:val(m[0]),phone:val(m[0]+'Phone'),email:val(m[0]+'Email')};if(r.name||r.phone||r.email)out.push(r);
+    const same=function(p){return String(p.role||'').trim().toLowerCase()===m[0];};
+    out=out.concat(rest.filter(same));rest=rest.filter(function(p){return !same(p);});
+  });
+  out=out.concat(rest);return out.length?out:[{}];
+}
+function vcSplit(box){
+  let rows=[].slice.call(box.querySelectorAll('.pp-row')).map(function(r){const o={};r.querySelectorAll('[data-pp]').forEach(function(i){o[i.dataset.pp]=i.value.trim();});return o;}).filter(function(o){return o.name||o.role||o.phone||o.email;});
+  VC_MAIN.forEach(function(m){
+    const i=rows.findIndex(function(p){return String(p.role||'').toLowerCase()===m[0];}),r=i<0?{}:rows.splice(i,1)[0];
+    [['','name'],['Phone','phone'],['Email','email']].forEach(function(k){const e=document.getElementById(box.dataset[(m[0]+k[0]).toLowerCase()]);if(e)e.value=r[k[1]]||'';});
+  });
+  return rows;
+}
 function ppRow(p){p=p||{};return '<div class="pp-row" style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.4fr auto;gap:.4rem;margin-bottom:.35rem;align-items:center"><label class="ph-l"><span>Name</span><input class="form-input" data-pp="name" value="'+q(p.name)+'"></label><label class="ph-l"><span>Role</span><input class="form-input" data-pp="role" value="'+q(p.role)+'"></label><label class="ph-l"><span>Phone</span><input class="form-input" data-pp="phone" value="'+q(p.phone)+'"></label><label class="ph-l"><span>Email</span><input class="form-input" data-pp="email" value="'+q(p.email)+'"></label><button type="button" class="btn-sm" data-ppact="rm" title="Remove this person">&#10005;</button></div>';}
 window.ppBox=function(id,arr,fn,arg){return '<div class="pp-box" id="'+id+'"'+(fn?' data-savefn="'+fn+'" data-savearg="'+q(arg)+'"':'')+'><div class="pp-rows">'+(Array.isArray(arr)?arr:[]).map(ppRow).join('')+'</div><button type="button" class="btn-sm" data-ppact="add">+ Add person</button></div>';};
-window.ppRead=function(id){const b=document.getElementById(id);if(!b)return [];return [].slice.call(b.querySelectorAll('.pp-row')).map(function(r){const o={};r.querySelectorAll('[data-pp]').forEach(function(i){o[i.dataset.pp]=i.value.trim();});return o;}).filter(function(o){return o.name||o.role||o.phone||o.email;});};
-window.ppFill=function(id,arr){const b=document.getElementById(id);if(!b)return;b.querySelector('.pp-rows').innerHTML=(Array.isArray(arr)?arr:[]).map(ppRow).join('');};
+window.ppRead=function(id){const b=document.getElementById(id);if(!b)return [];if(b.classList.contains('vc-box'))return vcSplit(b);return [].slice.call(b.querySelectorAll('.pp-row')).map(function(r){const o={};r.querySelectorAll('[data-pp]').forEach(function(i){o[i.dataset.pp]=i.value.trim();});return o;}).filter(function(o){return o.name||o.role||o.phone||o.email;});};
+window.ppFill=function(id,arr){const b=document.getElementById(id);if(!b)return;if(b.classList.contains('vc-box')){b.querySelector('.pp-rows').innerHTML=vcRows(b,arr).map(vcRow).join('');return;}b.querySelector('.pp-rows').innerHTML=(Array.isArray(arr)?arr:[]).map(ppRow).join('');};
 function ppChanged(box){try{if(window.vmMarkDirty&&box.closest('#venueModal'))vmMarkDirty();}catch(e){}if(box.dataset.savefn&&window[box.dataset.savefn])window[box.dataset.savefn](box.dataset.savearg);}
 document.addEventListener('click',function(e){
   const a=e.target.closest&&e.target.closest('[data-ppact]');if(!a)return;
   const box=a.closest('.pp-box');if(!box)return;e.preventDefault();e.stopPropagation();
-  if(a.dataset.ppact==='add'){const d=document.createElement('div');d.innerHTML=ppRow({});box.querySelector('.pp-rows').appendChild(d.firstChild);const f=box.querySelector('.pp-row:last-child input');if(f)f.focus();}
+  if(a.dataset.ppact==='add'){const d=document.createElement('div');d.innerHTML=(box.classList.contains('vc-box')?vcRow:ppRow)({});box.querySelector('.pp-rows').appendChild(d.firstChild);const f=box.querySelector('.pp-row:last-child input');if(f)f.focus();}
   else{a.closest('.pp-row').remove();ppChanged(box);}
 });
 document.addEventListener('change',function(e){const box=e.target.closest&&e.target.closest('.pp-box');if(box)ppChanged(box);});
@@ -15047,6 +15069,15 @@ window.pfBlockHtml=function(o){
   const soc=function(k,fk,hk,label,ph){return '<div class="form-group"><label class="form-label">'+label+'</label><div style="display:flex;gap:.4rem;align-items:center"><input class="form-input" id="'+I[k]+'" style="flex:1;min-width:0" value="'+q(V[k])+'"'+A(k)+'><label class="ph-l"><span>Followers</span><input class="form-input" id="'+I[fk]+'" style="width:7.5rem" value="'+q(V[fk])+'"'+A(fk)+'></label><button type="button" class="btn-sm cp-heart'+(V[hk]?' on':'')+'" id="'+I[hk]+'" data-l="" title="Heart this page so you can find it again in the filters" onclick="'+(o.heart?o.heart(hk):'xfHeart(this)')+'">'+(V[hk]?'&#9829;':'&#9825;')+'</button></div></div>';};
   const grid=function(inner,min){return '<div class="vm-grid" style="grid-template-columns:repeat(auto-fit,minmax('+(min||200)+'px,1fr))">'+inner+'</div>';};
   const h=function(t){return '<div class="vm-sec-h" style="margin-top:.9rem">'+t+'</div>';};
+  if(o.merged){
+    const keep=['owner','ownerPhone','ownerEmail','manager','managerPhone','managerEmail'];
+    return h('Business contact')+grid(inp('phone','Business phone','','tel')+inp('email','Business email','','email')+inp('contactName','Main contact','Who we deal with'))+
+      h('Contacts')+keep.map(function(k){return '<input type="hidden" id="'+I[k]+'">';}).join('')+
+      '<div class="pp-box vc-box" id="'+I.people+'"'+keep.map(function(k){return ' data-'+k.toLowerCase()+'="'+I[k]+'"';}).join('')+'><div class="pp-rows"></div><button type="button" class="btn-sm" data-ppact="add">+ Add contact</button></div>'+
+      '<div class="form-group" style="margin-top:.6rem"><label class="form-label">Contact notes</label><textarea class="form-textarea" id="'+I.otherContacts+'" style="min-height:3rem;resize:vertical">'+q(V.otherContacts)+'</textarea></div>'+
+      h('Online')+grid(soc('instagram','igFollowers','igHeart','Instagram','')+soc('facebook','fbFollowers','fbHeart','Facebook',''),340)+
+      '<div class="vm-grid" style="margin-top:.6rem">'+inp('website','Website','')+'</div>';
+  }
   return h('Business contact')+grid(inp('phone','Business phone','','tel')+inp('email','Business email','','email')+inp('contactName','Main contact','Who we deal with'))+
     h('Owner and manager')+grid(inp('owner','Owner','Name')+inp('ownerPhone','Owner phone','','tel')+inp('ownerEmail','Owner email','','email')+inp('manager','Manager','Name')+inp('managerPhone','Manager phone','','tel')+inp('managerEmail','Manager email','','email'))+
     h('Other people (add as many as you need)')+window.ppBox(I.people,V.people,o.peopleFn,o.peopleArg)+
@@ -15055,7 +15086,7 @@ window.pfBlockHtml=function(o){
     '<div class="vm-grid" style="margin-top:.6rem">'+inp('website','Website','https://')+'</div>';
 };
 window.pfBuildAll=function(){
-  [['vmContactBlock',window.PF_V],['leadContactBlock',window.PF_L],['paBlock',window.PF_A]].forEach(function(a){const c=document.getElementById(a[0]);if(c&&!c.dataset.built){c.innerHTML=window.pfBlockHtml({ids:a[1]});c.dataset.built='1';}});
+  [['vmContactBlock',window.PF_V],['leadContactBlock',window.PF_L],['paBlock',window.PF_A]].forEach(function(a){const c=document.getElementById(a[0]);if(c&&!c.dataset.built){c.innerHTML=window.pfBlockHtml({ids:a[1],merged:a[0]==='vmContactBlock'});c.dataset.built='1';}});
 };
 window.pfFill=function(ids,srcs,only){
   srcs=(srcs||[]).filter(Boolean);
@@ -15068,6 +15099,7 @@ window.pfFill=function(ids,srcs,only){
 };
 window.pfRead=function(ids,only){
   const out={};
+  {const b=document.getElementById(ids.people);if(b&&b.classList.contains('vc-box'))vcSplit(b);}
   (only||PF_KEYS).forEach(function(k){
     if(k==='people'){out.people=window.ppRead(ids.people);return;}
     const e=document.getElementById(ids[k]);
@@ -16064,6 +16096,13 @@ function saveM(){db.collection('hq_data').doc('money').set({value:JSON.stringify
 function savePay(){db.collection('hq_data').doc('hostpay').set({value:JSON.stringify({rates:S().D.rates,paid:S().D.paid})}).catch(fail);}
 function saveAdj(){db.collection('hq_data').doc('invoiceadj').set({value:JSON.stringify(S().D.adj)}).catch(fail);}
 function sigSet(vid,k,val){var p={invoices:{}};p.invoices['v'+vid]={};p.invoices['v'+vid][k]=val;db.collection('agent_config').doc('sigil').set(p,{merge:true}).catch(fail);}
+function spreadsheetOnly(){
+  var n=0;M.hist.forEach(function(r){
+    if(String(r.n||'').indexOf('Marked paid on the old dashboard')>=0){r.n=r.n.replace(/(\. )?Marked paid on the old dashboard/,'');r.vp=null;n++;}
+    if(String(r.id).charAt(0)==='h'&&r.d<='2026-03-27'&&r.hp===true&&!r.hpd){r.hp=null;n++;}
+  });
+  if(n)saveM();
+}
 function seed(){
   if(M.seeded||!venueList().length)return;
   M.seeded=true;
@@ -16143,7 +16182,7 @@ function hostLines(){
   months().forEach(function(mk){
     if(mk>=M.start)S().monthGigs(mk).forEach(function(g){if(!S().kindOf(g)||!S().realHost(g.host))return;out.push({id:g.id,date:g.date,host:S().realHost(g.host),what:(S().KL[S().kindOf(g)]||'')+' · '+g.venue,amt:gigPay(g),paid:S().D.paid[g.id]||''});});
   });
-  M.hist.forEach(function(r){if(r.h&&Number(r.pay))out.push({id:'h:'+r.id,date:r.d,host:r.h,what:(r.t||'Event')+(r.v?' · '+r.v:''),amt:Number(r.pay),paid:r.hp?(r.hpd||'yes'):''});});
+  M.hist.forEach(function(r){if(r.h&&Number(r.pay))out.push({id:'h:'+r.id,date:r.d,host:r.h,what:(r.t||'Event')+(r.v?' · '+r.v:''),amt:Number(r.pay),paid:r.hp?(r.hpd||'yes'):'',nr:r.hp===null});});
   M.other.forEach(function(o){if(o.host&&Number(o.hostPay))out.push({id:'o:'+o.id,date:o.date,host:o.host,what:o.desc||'Other event',amt:Number(o.hostPay),paid:S().D.paid['o:'+o.id]||''});});
   return out.sort(function(a,b){return a.date.localeCompare(b.date);});
 }
@@ -16223,7 +16262,7 @@ var FLT={m:'',v:'',h:'',s:''},SHOW=60;
 var SHADES=['#c9a84c','#f0dc9a','#8a7033','#e3c46e','#6b5828','#fff0c2','#a88c3f','#4d401e'];
 function eventRows(byM){
   var t=today(),out=[];
-  M.hist.forEach(function(r){out.push({id:r.id,hist:r,d:r.d,v:r.v,t:r.t,h:r.h,fee:Number(r.fee)||0,pay:Number(r.pay)||0,cancel:!!r.cancel,vp:r.cancel||!(Number(r.fee)>0)?'na':r.vp===true?'yes':r.vp===false?'no':'none',hp:!(r.h&&Number(r.pay))?'na':r.hp?'yes':'no',vd:r.vd,hpd:r.hpd,vm:r.vm,vc:r.vc,hm:r.hm,hc:r.hc,n:r.n});});
+  M.hist.forEach(function(r){out.push({id:r.id,hist:r,d:r.d,v:r.v,t:r.t,h:r.h,fee:Number(r.fee)||0,pay:Number(r.pay)||0,cancel:!!r.cancel,vp:r.cancel||!(Number(r.fee)>0)?'na':r.vp===true?'yes':r.vp===false?'no':'none',hp:!(r.h&&Number(r.pay))?'na':r.hp?'yes':r.hp===null?'none':'no',vd:r.vd,hpd:r.hpd,vm:r.vm,vc:r.vc,hm:r.hm,hc:r.hc,n:r.n});});
   Object.keys(byM).forEach(function(mk){
     if(mk<M.start)return;
     byM[mk].list.forEach(function(x){
@@ -16294,11 +16333,11 @@ function ledger(byM,H){
   var uniq=function(f){var o={};R.forEach(function(r){if(r[f])o[r[f]]=1;});return Object.keys(o).sort();};
   var opt=function(all,a){return [['',all]].concat(a.map(function(v){return [v,v];}));};
   var ms={};R.forEach(function(r){ms[r.d.slice(0,7)]=1;});
-  var F=R.filter(function(r){return (!FLT.m||r.d.slice(0,7)===FLT.m)&&(!FLT.v||r.v===FLT.v)&&(!FLT.h||r.h===FLT.h)&&(!FLT.s||(FLT.s==='vno'?r.vp==='no':FLT.s==='vyes'?r.vp==='yes':FLT.s==='vnone'?r.vp==='none':FLT.s==='hno'?r.hp==='no':r.hp==='yes'));});
+  var F=R.filter(function(r){return (!FLT.m||r.d.slice(0,7)===FLT.m)&&(!FLT.v||r.v===FLT.v)&&(!FLT.h||r.h===FLT.h)&&(!FLT.s||(FLT.s==='vno'?r.vp==='no':FLT.s==='vyes'?r.vp==='yes':FLT.s==='vnone'?r.vp==='none':FLT.s==='hno'?r.hp==='no':FLT.s==='hnone'?r.hp==='none':r.hp==='yes'));});
   var add=function(k,v,f){return F.reduce(function(s,r){return s+(r[k]===v?r[f]:0);},0);};
   var body='<div class="mn-row">'+field('Month',sel('data-mnf="flt" data-k="m"',FLT.m,[['','All months']].concat(Object.keys(ms).sort().reverse().map(function(m){return [m,mLabel(m)];}))))
     +field('Venue',sel('data-mnf="flt" data-k="v"',FLT.v,opt('All venues',uniq('v'))))+field('Host',sel('data-mnf="flt" data-k="h"',FLT.h,opt('All hosts',uniq('h'))))
-    +field('Show',sel('data-mnf="flt" data-k="s"',FLT.s,[['','Everything'],['vyes','Venue paid us'],['vno','Venue not marked paid'],['vnone','Venue: no record'],['hyes','Host paid'],['hno','Host not marked paid']]))+'</div>';
+    +field('Show',sel('data-mnf="flt" data-k="s"',FLT.s,[['','Everything'],['vyes','Venue paid us'],['vno','Venue not marked paid'],['vnone','Venue: no record'],['hyes','Host paid'],['hno','Host not marked paid'],['hnone','Host: no record']]))+'</div>';
   body+='<div class="mn-totals"><span>Venues paid us <b>'+money(add('vp','yes','fee'))+'</b></span><span>Venues not marked paid <b>'+money(add('vp','no','fee'))+'</b></span><span>No venue record <b>'+money(add('vp','none','fee'))+'</b></span><span>Hosts paid <b>'+money(add('hp','yes','pay'))+'</b></span><span>Hosts not marked paid <b>'+money(add('hp','no','pay'))+'</b></span></div>';
   body+=F.slice(0,SHOW).map(function(r){
     var head='<span class="mn-date">'+E(day(r.d))+(r.d.slice(0,4)!==today().slice(0,4)?' '+r.d.slice(0,4):'')+'</span><b>'+E(r.v||'No venue')+'</b><span class="mn-mut">'+E(r.t)+(r.h?' · '+E(r.h):'')+(r.cancel?' · Cancelled':'')+'</span>'
@@ -16308,7 +16347,7 @@ function ledger(byM,H){
       var x=r.hist,a=function(f){return 'data-mnf="rec" data-k="'+E(x.id)+'" data-f="'+f+'"';};
       b+='<div class="mn-row">'+field('Date',dateIn(a('d'),x.d))+field('Venue',inp(a('v'),x.v,'180px'))+field('Event',inp(a('t'),x.t,'180px'))+field('Host',inp(a('h'),x.h,'110px'))+field('Venue pays ($)',inp(a('fee'),x.fee,'90px'))+field('Host pay ($)',inp(a('pay'),x.pay,'90px'))+'</div>';
       b+='<div class="mn-row">'+field('Venue paid?',yn(a('vp'),x.vp===true?'yes':x.vp===false?'no':'',[['','No record'],['no','Not yet'],['yes','Yes']]))+field('On',dateIn(a('vd'),x.vd))+field('How',sel(a('vm'),x.vm,METHODS))+field('Check #',inp(a('vc'),x.vc,'90px'))+'</div>';
-      b+='<div class="mn-row">'+field('Host paid?',yn(a('hp'),x.hp?'yes':'no',[['no','Not yet'],['yes','Yes']]))+field('On',dateIn(a('hpd'),x.hpd))+field('How',sel(a('hm'),x.hm,METHODS))+field('Check #',inp(a('hc'),x.hc,'90px'))+'</div>';
+      b+='<div class="mn-row">'+field('Host paid?',yn(a('hp'),x.hp?'yes':x.hp===null?'':'no',[['','No record'],['no','Not yet'],['yes','Yes']]))+field('On',dateIn(a('hpd'),x.hpd))+field('How',sel(a('hm'),x.hm,METHODS))+field('Check #',inp(a('hc'),x.hc,'90px'))+'</div>';
       b+='<div class="mn-row">'+field('Notes','<textarea class="form-input mn-in" rows="2" style="width:260px" '+a('n')+'>'+E(x.n)+'</textarea>')+'<label class="mn-chk"><input type="checkbox" '+a('cancel')+(x.cancel?' checked':'')+'> Cancelled</label>'+btn('delrec',x.id,'Delete')+'</div>';
     }else{
       b+='<div class="mn-row">'+(r.vp!=='na'?'<label class="mn-chk"><input type="checkbox" data-mnf="liveVp" data-k="'+E(r.key)+'"'+(r.vp==='yes'?' checked':'')+'> Venue paid this invoice</label>':'')+(r.hp!=='na'?'<label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(r.id)+'"'+(r.hp==='yes'?' checked':'')+'> Host paid</label>':'')+'</div>';
@@ -16336,7 +16375,7 @@ function html(){
   var byM={};ms.forEach(function(mk){var r=invoicesFor(mk);byM[mk]=r;r.list.forEach(function(x){CACHE[x.key]=x;});if(mk<=cur){all=all.concat(r.list);}});
   var sent=all.filter(function(x){return x.state==='sent'||x.state==='unpaid';}),rdy=all.filter(function(x){return x.state==='ready';});
   var sum=function(a,f){return a.reduce(function(s,x){return s+(f?f(x):x.total);},0);};
-  var H=hostLines(),owe=H.filter(function(l){return !l.paid&&l.date<t;});
+  var H=hostLines(),owe=H.filter(function(l){return !l.nr&&!l.paid&&l.date<t;});
   var due=M.bills.filter(function(b){return !M.billPaid[billKey(b,cur)]&&Number(b.amt)>0;});
   var nowD=+t.slice(8),late=due.filter(function(b){return +b.due&&+b.due<nowD;}).length;
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
@@ -16362,13 +16401,13 @@ function html(){
   h+=det('owed','<b>Who owes you</b><span class="mn-amt">'+money(sum(byM[month].list,function(x){return x.state==='skipped'?0:x.total;}))+' in '+mLabel(month)+'</span>',body,'mn-top');
 
   /* hosts */
-  var shown=H.filter(function(l){return l.date.slice(0,7)===month||(!l.paid&&l.date<t&&l.date.slice(0,7)<month);}),hs={};
+  var shown=H.filter(function(l){return l.date.slice(0,7)===month||(!l.nr&&!l.paid&&l.date<t&&l.date.slice(0,7)<month);}),hs={};
   shown.forEach(function(l){(hs[l.host]=hs[l.host]||[]).push(l);});
   var hb=Object.keys(hs).sort().map(function(n){
-    var L=hs[n],un=L.filter(function(l){return !l.paid&&l.date<t;}),u=sum(un,function(l){return l.amt;});
+    var L=hs[n],un=L.filter(function(l){return !l.nr&&!l.paid&&l.date<t;}),u=sum(un,function(l){return l.amt;});
     var rows=L.map(function(l){
       var pi=hostInfo(l.id);
-      return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(l.id)+'"'+(l.paid?' checked':'')+'> Paid</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+(l.date>=t?' <span class="mn-mut">(coming up)</span>':'')+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span>'
+      return '<div class="mn-line"><label class="mn-chk"><input type="checkbox" data-mnf="hp" data-k="'+E(l.id)+'"'+(l.paid?' checked':'')+'> Paid</label><span class="mn-date">'+E(day(l.date))+'</span><span>'+E(l.what)+(l.date>=t?' <span class="mn-mut">(coming up)</span>':'')+(l.nr?' <span class="mn-mut">(no record)</span>':'')+'</span><span class="mn-end">'+(l.amt?money(l.amt):'<span class="mn-bad">No rate</span>')+'</span>'
         +(l.paid?'<div class="mn-row mn-full">'+field('Paid on',dateIn('data-mnf="hpdate" data-k="'+E(l.id)+'"',isIso(l.paid)?l.paid:''))+field('How',sel('data-mnf="hpmethod" data-k="'+E(l.id)+'"',pi.method,METHODS))+field('Check #',inp('data-mnf="hpcheck" data-k="'+E(l.id)+'"',pi.check,'100px'))+'</div>':'')+'</div>';
     }).join('');
     var one=un.length?'<div class="mn-row">'+field('Check #',inp('data-allcheck="'+E(n)+'"','','110px'))+btn('payall',n,'Pay all '+un.length+' ('+money(u)+')',true)+'</div>':'';
@@ -16412,7 +16451,7 @@ function render(soft){
   var root=document.getElementById('moneyRoot'),p=document.getElementById('panel-money');if(!root||!p||!p.classList.contains('active'))return;
   if(soft&&busy()){dirty=true;return;}dirty=false;
   if(!loaded()){root.innerHTML='<div class="mn-mut">'+E(WARN||'Loading...')+'</div>';lastHtml='';return;}
-  seed();
+  seed();spreadsheetOnly();
   var h=html();if(soft&&h===lastHtml&&root.innerHTML!=='')return;lastHtml=h;
   var y=window.scrollY;root.innerHTML=h;window.scrollTo(0,y);
 }
@@ -16442,7 +16481,7 @@ function act(a,k,el){
   else if(a==='delother'){if(!confirm('Delete this entry?'))return;M.other=M.other.filter(function(o){return o.id!==k;});delete S().D.paid['o:'+k];saveM();savePay();}
   else if(a==='payall'){
     var box=Array.prototype.find.call(document.querySelectorAll('#moneyRoot [data-allcheck]'),function(i){return i.getAttribute('data-allcheck')===k;}),ck=box?box.value.trim():'';
-    var L=hostLines().filter(function(l){return l.host===k&&!l.paid&&l.date<t&&(l.date.slice(0,7)<=month);});
+    var L=hostLines().filter(function(l){return l.host===k&&!l.nr&&!l.paid&&l.date<t&&(l.date.slice(0,7)<=month);});
     if(!confirm('Mark '+L.length+' night'+(L.length===1?'':'s')+' paid to '+k+' ('+money(L.reduce(function(s,l){return s+l.amt;},0))+')'+(ck?' with check '+ck:'')+'?'))return;
     L.forEach(function(l){setHostPaid(l.id,t,ck?'Check':null,ck||null);});
   }
@@ -16480,7 +16519,7 @@ function change(el){
     if(sub==='d'&&!v){render();return;}
     if(sub==='fee'||sub==='pay')rr[sub]=num(v)||0;
     else if(sub==='vp'){rr.vp=v===''?null:v==='yes';if(!rr.vp){delete rr.vd;}else if(!rr.vd)rr.vd=today();}
-    else if(sub==='hp'){rr.hp=v==='yes';if(rr.hp&&!rr.hpd)rr.hpd=today();if(!rr.hp)delete rr.hpd;}
+    else if(sub==='hp'){rr.hp=v===''?null:v==='yes';if(rr.hp&&!rr.hpd)rr.hpd=today();if(!rr.hp)delete rr.hpd;}
     else if(sub==='cancel')rr.cancel=v;
     else rr[sub]=v;
     saveM();
@@ -16519,6 +16558,18 @@ document.addEventListener('change',function(e){var el=e.target;if(el&&el.getAttr
 document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribute&&d.getAttribute('data-open')&&d.closest('#moneyRoot'))OPEN[d.getAttribute('data-open')]=d.open;},true);
 })();
 </script>
+<style id="venue-contacts-css">
+.vc-box .vc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr) 2.4rem;gap:.5rem;align-items:end;margin-bottom:.45rem}
+.vc-box .vc-row .form-input{width:100%;box-sizing:border-box;height:2.4rem}
+.vc-box .vc-row:not(:first-child) .ph-l>span{display:none}
+.vc-box .vc-x{width:2.4rem;height:2.4rem;padding:0;justify-self:end}
+@media(max-width:700px){
+  .vc-box .vc-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--border2);border-radius:8px;padding:.6rem}
+  .vc-box .vc-row:not(:first-child) .ph-l>span{display:block}
+  .vc-box .vc-phone,.vc-box .vc-email{grid-column:1/-1}
+  .vc-box .vc-x{grid-column:1/-1;width:auto;height:auto;padding:.3rem .8rem}
+}
+</style>
 <style id="money-tab-css">
 #moneyRoot .mn-four{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 #moneyRoot .mn-two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
