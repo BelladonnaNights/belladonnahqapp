@@ -30,6 +30,9 @@ textarea{width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:12px;pad
 .group{color:#c2416b;font-weight:bold;font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:18px 0 10px}
 .foot{color:#6d625a;font-size:13px;margin-top:26px;line-height:1.7}
 label{display:block;text-align:left;font-size:14px;margin:18px 0 6px}
+input[type=date]{display:block;width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:12px;padding:12px;background:#fff;color:inherit;margin-top:6px;min-height:48px}
+input.d-empty::-webkit-datetime-edit-month-field,input.d-empty::-webkit-datetime-edit-day-field,input.d-empty::-webkit-datetime-edit-year-field{color:transparent}
+@supports (-webkit-touch-callout:none){input.d-empty:not(:focus)::-webkit-datetime-edit{opacity:0}input.d-empty:not(:focus){background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='16' fill='none' stroke='%23948a78' stroke-width='1.2'%3E%3Cpath d='M19 2l-5 12M40 2l-5 12'/%3E%3C/svg%3E") no-repeat 12px center}}
 </style>
 </head>
 <body>
@@ -44,23 +47,23 @@ const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 const day=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):'';
 const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m[1];return ((h%12)||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' AM':' PM');};
 const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
-let D=null,picks={},note='',dirty=false,imgs={};
+let D=null,picks={},dates={},note='',dirty=false,imgs={};
 function draw(){
   const inc=D.items.filter(i=>i.mode==='inc'),add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{};
-  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.type==='pizazz'?'<div class="when">Pizazz Gig'+(i.night?' on your '+E(i.night)+' night':'')+'</div>':'');
+  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
   let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
-  h+=inc.map(i=>'<div class="card">'+head(i)+'<div class="chip">You’re booked</div></div>').join('');
+  h+=inc.map(i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">You’re booked</div>')+'</div>').join('');
   if(add.length){
     const card=i=>{
       const p=picks[i.key];
-      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+'<div class="price">'+(i.mode==='paid'?E(i.price):'No extra cost')+'</div>'+
+      const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
+      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>'+
+        (done[i.key]?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
     };
     h+='<h2>Want to add more?</h2>';
-    [['pizazz','Add it to your regular night'],['event','Book an extra night']].forEach(([t,title])=>{
-      const g=add.filter(i=>(i.type||'event')===t);if(g.length)h+='<div class="group">'+title+'</div>'+g.map(card).join('');
-    });
+    h+=add.map(card).join('');
     h+='<label for="n">Anything we should know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send my answers</button>';
     h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div>';
   }
@@ -68,13 +71,16 @@ function draw(){
   root.innerHTML=h;
 }
 root.addEventListener('input',e=>{if(e.target.id==='n'){note=e.target.value;dirty=true;const b=root.querySelector('.send');if(b)b.disabled=false;}});
+root.addEventListener('change',e=>{if(!e.target.hasAttribute('data-date'))return;const k=e.target.closest('[data-k]').dataset.k;dates[k]=e.target.value;if(e.target.value)picks[k]='yes';dirty=true;draw();});
 root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a;
   if(a==='send'){
+    const open=D.items.find(i=>i.mode!=='inc'&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
+    if(open){document.getElementById('msg').textContent='Please choose a date for '+open.name+'.';return;}
     b.disabled=true;
     try{
-      const det={submitted:true,picks,note:note.trim()};
+      const det={submitted:true,picks,dates,note:note.trim()};
       await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
       D.details=det;dirty=false;draw();
     }catch(err){b.disabled=false;document.getElementById('msg').textContent='That did not save. Please try again, or reply to our email.';}
@@ -90,7 +96,7 @@ root.addEventListener('click',async e=>{
     const s=await db.collection('eventPortal').doc(token).get();
     if(!s.exists){root.innerHTML=gone;return;}
     D=s.data();
-    picks=Object.assign({},(D.details||{}).picks);note=(D.details||{}).note||'';
+    picks=Object.assign({},(D.details||{}).picks);dates=Object.assign({},(D.details||{}).dates);note=(D.details||{}).note||'';
     /* a button pressed in the email arrives already chosen; nothing is saved until Send is pressed */
     [['yes',Q.get('yes')],['no',Q.get('no')]].forEach(([v,k])=>{if(k&&D.items.some(i=>i.key===k&&i.mode!=='inc')&&picks[k]!==v){picks[k]=v;dirty=true;}});
     draw();
