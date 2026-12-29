@@ -955,10 +955,10 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab active" onclick="showTab('dashboard',this)">Dashboard</button>
     <button class="tab" onclick="showTab('schedule',this)">Schedule</button>
     <button class="tab" onclick="showTab('team',this)">My Team</button>
+    <button class="tab" onclick="showTab('money',this)">Accounting</button>
     <button class="tab" onclick="showTab('hosts',this)">Hosts</button>
     <button class="tab" onclick="showTab('venues',this)">Venues</button>
     <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
-    <button class="tab" onclick="showTab('money',this)">Money</button>
     <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('goals',this)">2027 Goals</button>
@@ -5542,7 +5542,7 @@ function evPipeCards(k){
   const today=evTodayIso();let h=k==='leads'&&!q&&!f.t?evHoldBanner():'';
   evSortList(list,k).forEach(p=>{
     const st=(EV_STG.find(x=>x[0]===(p.stage||'lead'))||[0,p.stage])[1],due=p.nextFollowUp&&p.nextFollowUp<=today,isNew=p.viewed===false;
-    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><b>'+esc(p.name||'(no name)')+'</b> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evPortalTag(p)+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
+    h+='<details class="pl-d pl-sub" data-ev="p'+escAttr(p.id)+'" '+(_evOpen['p'+p.id]?'open':'')+'><summary><span style="display:inline-block;vertical-align:top"><b>'+esc(p.name||p.contactName||'(no name)')+'</b>'+(p.name&&p.contactName&&p.contactName!==p.name?'<small style="display:block;color:var(--text3);font-size:.72rem">'+esc(p.contactName)+'</small>':'')+'</span> <span style="color:var(--text3);font-size:.72rem">'+esc(p.eventType||'')+(p.guests?' · '+esc(p.guests)+' guests':'')+'</span> <span class="sg-tag">'+esc(st)+'</span>'+(isNew?' <span class="sg-tag gold">new</span>':'')+evPortalTag(p)+evHoldTag(p)+(due?' <span class="sg-tag gold">follow up</span>':'')+'<span style="margin-left:auto;color:var(--gold);font-size:.78rem;white-space:nowrap">'+(p.eventDate?esc(evDay(p.eventDate)):'No date yet')+'</span></summary><div class="pl-body" style="font-size:.8rem;line-height:1.7">'+evPipeBody(p)+
       '<div class="pl-acts" style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">'+evActs(p)+(p.email&&['prospect','lead','quoted','agreement'].includes(p.stage||'lead')?'<button class="btn-sm btn-gold" title="Opens an email to them with a link to the Event Calculator, with their details already filled in" onclick="evCalcMail(\''+p.id+'\')">Email calculator link</button>':'')+'<button class="btn-sm" onclick="openEvModal(\''+p.id+'\')">Edit</button>'+(isNew?'<button class="btn-sm btn-gold" onclick="evLeadViewed(\''+p.id+'\')">Mark viewed</button>':'')+'<button class="btn-sm" onclick="evPipeDel(\''+p.id+'\')">Delete</button><span style="margin-left:auto"><select class="form-input" style="width:auto;padding:.35rem .6rem" onchange="evSetStage(\''+p.id+'\',this.value)">'+EV_STG.map(x=>'<option value="'+x[0]+'"'+((p.stage||'lead')===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></span></div></div></details>';
   });
   return h;
@@ -16333,7 +16333,7 @@ function pdfMake(){
     var W=doc.internal.pageSize.getWidth();
     doc.setFillColor(12,12,12);doc.rect(0,0,W,70,'F');
     doc.setTextColor(201,168,76);doc.setFont('times','bold');doc.setFontSize(20);doc.text('Belladonna Entertainment',40,34);
-    doc.setTextColor(255,255,255);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Money Report · '+nice(a)+' to '+nice(b),40,53);
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Accounting Report · '+nice(a)+' to '+nice(b),40,53);
     y=96;
     var table=function(title,head,body,foot){
       if(y>doc.internal.pageSize.getHeight()-110){doc.addPage();y=50;}
@@ -16360,7 +16360,7 @@ function pdfMake(){
     if(o.bills)table('Bills',['Month','Total'],d.bills.map(function(x){return [x[0],money(x[1])];}),['Total',money(d.bt)]);
     var n=doc.getNumberOfPages();
     for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text('Page '+i+' of '+n,W-40,doc.internal.pageSize.getHeight()-20,{align:'right'});}
-    doc.save('Belladonna Money '+a+' to '+b+'.pdf');
+    doc.save('Belladonna Accounting '+a+' to '+b+'.pdf');
   }).catch(function(e){console.error(e);alert('The PDF could not be made. Check your connection and try again.');});
 }
 var subsNote='';
@@ -16849,7 +16849,7 @@ function html(){
   var due=M.bills.filter(function(b){return !b.off&&billOwedIn(b,cur)&&!M.billPaid[billKey(b,cur)]&&Number(b.amt)>0;});
   var nowD=+t.slice(8),late=due.filter(function(b){return +b.due&&+b.due<nowD;}).length;
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
-  var h='<div class="section-header"><div class="section-title">Money</div></div>';
+  var h='<div class="section-header"><div class="section-title">Accounting</div></div>';
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
   h+='<input type="file" id="mnImport" accept=".json,application/json" style="display:none">';
   if(WARN)h+='<div class="mn-warn">'+E(WARN)+'</div>';
@@ -16942,7 +16942,7 @@ function render(soft){
   var bad=null,h='';
   [seed,spreadsheetOnly,fixBilling,paidUpThroughNov,function(){if(qb().list.length&&matchAll())saveM();}].forEach(function(f){try{f();}catch(e){bad=e;console.error(e);}});
   try{h=html();}catch(e){bad=e;console.error(e);}
-  if(bad)h='<div class="mn-panel">Something on the Money tab hit an error. Send Claude a picture of this box.<br><small>'+E(String((bad&&bad.stack)||bad).slice(0,400))+'</small></div>'+h;if(soft&&h===lastHtml&&root.innerHTML!=='')return;lastHtml=h;
+  if(bad)h='<div class="mn-panel">Something on the Accounting tab hit an error. Send Claude a picture of this box.<br><small>'+E(String((bad&&bad.stack)||bad).slice(0,400))+'</small></div>'+h;if(soft&&h===lastHtml&&root.innerHTML!=='')return;lastHtml=h;
   var y=window.scrollY;root.innerHTML=h;window.scrollTo(0,y);
 }
 window.moneyOpen=function(){if(!month)month=today().slice(0,7);start();lastHtml='';render();sync();var w=setInterval(function(){if(loaded()){clearInterval(w);sync();}},800);setTimeout(function(){clearInterval(w);},20000);};
@@ -17063,7 +17063,7 @@ function importFile(file){
   fr.onload=function(){
     var o;try{o=JSON.parse(fr.result);}catch(e){o=null;}
     if(o&&o.app==='belladonna-qb-payments'){
-      if(!loaded()){alert('Money is still loading. Try again in a moment.');return;}
+      if(!loaded()){alert('Accounting is still loading. Try again in a moment.');return;}
       var got=addPayments(o.payments);matchAll();saveM();render();
       var left=qb().list.filter(function(p){return !p.units&&!p.done;}).length;
       alert(got+' payments loaded. '+(left?left+' need a look under QuickBooks payments.':'All matched.'));return;
@@ -17220,6 +17220,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=12"></script>
-<script src="crm.js?v=2"></script>
+<script src="crm.js?v=3"></script>
 </body>
 </html>

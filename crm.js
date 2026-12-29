@@ -62,7 +62,7 @@ let MONTH=today().slice(0,7);
 function wins(){
   const out=[];
   allLeads().forEach(l=>{if(['signed','active','transferred'].includes(l.stage))out.push({name:l.name,date:iso(l.wonAt||l.updatedAt),kind:'Venue',type:'lead',rec:l});});
-  (typeof evPipe!=='undefined'?evPipe:[]).forEach(p=>{if(p.stage==='booked'||p.stage==='done')out.push({name:p.contactName||p.venueName||p.eventType||'Private Event',date:iso(p.bookedAt||p.updatedAt),kind:'Private Event',rec:p});});
+  (typeof evPipe!=='undefined'?evPipe:[]).forEach(p=>{if(p.stage==='booked'||p.stage==='done')out.push({name:evName(p),who:evWho(p),date:iso(p.bookedAt||p.updatedAt),kind:'Private Event',rec:p});});
   return out.filter(w=>w.date);
 }
 function dashboard(){
@@ -83,7 +83,7 @@ function dashboard(){
     '<div class="cr-block"><h5>Calls And Emails</h5><div class="cr-log">'+(inM.map(t=>logRow(t,true)).join('')||'<div class="cr-none">Nothing logged this month.</div>')+'</div></div></div>';
 }
 const winRow=w=>{const T=contactsFor(w.rec,contacts()).filter(t=>OUT.includes(t.what)),t=w.type==='lead'?(venueForLead(w.rec)?'venue':'lead'):'event',id=t==='venue'?venueForLead(w.rec).id:w.rec.id;
-  return '<button class="cr-row cr-click" data-cr="open" data-t="'+t+'" data-id="'+E(id)+'"><span><b>'+E(w.name)+'</b><small>'+w.kind+' \u00b7 '+E(day(w.date))+'</small></span><em>'+(T.length?T.length+' Contact'+(T.length>1?'s':'')+' Since '+E(day(T[T.length-1].date)):'No Contact Logged')+'</em></button>';};
+  return '<button class="cr-row cr-click" data-cr="open" data-t="'+t+'" data-id="'+E(id)+'"><span><b>'+E(w.name)+'</b>'+(w.who?'<small>'+E(w.who)+'</small>':'')+'<small>'+w.kind+' \u00b7 '+E(day(w.date))+'</small></span><em>'+(T.length?T.length+' Contact'+(T.length>1?'s':'')+' Since '+E(day(T[T.length-1].date)):'No Contact Logged')+'</em></button>';};
 let ROWS=[];
 const logRow=(t,click)=>'<div class="cr-row'+(click?' cr-click" data-cr="contact" data-i="'+(ROWS.push(t)-1):'')+'"><span><b>'+E(t.what)+' \u00b7 '+E(t.name)+'</b><small>'+E([day(t.date),t.subject,t.note].filter(Boolean).join(' \u00b7 '))+'</small>'+(t.body?'<details><summary>Read It</summary><div class="cr-body">'+E(t.body)+'</div></details>':'')+'</span></div>';
 
@@ -93,7 +93,8 @@ const pop=document.createElement('div');pop.id='crmPop';pop.innerHTML='<div clas
 const isOpen=()=>pop.classList.contains('on');
 const shut=()=>{pop.classList.remove('on');document.body.style.overflow='';TRAIL=[];};
 const events=()=>(typeof evPipe!=='undefined'?evPipe:[]);
-const evName=p=>p.contactName||p.name||p.venueName||p.eventType||'Private Event';
+const evName=p=>p.name||p.contactName||p.venueName||p.eventType||'Private Event';
+const evWho=p=>p.name&&p.contactName&&p.contactName!==p.name?p.contactName:'';
 /* which record a logged contact belongs to */
 function who(t){
   const n=nameKey(t.name),m=x=>x.id===t.tid||(n&&nameKey(x.name)===n);
@@ -101,7 +102,7 @@ function who(t){
   r=openLeads().find(m);if(r)return{t:'lead',id:r.id};
   r=prospects().find(m);if(r)return{t:'prospect',id:r.id};
   r=allLeads().find(m);if(r){const v=venueForLead(r);if(v)return{t:'venue',id:v.id};}
-  r=events().find(p=>p.id===t.tid||(n&&nameKey(evName(p))===n));if(r)return{t:'event',id:r.id};
+  r=events().find(p=>p.id===t.tid||(n&&[evName(p),p.contactName].some(x=>nameKey(x)===n)));if(r)return{t:'event',id:r.id};
   return{t:'contact',id:t.tid||t.name,entry:t};
 }
 const top=()=>'<div class="cr-top">'+(TRAIL.length?'<button class="btn-sm" data-cr="back">\u2190 Back</button>':'<span></span>')+'<button class="btn-sm" data-cr="close">Close \u2715</button></div>';
@@ -113,7 +114,7 @@ function listPage(el){
 function eventPage(el){
   const p=events().find(x=>x.id===CUR.id);if(!p){el.innerHTML=top()+'<div class="cr-none">This event is no longer listed.</div>';return;}
   const rows=L=>L.filter(x=>x[1]).map(x=>'<div class="cr-row"><span><small>'+x[0]+'</small><b class="cr-body">'+E(Array.isArray(x[1])?x[1].join(', '):x[1])+'</b></span></div>').join('')||'<div class="cr-none">Nothing saved yet.</div>';
-  el.innerHTML=top()+'<div class="cr-hero"><div><small>Private Event \u00b7 '+E(p.stage||'')+'</small><h3>'+E(evName(p))+'</h3><span>'+E([p.eventType,day(p.eventDate)].filter(Boolean).join(' \u00b7 '))+'</span></div></div>'+
+  el.innerHTML=top()+'<div class="cr-hero"><div><small>Private Event \u00b7 '+E(p.stage||'')+'</small><h3>'+E(evName(p))+'</h3>'+(evWho(p)?'<span style="display:block">'+E(evWho(p))+'</span>':'')+'<span>'+E([p.eventType,day(p.eventDate)].filter(Boolean).join(' \u00b7 '))+'</span></div></div>'+
     '<div class="cr-cols"><div>'+block('Client',rows([['Name',p.contactName],['Phone',p.phone],['Email',p.email],['Billing Name',p.billingName],['Billing Email',p.billingEmail],['Heard About Us',p.heardAbout]]))+block('Notes',rows([['Notes',p.notes]]),'cr-special')+'</div><div>'+
     block('The Event',rows([['Type',p.eventType],['Date',day(p.eventDate)],['Setup',p.setupTime],['Start',p.startTime],['End',p.endTime],['Guests',p.guests],['Venue',p.venueName],['Address',p.venueAddress||p.location],['Services',p.services]]))+block('Money And Next Step',rows([['Budget',p.budget],['Quoted',p.quotedPrice],['Booked At',p.bookedPrice],['Next Follow Up',day(p.nextFollowUp)]]))+'</div></div>'+
     '<button class="btn-sm btn-gold" data-cr="editev">Edit Event</button>';
