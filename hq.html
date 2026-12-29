@@ -16343,8 +16343,8 @@ function qbHtml(){
     :syncNote==='fail'?'<div class="mn-warn">Could not reach your script just now.</div>':'';
   var body=note+'<div class="mn-row">'+(window.luScript?btn('qbcode','x','Copy the code'):'')+btn('qbsync','x','Check now',true)+btn('import','x','Load payments file')+'</div>'
     +(!MAIL.url?'<div class="mn-row">'+field('Web app address',inp('data-mnf="qburl" data-k="x"','','280px'))+'</div>':'')
-    +(open.length?'<div class="mn-sub">Needs a look</div>'+open.map(row).join(''):'')
-    +(L.length>open.length?'<div class="mn-sub">Matched</div>'+L.filter(function(p){return p.units||p.done;}).map(row).join(''):'');
+    +(open.length?det('qbopen','<b>Needs a look</b><span class="mn-amt">'+open.length+'</span>',open.map(row).join('')):'')
+    +(L.length>open.length?det('qbdone','<b>Matched</b><span class="mn-amt">'+(L.length-open.length)+'</span>',L.filter(function(p){return p.units||p.done;}).map(row).join('')):'');
   return det('qb','<b>QuickBooks payments</b><span class="mn-amt">'+(open.length?open.length+' to look at':L.length?'All matched':'None yet')+'</span>',body,'mn-top');
 }
 function fixBilling(){
