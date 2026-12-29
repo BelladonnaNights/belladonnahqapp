@@ -2219,7 +2219,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.800 5.800 6.200.9-4.500 4.400 1.100 6.200L12 17.300 6.400 20.300l1.100-6.200L3 9.700l6.200-.9z"/></svg>Options</div>
       <div class="vm-grid vm-g3">
         <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigFb"> ★ Needs a Facebook event (Clio tells you exactly when to create it)</label></div>
-        <div class="form-group"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig"> Venue Event: shows on the Venue Events tab, in Clio and in the Planner</label>
+        <div class="form-group" id="gigBigWrap"><label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;font-size:0.8rem;color:var(--text2);"><input type="checkbox" id="gigBig" onchange="gigPizazzToggle()"> ★ Pizazz Gig: a regular gig with extras, also listed under Venue Events</label>
         </div>
         <div class="form-group" id="gigCancelRow" style="display:none;"><label style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--text2);cursor:pointer;"><input type="checkbox" id="gigCancelCheckbox" style="accent-color:var(--rose);width:16px;height:16px;cursor:pointer;"> Mark this gig as cancelled</label></div>
       </div>
@@ -2789,13 +2789,18 @@ const veDayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'
 const veAway=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(veToday()+'T12:00:00'))/864e5);return n===0?'Today':n===1?'Tomorrow':n+' days away';};
 const veTitle=p=>String(p.title||'').replace(/^(?:Big night|Venue Event):\s*/i,'');
 const veTok=n=>String(n||'').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]/g,'');
+const isEvKind=k=>/event/i.test(String(k||''));
+const gigHasNeeds=g=>!!(g&&(g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes));
+/* a Pizazz Gig is a regular gig with extras; a Venue Event (kind Events) stands on its own */
+const isPizazz=g=>!!g&&!isEvKind(g.kind)&&!!(g.bigNight||g.bigName||gigHasNeeds(g));
+const isVenueEv=g=>!!g&&(isEvKind(g.kind)||isPizazz(g));
 const veGigOf=p=>{if(typeof gigSchedule==='undefined')return null;
   const m=/^g_(.+)_ev$/.exec(p.id||'');if(m)return gigSchedule.find(x=>String(x.id)===m[1])||null;
   const at=/\sat\s(.+)$/.exec(veTitle(p)),v=at&&veTok(at[1]);
-  return v?gigSchedule.find(x=>x.date===p.date&&x.status!=='cancelled'&&(x.bigNight||x.bigName)&&veTok(x.venue)===v)||null:null;};
+  return v?gigSchedule.find(x=>x.date===p.date&&x.status!=='cancelled'&&isVenueEv(x)&&veTok(x.venue)===v)||null:null;};
 const veName=p=>{const g=veGigOf(p);if(g&&(g.bigName||g.title))return String(g.bigName||g.title).trim();return veTitle(p).replace(/\s+at\s+[^]+$/,'');};
 const veVenueOf=p=>{const g=veGigOf(p);if(g&&g.venue)return String(g.venue).trim();const m=/\sat\s(.+)$/.exec(veTitle(p));return m?m[1].trim():'';};
-function veAddEvent(){openGigModal();const c=document.getElementById('gigBig');if(c){c.checked=true;document.getElementById('gigBigNameRow').style.display='block';}}
+function veAddEvent(){openGigModal();selectedGigKind='Events';const k=document.getElementById('gigKindSel');if(k)k.value='Events';gigKindSync();}
 function veSets(){
   const x=(_veLib.eventTasks||{}).sets,B=(x&&Object.keys(x).length)?x:{default:{name:'Venue Event',tasks:EVENT_TASKS}},S=Object.assign({},B);
   const first=B.ticketed||B[Object.keys(B)[0]];
@@ -2813,7 +2818,7 @@ function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).l
 function veEvents(){
   const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
-    if(!g.date||g.date<t||g.status==='cancelled'||!(g.needPrizes||g.bigNight||g.bigName||g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes))return;
+    if(!g.date||g.date<t||g.status==='cancelled'||!isVenueEv(g))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id)||out.some(p=>{const x=veGigOf(p);return x&&x.id===g.id;}))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
@@ -2863,8 +2868,39 @@ function veRender(){
   const evs=_veVen?all.filter(p=>veVenueOf(p)===_veVen):all;
   if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
   el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
-    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div class="ve-head" style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div class="ve-main" style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+(veTime(p)?' \u00B7 '+esc(fmtGigTime(veTime(p))):'')+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
-      (open?veNameBox(p)+'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
+    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div class="ve-head" style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div class="ve-main" style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+(veTime(p)?' \u00B7 '+esc(fmtGigTime(veTime(p))):'')+'</div><b>'+(isPizazz(veGigOf(p))?'<span style="color:var(--gold)">\u2605 </span>':'')+esc(veName(p))+'</b>'+(isPizazz(veGigOf(p))&&veName(p)!==veGigOf(p).kind?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--gold)">'+esc(veGigOf(p).kind)+'</span>':'')+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
+      veCombineBar(p,evs)+(open?veNameBox(p)+'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
+}
+/* the same party entered twice: a Venue Event plus a Pizazz Gig on that venue and date */
+function vePartner(p,list){
+  const g=veGigOf(p);if(g&&!isEvKind(g.kind))return null;const v=veTok(veVenueOf(p));if(!v)return null;
+  return list.find(q=>q.id!==p.id&&q.date===p.date&&veTok(veVenueOf(q))===v&&isPizazz(veGigOf(q)))||null;
+}
+function veCombineBar(p,list){
+  const q=vePartner(p,list);if(!q)return '';const g=veGigOf(q);
+  return '<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.6rem 0 0" onclick="event.stopPropagation()"><span style="font-size:.78rem;color:var(--text2)">Same night as the '+esc(g.kind)+' gig at this venue.</span><button type="button" class="btn-sm btn-gold" onclick="veCombine(\''+escAttr(p.id)+'\',\''+escAttr(q.id)+'\')">Combine into one Pizazz Gig</button></div>';
+}
+async function veCombine(pid,qid){
+  const list=veEvents(),p=list.find(x=>x.id===pid),q=list.find(x=>x.id===qid);if(!p||!q)return;
+  const g=veGigOf(q),o=veGigOf(p);if(!g)return;const name=veName(p);
+  if(!confirm('Combine "'+name+'" into the '+g.kind+' gig at '+g.venue+'? The name, checklist and needs move to that gig, and the separate event is removed.'))return;
+  g.bigNight=true;g.bigName=name;
+  if(o){
+    ['needBingo','needTrivia','needKaraoke','needPrizes','fbEvent'].forEach(k=>{g[k]=!!(g[k]||o[k]);});
+    ['bingo','trivia'].forEach(k=>{g[k+'Rounds']=Math.max(g[k+'Rounds']||0,o[k+'Rounds']||0);const a=(g[k+'Picks']||[]).slice(),b=o[k+'Picks']||[];for(let i=0;i<Math.max(a.length,b.length);i++)a[i]=a[i]||b[i]||null;g[k+'Picks']=a;});
+    g.karaokePick=g.karaokePick||o.karaokePick||null;
+    if(o.prizes&&o.prizes!==g.prizes)g.prizes=[g.prizes,o.prizes].filter(Boolean).join('\n');
+    if(o.notes&&o.notes!==g.notes)g.notes=[g.notes,o.notes].filter(Boolean).join('\n');
+  }
+  persistGig(g,false);
+  const subs=Object.assign({},q.subs||{}),done=Object.assign({},q.subsDone||{});
+  Object.keys(p.subs||{}).forEach(k=>{if((p.subs[k]||[]).some(x=>String(x).trim())){subs[k]=p.subs[k];done[k]=(p.subsDone||{})[k]||[];}});
+  await veSave(q,{title:'Venue Event: '+name+' at '+g.venue,tasks:Object.assign({},q.tasks||{},p.tasks||{}),subs,subsDone:done,evKind:veKindOf(p)});
+  const hid=[...new Set([...(((_veLib.hide||{}).ids)||[]),p.id])];_veLib.hide={ids:hid};
+  db.collection('socialLibrary').doc('hide').set({ids:hid},{merge:true}).catch(()=>{});
+  _veP=_veP.filter(x=>x.id!==p.id);db.collection('socialPosts').doc(p.id).delete().catch(()=>{});
+  if(o){gigSchedule=gigSchedule.filter(x=>x!==o);persistGig(o,true);}
+  renderScheduleAll();try{renderDashboardWeek();}catch(e){}veRender();hqToast('Combined into the '+g.kind+' gig');
 }
 function veNameBox(p){
   const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
@@ -3839,7 +3875,7 @@ function getDashboardGigsForDate(dk,dow){
     // The Planner's record for this night is part of the same gig — its theme, host and
     // cancel state show here too, so the two never disagree on screen.
     const rec=plannerRecordForGig(g);
-    out.push({venue:g.venue,host:(rec&&rec.host)||g.host||'Unassigned',regularHost:regularHostForGig(g),time:gigTimeFor(g),dk,hqGigId:g.id,kind:g.kind||'Gig',cancelled:g.status==='cancelled'||(rec&&rec.status==='cancelled')||gigCheckoutCancelled(g),source:'HQ Schedule',venueNote:(rec&&rec.venueNote)||'',notes:(rec&&rec.themeName)||g.notes||''});
+    out.push({venue:g.venue,host:(rec&&rec.host)||g.host||'Unassigned',regularHost:regularHostForGig(g),time:gigTimeFor(g),dk,hqGigId:g.id,kind:g.kind||'Gig',cancelled:g.status==='cancelled'||(rec&&rec.status==='cancelled')||gigCheckoutCancelled(g),source:'HQ Schedule',pizazz:isPizazz(g),pizazzName:g.bigName||'',venueNote:(rec&&rec.venueNote)||'',notes:(rec&&rec.themeName)||g.notes||''});
   });
   out.push(...getExternalGigsForDate(dk,dow));
   out.forEach(haFix);
@@ -3919,7 +3955,7 @@ function renderDashboardWeek(){
         const idx=dashboardItemsFlat.length;dashboardItemsFlat.push(it);
         const fill=isFillIn(it);
         return `<div class="daybox-item${it.cancelled?' cancelled':''}" onclick="showDashGigDetail(${idx})">
-          <span class="daybox-kind-tag">${esc(it.kind)}</span>${it.venueNote?' <span style="color:var(--gold)" title="Venue left a note">★</span>':''}${it.time?` <span style="font-size:9px;color:var(--text3)">${esc(fmtGigTime(it.time))}</span>`:''}${it.cancelled?' <span style="font-size:9px">· CANCELLED</span>':''}<br>${esc(it.venue)}
+          <span class="daybox-kind-tag">${esc(it.kind)}</span>${it.pizazz?' <span style="color:var(--gold)" title="Pizazz Gig">★</span>':''}${it.venueNote?' <span style="color:var(--gold)" title="Venue left a note">✎</span>':''}${it.time?` <span style="font-size:9px;color:var(--text3)">${esc(fmtGigTime(it.time))}</span>`:''}${it.cancelled?' <span style="font-size:9px">· CANCELLED</span>':''}<br>${esc(it.venue)}
           ${dashNote(it)?`<div class="dash-theme">${esc(dashNote(it))}</div>`:''}
           ${fill?`<div class="dash-host-line" style="text-decoration:line-through;color:var(--text3)">${esc(it.regularHost)}</div><div class="dash-host-line fill" style="margin-left:12px">${esc(it.host)}</div>`:`<div class="dash-host-line">${esc(it.host&&it.host!=='Unassigned'?it.host:'Unassigned')}</div>`}
         </div>`;
@@ -3936,7 +3972,7 @@ function showDashGigDetail(idx,fromSchedule){
   document.getElementById('dashGigDetailBody').innerHTML=`
     <div class="modal-title">${esc(it.venue)}</div>
     <div style="font-size:0.8rem;color:var(--text2);line-height:1.9;">
-      <div><b style="color:var(--text3)">Type:</b> ${esc(it.kind)}</div>
+      <div><b style="color:var(--text3)">Type:</b> ${esc(it.kind)}${it.pizazz?' <span style="color:var(--gold)">★ Pizazz Gig'+(it.pizazzName?': '+esc(it.pizazzName):'')+'</span>':''}</div>
       ${it.dk?`<div><b style="color:var(--text3)">Date:</b> ${esc(it.dk)}${it.time?' · '+esc(fmtGigTime(it.time)):''}</div>`:''}
       ${dashNote(it)?`<div><b style="color:var(--text3)">Theme:</b> ${esc(dashNote(it))}</div>`:''}
       ${it.venueNote?`<div style="color:var(--gold)"><b>★ Note from the venue:</b> ${esc(it.venueNote)}</div>`:''}
@@ -4060,6 +4096,7 @@ function gigTimeFor(g){
   return slot?slot.time:'';
 }
 function regularHostForGig(g){
+  if(isEvKind(g.kind))return '';
   {const h=haHostOn(g.venue,g.kind,g.date);if(h!==undefined)return h;}
   const dow=new Date(g.date+'T12:00:00').getDay();
   const pv=findPlannerVenue(g.kind,g.venue,dow);
@@ -4326,6 +4363,7 @@ function haHostOn(name,kind,dk){
 // dashboard / calendar items: put the regular host for that date on the item
 function haFix(it){
   if(!it||!it.dk)return it;
+  if(it.kindKey==='Events'||isEvKind(it.kind)){it.regularHost='';return it;}
   const h=haHostOn(it.venue,it.kindKey||it.kind,it.dk);
   if(h===undefined)return it;
   it.regularHost=h;
@@ -5199,7 +5237,7 @@ function renderScheduleSpreadsheet(){
         <td><span class="sched-status-dot" style="background:${st.color};display:inline-block"></span></td>
         <td>${formatDateShort(g.date)}</td>
         <td>${g.time||'—'}</td>
-        <td>${g.venue}${g.bigNight?`<div style="color:#AC797B;font-size:0.72rem;font-weight:700">★ Event${g.bigName?' · '+esc(g.bigName):''}</div>`:''}</td>
+        <td>${g.venue}${isVenueEv(g)?`<div style="color:var(--gold);font-size:0.72rem;font-weight:700">${isPizazz(g)?'★ '+esc(g.kind):'Venue Event'}${g.bigName?' · '+esc(g.bigName):''}</div>`:''}</td>
         <td>${g.host||'Unassigned'}${mismatch?` <span style="color:var(--text3);font-size:0.7rem">(signed in: ${signedBy})</span>`:''}</td>
         <td><span class="sched-status-label" style="color:${st.color};border:1px solid ${st.color};background:${st.color}22">${st.label}</span></td>
         <td style="white-space:nowrap;">
@@ -5259,8 +5297,8 @@ function renderGigCalendar(){
       let entriesHtml='';
       dayGigs.forEach(g=>{
         const isCancelled=g.status==='cancelled'||gigCheckoutCancelled(g);
-        const c=calGigColor(g.kind,isCancelled,g.bigNight);
-        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'★ ':''}${g.bigNight?'★ Event · ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
+        const c=calGigColor(g.kind,isCancelled,false);
+        entriesHtml+=`<div class="gig-event" style="background:${c}22;border:1px solid ${c};color:${c}" title="From the HQ schedule" onclick="event.stopPropagation();openGigModal('${g.id}')">${(plannerRecordForGig(g)||{}).venueNote?'✎ ':''}${isPizazz(g)?'★ ':''}${g.kind?g.kind+': ':''}${g.venue}</div>`;
       });
       getExternalGigsForDate(dateStr,new Date(dateStr+'T12:00:00').getDay())
         .filter(it=>(!calVenue||it.venue===calVenue)&&(!calType||it.kind===calType))
@@ -5750,7 +5788,16 @@ function populateGigKindChips(sel){
   selectedGigKind=sel||'';
   document.getElementById('gigKindSel').innerHTML=gigOpts(SKILLS,selectedGigKind,'Choose a type');
 }
-function onGigKind(k){selectedGigKind=k;gigAutoTime();}
+function onGigKind(k){selectedGigKind=k;gigAutoTime();gigKindSync();}
+function gigKindSync(){
+  const ev=isEvKind(selectedGigKind),c=document.getElementById('gigBig');
+  document.getElementById('gigBigWrap').style.display=ev?'none':'';
+  document.getElementById('gigBigNameRow').style.display=(ev||c.checked)?'block':'none';
+}
+function gigPizazzToggle(){
+  if(!document.getElementById('gigBig').checked){['gigNeedBingo','gigNeedTrivia','gigNeedKaraoke','gigNeedPrizes'].forEach(i=>{document.getElementById(i).checked=false;});gigNeedsSync();}
+  gigKindSync();
+}
 // a new gig fills in the venue's usual start time for that night, until you type one yourself
 function gigAutoTime(){
   try{
@@ -5769,11 +5816,12 @@ function openGigModal(id,presetHost){
   document.getElementById('gigTime').value=g?time24(g.time||gigTimeFor(g)||''):'';
   document.getElementById('gigEndTime').value=g?g.endTime||'':'';
   document.getElementById('gigNotes').value=g?g.notes||'':'';
-  document.getElementById('gigBig').checked=!!(g&&g.bigNight);document.getElementById('gigFb').checked=!!(g&&g.fbEvent);document.getElementById('gigBigName').value=g?g.bigName||'':'';
+  document.getElementById('gigBig').checked=!!(g&&(g.bigNight||isPizazz(g)));document.getElementById('gigFb').checked=!!(g&&g.fbEvent);document.getElementById('gigBigName').value=g?g.bigName||'':'';
   document.getElementById('gigNeedBingo').checked=!!(g&&g.needBingo);document.getElementById('gigBingoRounds').value=g&&g.needBingo?(g.bingoRounds||1):'';document.getElementById('gigNeedTrivia').checked=!!(g&&g.needTrivia);document.getElementById('gigTriviaRounds').value=g&&g.needTrivia?(g.triviaRounds||1):'';document.getElementById('gigNeedKaraoke').checked=!!(g&&g.needKaraoke);document.getElementById('gigNeedPrizes').checked=!!(g&&g.needPrizes);document.getElementById('gigPrizes').value=(g&&g.prizes)||'';document.getElementById('gigPrizes').style.display=(g&&g.needPrizes)?'block':'none';gigPicksCtx={bingoPicks:(g&&g.bingoPicks)||[],triviaPicks:(g&&g.triviaPicks)||[],karaokePick:(g&&g.karaokePick)||null};gigNeedsSync();hqLoadPicks().then(gigPicksRender);
   populateGigKindChips(g?g.kind:null);
   populateGigVenueChips(g?g.venue:null);
   populateGigHostChips(g?g.host:(presetHost||null));
+  gigKindSync();
   document.getElementById('gigCancelRow').style.display=id?'':'none';
   document.getElementById('gigCancelCheckbox').checked=!!(g&&g.status==='cancelled');
   document.getElementById('gigDeleteBtn').style.display=id?'inline-block':'none';
@@ -5811,7 +5859,7 @@ function saveGig(){
   const time=document.getElementById('gigTime').value;
   const endTime=document.getElementById('gigEndTime').value;
   const notes=document.getElementById('gigNotes').value.trim();
-  const fbEvent=document.getElementById('gigFb').checked,bigNight=document.getElementById('gigBig').checked,bigName=document.getElementById('gigBigName').value.trim();
+  const fbEvent=document.getElementById('gigFb').checked,needs=['gigNeedBingo','gigNeedTrivia','gigNeedKaraoke','gigNeedPrizes'].some(i=>document.getElementById(i).checked),bigNight=isEvKind(selectedGigKind)||document.getElementById('gigBig').checked||needs,bigName=bigNight?document.getElementById('gigBigName').value.trim():'';
   const cancelled=document.getElementById('gigCancelCheckbox').checked;
   if(!date||!selectedGigVenue){alert('Please set a date and venue.');return;}
   // a time typed in by hand that differs from the venue's usual time = a one-night change: keep it locked
