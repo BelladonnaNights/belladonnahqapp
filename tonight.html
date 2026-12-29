@@ -76,6 +76,8 @@
   .seg-status.on{color:var(--live);background:var(--live-dim);}
   .seg-status.off{color:var(--text3);background:var(--surface2);}
   .seg-status.cancelled{color:var(--rose2);background:rgba(176,80,90,0.12);}
+  .ev-block{border-top:1px solid var(--border);margin:0.7rem 0 0.4rem;padding-top:0.6rem;}
+  .ev-title{font-size:0.8rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:0.3rem;}
   .seg-detail{font-size:0.8rem;color:var(--text2);line-height:1.5;margin-bottom:0.2rem;}
   .seg-sub{font-size:0.68rem;color:var(--text3);margin-bottom:0.9rem;}
   .seg-btn{display:block;text-align:center;width:100%;background:transparent;border:1px solid var(--border2);color:var(--gold);font-family:'Josefin Sans',sans-serif;letter-spacing:0.12em;text-transform:uppercase;font-size:0.78rem;padding:0.65rem;border-radius:9px;text-decoration:none;cursor:pointer;transition:all 0.2s;}
@@ -658,7 +660,83 @@
       }
     }catch(e){}
 
+    // Venue Events tab: whatever was picked there for tonight (pizazz gigs and venue events).
+    try{await attachEvents(venue,dk,hqGigs,items);}catch(e){}
+
     renderSegments(venue,items,priv);
+  }
+
+  const evEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const evKindIs=k=>/event|private|fundraiser/i.test(k||'');
+  const evOn=g=>!!g&&!!(g.bigNight||g.needBingo||g.needTrivia||g.needKaraoke||g.needPrizes||evKindIs(g.kind));
+  async function pickName(col,p){
+    if(!p||!p.id)return '';
+    try{const d=await db.collection(col).doc(p.id).get();if(d.exists&&d.data().name)return d.data().name;}catch(e){}
+    return p.name||'';
+  }
+  async function buildEvent(src,pizazz){
+    const ev={pizazz,name:String(src.bigName||'').trim(),rounds:[],karaoke:null,prizes:null};
+    for(const [kind,need,col,label] of [['bingo','needBingo','bingoLists','Bingo'],['trivia','needTrivia','triviaCategories','Trivia']]){
+      const picks=src[kind+'Picks']||[];
+      const n=src[need]?Math.max(1,src[kind+'Rounds']||1,picks.length):picks.length;
+      for(let i=0;i<n;i++)ev.rounds.push({label:label+' '+(i+1),name:(await pickName(col,picks[i]))||'Not picked yet'});
+    }
+    const k=src.karaokePick;
+    if(src.needKaraoke||(k&&k.id)){
+      ev.karaoke={name:(k&&k.name)||'Not picked yet',themeId:'',songs:[]};
+      if(k&&k.id&&k.id.indexOf('name:')!==0){
+        try{
+          const c=(await rtdb.ref('trivia/categories/'+k.id).once('value')).val();
+          if(c){
+            ev.karaoke.themeId=k.id;ev.karaoke.name=c.name||c.title||ev.karaoke.name;
+            const sg=Array.isArray(c.karaokeSongs)?c.karaokeSongs:(typeof c.karaokeSongs==='string'?c.karaokeSongs.split('\n'):[]);
+            ev.karaoke.songs=sg.map(x=>String(x).trim()).filter(Boolean);
+          }
+        }catch(e){}
+      }
+    }
+    if(src.needPrizes)ev.prizes=String(src.prizes||'').trim()||'Yes';
+    return ev;
+  }
+  async function attachEvents(venue,dk,hqGigs,items){
+    const live=hqGigs.filter(g=>g.status!=='cancelled'&&evOn(g));
+    for(const g of live){
+      const it=items.find(x=>x.gigId===g.id);
+      if(it)it.event=await buildEvent(g,!evKindIs(g.kind));
+    }
+    if(live.length)return;
+    // Events that live only on the Venue Events tab (no gig on the schedule).
+    const snap=await db.collection('socialPosts').where('date','==',dk).get();
+    const tok=v=>normVenueName(v).replace(/[^a-z0-9]/g,'');
+    for(const d of snap.docs){
+      const p=d.data();
+      const m=/\sat\s(.+)$/.exec(String(p.title||''));
+      if(p.type!=='big'||!m||tok(m[1])!==tok(venue.name))continue;
+      const ev=await buildEvent(p,false);
+      if(!ev.name)ev.name=String(p.title).replace(/^(Venue|Big) (Event|Night):\s*/i,'').replace(/\s+at\s+[^]+$/,'');
+      items.push({kind:'Venue Event',source:'Venue Events',cancelled:false,theme:'',host:'Unassigned',event:ev});
+    }
+  }
+  function eventHtml(seg){
+    const ev=seg.event;if(!ev)return '';
+    const row=(l,v)=>`<div class="rnd"><span class="rnd-n">${evEsc(l)}</span><span class="rnd-name">${evEsc(v)}</span></div>`;
+    const k=ev.karaoke;
+    let h=`<div class="ev-block"><div class="ev-title">${ev.pizazz?'★ Pizazz Gig':'Venue Event'}${ev.name?' · '+evEsc(ev.name):''}</div>`;
+    h+=ev.rounds.map(r=>row(r.label,r.name)).join('');
+    if(k)h+=row('Karaoke',k.name);
+    if(ev.prizes)h+=row('Prizes',ev.prizes);
+    if(k&&k.themeId&&k.themeId!==seg.karaokeThemeId){
+      if(k.songs.length)h+=songListHtml(k.songs);
+      h+=karaokeShareHtml({karaokeThemeId:k.themeId,theme:k.name});
+    }
+    return h+'</div>';
+  }
+  function songListHtml(songs){
+    const klItems=songs.map(parseKaraokeLine).filter(Boolean);
+    const klCount=klItems.filter(x=>!x.head).length;
+    return `<details class="kl"><summary class="seg-btn">Song List (${klCount})</summary>
+        <input type="text" class="bn-search" oninput="filterKaraoke(this)" style="width:100%;margin:8px 0;padding:8px 8px 8px 30px;background:transparent;border:1px solid var(--border2);color:inherit;border-radius:0">
+        <div class="kl-list">${klItems.map(x=>x.head?`<div class="kl-head">${evEsc(x.head)}</div>`:`<div class="kl-row"><span class="kl-t">${evEsc(x.title)}</span><span class="kl-a">${evEsc(x.artist)}</span></div>`).join('')}</div></details>`;
   }
 
   function privCard(e){
@@ -714,6 +792,7 @@
     return `<div class="seg-card${active?'':' empty'}">
       <div class="seg-head"><div class="seg-name">${seg.kind||'Gig'}</div>${statusPill(seg)}</div>
       ${seg.theme?`<div class="seg-detail">${seg.theme}</div>`:''}
+      ${eventHtml(seg)}
       ${subLine(seg)}
     </div>`;
   }
@@ -752,6 +831,7 @@
     return `<div class="seg-card${active?'':' empty'}">
       <div class="seg-head"><div class="seg-name">Trivia</div>${statusPill(seg)}</div>
       ${seg.roundList&&seg.roundList.length?seg.roundList.map((n,i)=>`<div class="rnd"><span class="rnd-n">Round ${i+1}</span><span class="rnd-name">${n}</span></div>`).join(''):(seg.theme?`<div class="seg-detail">${seg.theme}</div>`:'')}
+      ${eventHtml(seg)}
       ${subLine(seg)}
       ${btn}
       ${note}
@@ -774,6 +854,7 @@
     return `<div class="seg-card${active?'':' empty'}">
       <div class="seg-head"><div class="seg-name">Bingo</div>${statusPill(seg)}</div>
       ${seg.theme?`<div class="seg-detail">${seg.theme}</div>`:''}
+      ${eventHtml(seg)}
       ${subLine(seg)}
       ${btn}
     </div>`;
@@ -869,12 +950,7 @@
     const active=!seg.cancelled;
     let btn;
     if(active&&seg.songs&&seg.songs.length){
-      const esc2=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-      const klItems=seg.songs.map(parseKaraokeLine).filter(Boolean);
-      const klCount=klItems.filter(x=>!x.head).length;
-      btn=`<details class="kl"><summary class="seg-btn">Song List (${klCount})</summary>
-        <input type="text" placeholder="Search songs…" oninput="filterKaraoke(this)" style="width:100%;margin:8px 0;padding:8px;background:transparent;border:1px solid var(--border2);color:inherit;border-radius:0">
-        <div class="kl-list">${klItems.map(x=>x.head?`<div class="kl-head">${esc2(x.head)}</div>`:`<div class="kl-row"><span class="kl-t">${esc2(x.title)}</span><span class="kl-a">${esc2(x.artist)}</span></div>`).join('')}</div></details>`;
+      btn=songListHtml(seg.songs);
     }else if(active&&!seg.listId&&!seg.theme&&seg.source==='Karaoke Planner'){
       btn=`<div class="seg-note">Regular karaoke tonight — no themed list.</div>`;
     }else if(active&&seg.listId){
@@ -887,6 +963,7 @@
     return `<div class="seg-card${active?'':' empty'}">
       <div class="seg-head"><div class="seg-name">Karaoke</div>${statusPill(seg)}</div>
       ${seg.theme?`<div class="seg-detail">${seg.theme}</div>`:''}
+      ${eventHtml(seg)}
       ${subLine(seg)}
       ${btn}
       ${karaokeShareHtml(seg)}
