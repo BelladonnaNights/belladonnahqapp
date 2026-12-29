@@ -958,6 +958,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('money',this)">Accounting</button>
     <button class="tab" onclick="showTab('hosts',this)">Hosts</button>
     <button class="tab" onclick="showTab('venues',this)">Venues</button>
+    <button class="tab" onclick="showTab('pipeline',this);crmShow('crmdash')">Pipeline</button>
     <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
     <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
@@ -1311,11 +1312,18 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 </div>
 
 <!-- VENUES -->
+<div class="panel" id="panel-pipeline">
+  <div class="subtabs">
+    <button class="subtab active" data-crmtab="crmdash" onclick="crmShow('crmdash')">Dashboard</button>
+    <button class="subtab" data-crmtab="crmpipe" onclick="crmShow('crmpipe')">Board</button>
+  </div>
+  <div class="subpanel active" id="sub-pipeline-crmdash"><div id="crmDash"></div></div>
+  <div class="subpanel" id="sub-pipeline-crmpipe"><div id="crmPipeline"></div></div>
+</div>
+
 <div class="panel" id="panel-venues">
   <div class="subtabs">
     <button class="subtab active" onclick="showSub('venues','manage',this)">Our Venues</button>
-    <button class="subtab" data-crmtab="crmpipe" onclick="crmShow('crmpipe')">Pipeline</button>
-    <button class="subtab" data-crmtab="crmdash" onclick="crmShow('crmdash')">Sales Dashboard</button>
     <button class="subtab" id="invTabBtn" onclick="showSub('venues','invoices',this);invOpen()">Invoices</button>
     <button class="subtab" onclick="showSub('venues','leads',this);renderLeads()" id="leadsTabBtn" style="display:none;">Leads</button>
     <button class="subtab" onclick="showSub('venues','prospects',this);renderProspects()">Prospects</button>
@@ -1324,8 +1332,6 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="subtab" onclick="showSub('venues','stats',this);loadStats()">Stats</button>
     <a href="https://belladonnanights.github.io/belladonna-tools/index.html" class="subtab" target="_blank" style="text-decoration:underline !important;color:var(--text3);">Venue Menu</a>
   </div>
-  <div class="subpanel" id="sub-venues-crmpipe"><div id="crmPipeline"></div></div>
-  <div class="subpanel" id="sub-venues-crmdash"><div id="crmDash"></div></div>
   <div class="subpanel active" id="sub-venues-manage">
     <div class="section-header">
       <div class="section-title">Venues <span class="save-dot" id="venuesSave">Saved ✓</span></div>
@@ -17220,6 +17226,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=12"></script>
-<script src="crm.js?v=3"></script>
+<script src="crm.js?v=4"></script>
 </body>
 </html>

@@ -181,12 +181,13 @@ async function save(k,val){
   }else{persist('venues-list',venues,'venuesSave');hqToast('Saved.');try{window.hqSyncProfile(r.name,{[k]:val},'venue');}catch(e){}}
 }
 function show(sub){
-  const tab=document.querySelector('.tab[onclick*="\'venues\'"]');if(tab&&!document.getElementById('panel-venues').classList.contains('active'))showTab('venues',tab);
-  document.querySelectorAll('#panel-venues .subpanel').forEach(p=>p.classList.toggle('active',p.id==='sub-venues-'+sub));
-  document.querySelectorAll('#panel-venues .subtab').forEach(p=>p.classList.toggle('active',p.dataset.crmtab===sub));
+  const area=/^crm/.test(sub)?'pipeline':'venues';
+  const tab=document.querySelector('.tab[onclick*="\''+area+'\'"]');if(tab&&!document.getElementById('panel-'+area).classList.contains('active'))showTab(area,tab);
+  document.querySelectorAll('#panel-'+area+' .subpanel').forEach(p=>p.classList.toggle('active',p.id==='sub-'+area+'-'+sub));
+  document.querySelectorAll('#panel-'+area+' .subtab').forEach(p=>p.classList.toggle('active',area==='pipeline'?p.dataset.crmtab===sub:(p.getAttribute('onclick')||'').includes("'"+sub+"'")));
 }
 function draw(sub){B().start();if(sub==='crmpipe')pipeline();else dashboard();}
-const active=()=>['crmpipe','crmdash'].find(s=>{const p=document.getElementById('sub-venues-'+s);return p&&p.classList.contains('active')&&p.offsetParent;});
+const active=()=>['crmpipe','crmdash'].find(s=>{const p=document.getElementById('sub-pipeline-'+s);return p&&p.classList.contains('active')&&p.offsetParent;});
 window.crmShow=sub=>{show(sub);draw(sub);window.scrollTo(0,0);};
 window.crmOpen=(t,id)=>openPop({t,id});
 window.crmRefresh=()=>{if(isOpen()){document.getElementById('crmPage').dataset.rec='';if(document.activeElement)document.activeElement.blur();page();}const a=active();if(a)draw(a);};
