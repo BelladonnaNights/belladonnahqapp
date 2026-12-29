@@ -3262,7 +3262,9 @@ function getFilteredSigninGroups(){
     venueBusy:s.venueBusy||'', gotPaid:s.gotPaid||'', tipScale:s.tipScale||'',
     availability:s.checkoutAvailability||s.availability||'', issues:s.issues||'',
     checkinNotes:s.checkinNotes||'', checkoutNotes:s.checkoutNotes||'', photoUrl:s.photoUrl||'', photoUrls:(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls:(s.photoUrl?[s.photoUrl]:[])).filter(u=>typeof u==='string'&&u.startsWith('http')),
-    reviewed:!!s.reviewed
+    reviewed:!!s.reviewed,
+    manualOut:!!s.checkoutManual&&s.status==='OFF',
+    manualOn:s.checkoutManualAt&&s.checkoutManualAt.toDate?s.checkoutManualAt.toDate().toLocaleDateString('en-US',{month:'short',day:'numeric'}):''
   }));
   entries=entries.filter(g=>{
     if(typeF==='cancelled'&&!g.cancelled)return false;
@@ -3356,6 +3358,8 @@ function saveSigninEdit(){
     cancelReason:document.getElementById('seCancelled').checked?document.getElementById('seCancelReason').value.trim():'',
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   };
+  const before=shiftsData.find(x=>x.id===editingSigninId)||{};
+  if(data.checkoutTime&&before.status!=='OFF'&&!data.cancelled)Object.assign(data,{status:'OFF',checkoutManual:true,checkoutManualAt:firebase.firestore.FieldValue.serverTimestamp()});
   db.collection('shifts').doc(editingSigninId).set(data,{merge:true}).then(()=>{
     closeModal('signinEditModal');
     loadShiftsData().then(renderSigninLog);
@@ -3391,6 +3395,7 @@ function renderSigninRow(g){
   const tags=[];
   if(!g.hasCheckout&&!g.cancelled)tags.push('<span class="sg-tag warn">No sign-out</span>');
   if(g.cancelled)tags.push('<span class="sg-tag warn">Cancelled</span>');
+  if(g.manualOut)tags.push('<span class="sg-tag warn">Manual Sign-Out</span>');
   if(g.issues&&!g.cancelled)tags.push('<span class="sg-tag warn">Issue</span>');
   if(g.photoUrl)tags.push('<span class="sg-tag gold">'+((g.photoUrls||[]).length>1?(g.photoUrls.length+' photos'):'Photo')+'</span>');
   if(g.reviewed)tags.push('<span class="sg-tag ok">Reviewed</span>');
@@ -3416,6 +3421,7 @@ function renderSigninRow(g){
       <span class="sg-chev"></span>
     </summary>
     <div class="sg-body">
+      ${g.manualOut?`<div class="signin-notes"><b style="color:var(--text3)">Signed out manually</b> from HQ${g.manualOn?' on '+g.manualOn:''}. The host did not sign out.</div>`:''}
       ${payText?`<div class="signin-notes"><b style="color:var(--text3)">Host pay: </b>${payText}</div>`:''}
       ${detail}
       ${g.issues&&!g.cancelled?`<div class="signin-notes" style="border-left-color:var(--rose);"><b style="color:var(--rose)">Issues: </b>${g.issues}</div>`:''}
@@ -3451,7 +3457,7 @@ function renderSigninSpreadsheet(entries){
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;color:var(--gold);">${g.host||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.venue||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.checkinTime?formatTime12(g.checkinTime):'—'}</td>
-        <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.checkoutTime?formatTime12(g.checkoutTime):'—'}</td>
+        <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.checkoutTime?formatTime12(g.checkoutTime):'—'}${g.manualOut?' <span style="color:var(--gold)">(Manual)</span>':''}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.crowdSize||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.energyLevel||'—'}</td>
         <td style="padding:0.5rem 0.7rem;white-space:nowrap;">${g.tipScale||'—'}</td>
@@ -3537,13 +3543,13 @@ function exportSigninCSV(){
   if(!from||!to){alert('Please set both a from and to date.');return;}
   const rows=shiftsData.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||(a.hostName||'').localeCompare(b.hostName||''));
   if(!rows.length){alert('No records in that date range.');return;}
-  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed','Host Pay'];
+  const headers=['Date','Host','Venue','Check-In Time','Check-Out Time','Crowd Size','Singers','Energy','Venue Busy','Tips','Status','Cancelled','Cancel Reason','Issues','Check-In Notes','Check-Out Notes','Photo URL','Reviewed','Host Pay','Manual Sign-Out'];
   const lines=[headers.join(',')];
   rows.forEach(s=>{
     lines.push([
       s.date,s.hostName||'',s.venue||'',s.checkinTime||'',s.checkoutTime||'',s.crowdSize||'',s.singers||'',s.energyLevel||'',
       s.venueBusy||'',s.tipScale||'',s.checkoutAvailability||s.availability||'',s.cancelled?'Yes':'No',s.cancelReason||'',s.issues||'',
-      s.checkinNotes||'',s.checkoutNotes||'',(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls.join(' '):(s.photoUrl||'')),s.reviewed?'Yes':'No',(!s.cancelled&&window.hqPaidText&&window.hqPaidText(window.hqPaidFor(s.hostName,s.venue,s.date)))||''
+      s.checkinNotes||'',s.checkoutNotes||'',(Array.isArray(s.photoUrls)&&s.photoUrls.length?s.photoUrls.join(' '):(s.photoUrl||'')),s.reviewed?'Yes':'No',(!s.cancelled&&window.hqPaidText&&window.hqPaidText(window.hqPaidFor(s.hostName,s.venue,s.date)))||'',s.checkoutManual?'Yes':'No'
     ].map(csvEscape).join(','));
   });
   const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
