@@ -16274,6 +16274,83 @@ function extraSave(){
   M.hist.push({id:uid(),d:EX.d||today(),v:'',t:EXTRA[EX.k]+(EX.n.trim()?': '+EX.n.trim():''),h:EX.h,fee:0,pay:amt,vp:null,hp:false,n:'',extra:EX.k});
   OPEN['host:'+fullHost(EX.h)]=true;EX=null;view='pay';saveM();
 }
+var PDF=null,PDFSEC=[['sum','Summary'],['venue','Venue Totals'],['events','Events'],['hosts','Host Pay'],['bills','Bills']];
+function lastDay(mk){return mk+'-'+new Date(+mk.slice(0,4),+mk.slice(5),0).getDate();}
+function pdfPreset(k){
+  var t=today(),m=t.slice(0,7);
+  if(k==='month'){PDF.a=m+'-01';PDF.b=lastDay(m);}
+  else if(k==='last'){var p=addM(m,-1);PDF.a=p+'-01';PDF.b=lastDay(p);}
+  else if(k==='year'){PDF.a=t.slice(0,4)+'-01-01';PDF.b=t.slice(0,4)+'-12-31';}
+}
+function pdfHtml(){
+  var a=function(k){return 'data-mnf="pdf" data-k="'+k+'"';};
+  return '<div class="mn-panel"><div class="mn-h">Download A PDF</div><div class="mn-row">'+btn('pdfset','month','This Month')+btn('pdfset','last','Last Month')+btn('pdfset','year','This Year')+'</div>'
+    +'<div class="mn-row">'+field('From',dateIn(a('a'),PDF.a))+field('To',dateIn(a('b'),PDF.b))+'</div><div class="mn-row">'
+    +PDFSEC.map(function(x){return '<label class="mn-chk"><input type="checkbox" '+a(x[0])+(PDF[x[0]]?' checked':'')+'> '+x[1]+'</label>';}).join('')
+    +'</div><div class="mn-row">'+btn('pdfgo','x','Download PDF',true)+'</div></div>';
+}
+function addScript(src){return new Promise(function(ok,no){var x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=function(){x.remove();no();};document.head.appendChild(x);});}
+function pdfLib(){
+  if(window.jspdf&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
+  return addScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(function(){return addScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');});
+}
+function pdfData(a,b){
+  var byM={};months().forEach(function(mk){byM[mk]=invoicesFor(mk);});
+  var within=function(d){return d&&d>=a&&d<=b;};
+  var rows=eventRows(byM).filter(function(r){return within(r.d)&&(r.v||r.fee);}).reverse();
+  var pays=hostLines().filter(function(l){return within(l.date);});
+  var mks=months().filter(function(m){return m>=a.slice(0,7)&&m<=b.slice(0,7);});
+  var ven={},income=0,got=0,open=0;
+  rows.forEach(function(r){
+    if(r.cancel)return;
+    var x=ven[r.v||'No venue']||(ven[r.v||'No venue']={n:0,fee:0,paid:0,open:0});x.n++;x.fee+=r.fee;income+=r.fee;
+    if(r.vp==='yes'){x.paid+=r.fee;got+=r.fee;}else if(r.vp==='no'||r.vp==='wait'){x.open+=r.fee;open+=r.fee;}else x.none=(x.none||0)+r.fee;
+  });
+  var cost=0,hpaid=0,howed=0;
+  pays.forEach(function(l){if(l.extra!=='back')cost+=l.amt;if(l.paid)hpaid+=l.amt;else if(!l.nr&&isDue(l))howed+=l.amt;});
+  var bills=mks.map(function(m){return [mLabel(m),billsTotal(m)];}),bt=bills.reduce(function(s,x){return s+x[1];},0);
+  return {rows:rows,pays:pays,ven:ven,bills:bills,income:income,got:got,open:open,cost:cost,hpaid:hpaid,howed:howed,bt:bt};
+}
+function pdfMake(){
+  var a=PDF.a,b=PDF.b,o=PDF;
+  if(!a||!b||a>b){alert('Choose a From date and a To date, with From first.');return;}
+  pdfLib().then(function(){
+    var d=pdfData(a,b),doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'portrait'}),y=0;
+    var nice=function(x){return isIso(x)?(+x.slice(5,7))+'/'+(+x.slice(8,10))+'/'+x.slice(0,4):x;};
+    var paidTxt=function(date,how){return 'Paid'+(isIso(date)?' '+nice(date):'')+(how?' · '+how:'');};
+    var W=doc.internal.pageSize.getWidth();
+    doc.setFillColor(12,12,12);doc.rect(0,0,W,70,'F');
+    doc.setTextColor(201,168,76);doc.setFont('times','bold');doc.setFontSize(20);doc.text('Belladonna Entertainment',40,34);
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Money Report · '+nice(a)+' to '+nice(b),40,53);
+    y=96;
+    var table=function(title,head,body,foot){
+      if(y>doc.internal.pageSize.getHeight()-110){doc.addPage();y=50;}
+      doc.setTextColor(20,20,20);doc.setFont('times','bold');doc.setFontSize(13);doc.text(title,40,y);
+      doc.autoTable({startY:y+8,head:head?[head]:undefined,body:body.length?body:[['Nothing in this timeframe.']],foot:foot&&body.length?[foot]:undefined,showFoot:'lastPage',
+        margin:{left:40,right:40,bottom:40},theme:'grid',styles:{fontSize:8.5,cellPadding:4,lineColor:[220,214,196],textColor:[25,25,25],overflow:'linebreak'},
+        headStyles:{fillColor:[20,20,20],textColor:[201,168,76]},footStyles:{fillColor:[244,238,220],textColor:[20,20,20],fontStyle:'bold'}});
+      y=doc.lastAutoTable.finalY+28;
+    };
+    if(o.sum)table('Summary',null,[['Income From Venues',money(d.income)],['Venues Have Paid',money(d.got)],['Venues Still Owe',money(d.open)],['No Payment Record',money(d.income-d.got-d.open)],['Host Pay',money(d.cost)],['Hosts Have Been Paid',money(d.hpaid)],['Hosts Still Owed',money(d.howed)],['Bills (whole months)',money(d.bt)],['Net Profit',money(d.income-d.cost-d.bt)]]);
+    if(o.venue){var ks=Object.keys(d.ven).sort();table('Venue Totals',['Venue','Events','Charged','Paid','Still Owed','No Record'],ks.map(function(k){var x=d.ven[k];return [k,x.n,money(x.fee),money(x.paid),money(x.open),money(x.none||0)];}),['Total','',money(d.income),money(d.got),money(d.open),money(d.income-d.got-d.open)]);}
+    if(o.events)table('Events',['Date','Venue','Type','Host','Venue Pays','Venue Status','Host Pay','Host Status'],d.rows.map(function(r){
+      var vs=r.cancel?'Cancelled':r.vp==='yes'?paidTxt(r.vd,r.vm):{no:'Not marked paid',wait:'Bills on the 1st',none:'No record',na:'-'}[r.vp];
+      var hs=r.hp==='yes'?paidTxt(r.hpd,r.hm):{no:'Not marked paid',none:'No record',na:'-'}[r.hp];
+      return [nice(r.d),r.v||'No venue',r.t||'',r.h||'',money(r.fee),vs,money(r.pay),hs];}));
+    if(o.hosts){
+      var by={};d.pays.forEach(function(l){(by[l.host]=by[l.host]||[]).push(l);});
+      if(!d.pays.length)table('Host Pay',null,[]);
+      Object.keys(by).sort().forEach(function(n){
+        var L=by[n];
+        table('Host Pay · '+n,['Date','For','Amount','Status','Check #'],L.map(function(l){var i=hostInfo(l.id);return [nice(l.date),l.what,money(l.amt),l.paid?paidTxt(l.paid,i.method):l.nr?'No record':isDue(l)?'Owed':'Coming up',i.check||''];}),['Total','',money(L.reduce(function(s,l){return s+l.amt;},0)),'','']);
+      });
+    }
+    if(o.bills)table('Bills',['Month','Total'],d.bills.map(function(x){return [x[0],money(x[1])];}),['Total',money(d.bt)]);
+    var n=doc.getNumberOfPages();
+    for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text('Page '+i+' of '+n,W-40,doc.internal.pageSize.getHeight()-20,{align:'right'});}
+    doc.save('Belladonna Money '+a+' to '+b+'.pdf');
+  }).catch(function(e){console.error(e);alert('The PDF could not be made. Check your connection and try again.');});
+}
 function countOf(L){var x=L.filter(function(l){return l.extra;}).length,n=L.length-x,o=[];if(n)o.push(n+' night'+(n===1?'':'s'));if(x)o.push(x+' extra');return o.join(' + ');}
 function memoFor(L){
   var by={};L.forEach(function(l){var k=l.what.split(' \u00b7 ')[0];(by[k]=by[k]||[]).push((+l.date.slice(5,7))+'/'+(+l.date.slice(8,10)));});
@@ -16639,7 +16716,8 @@ function html(){
   var card=function(id,label,val,sub){return '<button type="button" class="mn-card" data-mn="goto" data-k="'+id+'"><span>'+label+'</span><b>'+money(val)+'</b><em>'+sub+'</em></button>';};
   var h='<div class="section-header"><div class="section-title">Money</div></div>';
   h+='<div class="subtabs">'+[['money','Money'],['pay','Host Pay']].map(function(v){return '<button type="button" class="subtab'+(view===v[0]?' active':'')+'" data-mn="view" data-k="'+v[0]+'">'+v[1]+'</button>';}).join('')+'</div>';
-  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+btn('extra','x',EX?'Close extra pay':'+ Add extra pay')+'</div>';
+  h+='<div class="mn-row">'+btn('run','x',RUN?'Close Pay hosts':'Pay hosts',true)+btn('extra','x',EX?'Close extra pay':'+ Add extra pay')+btn('pdf','x',PDF?'Close PDF':'Download PDF')+'</div>';
+  if(PDF)h+=pdfHtml();
   if(EX)h+=extraHtml();
   if(RUN)h+=runHtml(owe);
   if(!M.hist.length)h+='<div class="mn-row">'+btn('import','x','Load my 2026 history',true)+'</div>';
@@ -16792,6 +16870,9 @@ function act(a,k,el){
   else if(a==='addrec'){var nr={id:uid(),d:t,v:'',t:'',h:'',fee:0,pay:0,vp:false,hp:false,n:''};M.hist.push(nr);FLT={m:'',v:'',h:'',s:''};OPEN.records=true;OPEN['rec:'+nr.id]=true;saveM();}
   else if(a==='delrec'){if(!confirm('Delete this record?'))return;M.hist=M.hist.filter(function(r){return r.id!==k;});saveM();}
   else if(a==='year'){var yp=month.split('-');month=yp[0]+'-'+(yp[1]!=='all'?'all':yp[0]===t.slice(0,4)?t.slice(5,7):'01');if(yp[1]==='all'&&month<first())month=first();}
+  else if(a==='pdf'){if(PDF)PDF=null;else{var pm=month.split('-');PDF={sum:true,venue:true,events:true,hosts:true,bills:true,a:pm[0]+'-'+(isAll()?'01':pm[1])+'-01',b:isAll()?pm[0]+'-12-31':lastDay(month)};}}
+  else if(a==='pdfset'){if(PDF)pdfPreset(k);}
+  else if(a==='pdfgo'){if(PDF)pdfMake();return;}
   else if(a==='extra'){EX=EX?null:{h:'',k:'bonus',amt:'',d:t,n:''};}
   else if(a==='exsave'){if(EX)extraSave();}
   else if(a==='import'){var fi=document.getElementById('mnImport');if(fi)fi.click();return;}
@@ -16804,6 +16885,7 @@ function act(a,k,el){
 }
 function change(el){
   if(el.getAttribute('data-mnf')==='run'){var rk=el.getAttribute('data-k');if(el.checked)delete SKIP[rk];else SKIP[rk]=true;render();return;}
+  if(el.getAttribute('data-mnf')==='pdf'){if(PDF)PDF[el.getAttribute('data-k')]=el.type==='checkbox'?el.checked:el.value;return;}
   if(el.getAttribute('data-mnf')==='exf'){if(EX)EX[el.getAttribute('data-k')]=el.value;return;}
   var f=el.getAttribute('data-mnf'),k=el.getAttribute('data-k'),sub=el.getAttribute('data-f'),v=el.type==='checkbox'?el.checked:el.value,x=CACHE[k];
   if(f==='qburl'){var u=v.trim();if(!u)return;if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){alert('That does not look like the web app address. It starts with https://script.google.com and ends with /exec');return;}MAIL.url=u;db.collection('hq_data').doc('lineup-mail').set({value:JSON.stringify(MAIL)}).then(function(){sync(true);}).catch(fail);render();return;}
