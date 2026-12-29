@@ -921,8 +921,8 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
           <div class="admin-section-title">Locations <span style="font-size:0.55rem;color:var(--text3)">(code + display label — add a location once here, it's available everywhere)</span></div>
           <div class="admin-ranks-list" id="adminLocationsList"></div>
           <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
-            <input type="text" id="newLocationCode" placeholder="wa-southsound" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.4rem 0.6rem;font-size:0.72rem;">
-            <input type="text" id="newLocationLabel" placeholder="WA - South Sound" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.4rem 0.6rem;font-size:0.72rem;">
+            <label class="ph-l" style="flex:1"><span>Code</span><input type="text" id="newLocationCode" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.4rem 0.6rem;font-size:0.72rem;"></label>
+            <label class="ph-l" style="flex:1"><span>Display name</span><input type="text" id="newLocationLabel" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.4rem 0.6rem;font-size:0.72rem;"></label>
           </div>
           <button class="admin-add-btn" onclick="adminAddLocation()">+ Add Location</button>
         </div>
@@ -1011,7 +1011,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   <div class="modal" style="max-width:640px;">
     <div class="modal-title">Venue QR Codes</div>
     <div style="font-size:0.72rem;color:var(--text3);line-height:1.6;margin-bottom:0.8rem;">One permanent code per venue. Guests who scan it see whatever is on at that venue <i>tonight</i> &mdash; Music Bingo cards, the karaoke song list, trivia info &mdash; so you print it once and never change it. It works from the schedule, so nothing to update.</div>
-    <div style="display:flex;gap:0.5rem;margin-bottom:0.8rem;"><input class="form-input" id="vqSearch" placeholder="Search venues…" oninput="renderVenueQrList()"><button class="btn-sm" onclick="printVenueQr()">Print all</button></div>
+    <div style="display:flex;gap:0.5rem;margin-bottom:0.8rem;"><input class="form-input" id="vqSearch" oninput="renderVenueQrList()"><button class="btn-sm" onclick="printVenueQr()">Print all</button></div>
     <div id="vqList" style="max-height:55vh;overflow:auto;"></div>
     <div class="modal-actions"><button class="modal-cancel" onclick="document.getElementById('venueQrModal').classList.remove('open')">Close</button></div>
   </div>
@@ -1083,7 +1083,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       <div style="display:flex;gap:0.5rem;"><button class="btn-sm" onclick="syncAllTipHosts()" title="Re-publish every host on the tip-a-host page">Sync Tip Page</button><button class="btn-sm btn-gold" onclick="openRosterModal()">+ Add Host</button></div>
     </div>
     <div class="roster-search">
-      <input type="text" class="roster-search-input" id="rosterSearchName" placeholder="Search by name..." oninput="filterRoster()">
+      <input type="text" class="roster-search-input" id="rosterSearchName" oninput="filterRoster()">
       <select class="roster-filter-select" id="rosterFilterSkill" onchange="filterRoster()"><option value="">All Skills</option></select>
       <select class="roster-filter-select" id="rosterFilterVenue" onchange="filterRoster()"><option value="">All Venues</option></select>
     </div>
@@ -1102,7 +1102,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       </div>
     </div>
     <div class="signin-filters">
-      <input type="text" class="roster-search-input" id="signinSearch" placeholder="Search host, venue, or notes..." oninput="renderSigninLog()" style="flex:2;min-width:160px;">
+      <input type="text" class="roster-search-input" id="signinSearch" oninput="renderSigninLog()" style="flex:2;min-width:160px;">
       <select class="roster-filter-select" id="signinTypeFilter" onchange="renderSigninLog()">
         <option value="">All Entries</option>
         <option value="checkin">Check-Ins</option>
@@ -1187,7 +1187,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
         <button class="btn-sm" onclick="loadHostSetupResponses()">↻ Refresh</button>
       </div>
       <div class="roster-search">
-        <input type="text" class="roster-search-input" id="hsrSearch" placeholder="Search by name or email..." oninput="renderHostSetupResponses()">
+        <input type="text" class="roster-search-input" id="hsrSearch" oninput="renderHostSetupResponses()">
         <select class="roster-filter-select" id="hsrStatusFilter" onchange="renderHostSetupResponses()">
           <option value="">All</option>
           <option value="complete">Completed</option>
@@ -1605,7 +1605,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   </div>
   <div class="subpanel" id="sub-schedule-table">
     <div class="sched-toolbar">
-      <input type="text" class="roster-search-input" id="schedSearch" placeholder="Search venue, host, notes..." oninput="renderScheduleSpreadsheet()" style="flex:2;min-width:160px;">
+      <input type="text" class="roster-search-input" id="schedSearch" oninput="renderScheduleSpreadsheet()" style="flex:2;min-width:160px;">
       <select class="roster-filter-select" id="schedFilterVenue" onchange="renderScheduleSpreadsheet()"><option value="">All Venues</option></select>
       <select class="roster-filter-select" id="schedFilterHost" onchange="renderScheduleSpreadsheet()"><option value="">All Hosts</option></select>
       <select class="roster-filter-select" id="schedFilterStatus" onchange="renderScheduleSpreadsheet()">
@@ -1771,7 +1771,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     </div>
   </div>
   <div class="signin-filters">
-    <input type="text" class="roster-search-input" id="invSearch" placeholder="Search item name or notes..." oninput="renderInventory()" style="flex:2;min-width:160px;">
+    <input type="text" class="roster-search-input" id="invSearch" oninput="renderInventory()" style="flex:2;min-width:160px;">
     <select class="roster-filter-select" id="invTypeFilter" onchange="renderInventory()"><option value="">All Types</option></select>
     <select class="roster-filter-select" id="invHostFilter" onchange="renderInventory()"><option value="">All Hosts</option></select>
     <select class="roster-filter-select" id="invVenueFilter" onchange="renderInventory()"><option value="">All Venues</option></select>
@@ -1795,7 +1795,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     </div>
   </div>
   <div class="signin-filters">
-    <input type="text" class="roster-search-input" id="fbSearch" placeholder="Search question or note text..." oninput="renderTriviaFeedback()" style="flex:2;min-width:160px;">
+    <input type="text" class="roster-search-input" id="fbSearch" oninput="renderTriviaFeedback()" style="flex:2;min-width:160px;">
     <select class="roster-filter-select" id="fbSortBy" onchange="renderTriviaFeedback()">
       <option value="flagged">Most Flagged First</option>
       <option value="recent">Most Recent First</option>
@@ -1814,9 +1814,9 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 <div class="modal-bg" id="inventoryModal">
   <div class="modal" style="max-width:440px;">
     <div class="modal-title" id="inventoryModalTitle">Add Item</div>
-    <div class="form-group"><label class="form-label">Item Name</label><input type="text" class="form-input" id="invName" placeholder="e.g. Shure SM58 Mic #3"></div>
+    <div class="form-group"><label class="form-label">Item Name</label><input type="text" class="form-input" id="invName"></div>
     <div style="display:flex;gap:0.6rem;">
-      <div class="form-group" style="flex:1;"><label class="form-label">Type</label><input type="text" class="form-input" id="invType" list="invTypeList" placeholder="e.g. Microphone"><datalist id="invTypeList"></datalist></div>
+      <div class="form-group" style="flex:1;"><label class="form-label">Type</label><input type="text" class="form-input" id="invType" list="invTypeList"><datalist id="invTypeList"></datalist></div>
       <div class="form-group" style="flex:1;"><label class="form-label">Serial / ID</label><input type="text" class="form-input" id="invSerial"></div>
     </div>
     <div class="form-group"><label class="form-label">Location</label><select class="form-input" id="invLocation"></select></div>
@@ -1891,7 +1891,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
   </div>
   <div class="signin-filters">
     <select class="roster-filter-select" id="scrLoc" onchange="scrChangeLoc()" style="min-width:210px;"></select>
-    <input type="text" class="roster-search-input" id="scrBase" placeholder="Cloudflare folder link (optional), e.g. https://screens.belladonnanights.com/tv/" oninput="scrDirty=true;scrRender()" style="flex:2;min-width:240px;">
+    <label class="ph-l" style="flex:1 1 100%"><span>Cloudflare folder link (optional)</span><input type="text" class="roster-search-input" id="scrBase" oninput="scrDirty=true;scrRender()" style="flex:2;min-width:240px;"></label>
   </div>
   <div id="scrList" style="max-width:860px;"></div>
   <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.8rem;">
@@ -2043,7 +2043,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <button class="btn-sm" onclick="loadAccounts()">↻ Refresh</button>
   </div>
   <div class="roster-search">
-    <input type="text" class="roster-search-input" id="acctSearch" placeholder="Search name, email, username, Host ID, or Venue ID..." oninput="renderAccounts()">
+    <input type="text" class="roster-search-input" id="acctSearch" oninput="renderAccounts()">
     <select class="roster-filter-select" id="acctTypeFilter" onchange="renderAccounts()">
       <option value="">All Types</option>
       <option value="host">Hosts</option>
@@ -2274,7 +2274,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 
     <div class="vm-sec">
       <div class="vm-grid vm-g4">
-        <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>Venue Name</label><input type="text" class="form-input" id="vmName" placeholder="Venue name"></div>
+        <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>Venue Name</label><input type="text" class="form-input" id="vmName"></div>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Location</label><select class="form-input" id="vmLocation"></select></div>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.500-6 4 12 2.500-6H21"/></svg>Status</label><select class="form-input" id="vmStatus" onchange="vmTrialToggle()"><option value="active">Active</option><option value="recurring">Active (recurring gig)</option><option value="trial">Trial</option><option value="norecurring">One-off only</option><option value="inactive">Inactive</option></select></div>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="1.500"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Start Date</label><input type="date" class="form-input" id="vmStartDate"></div>
@@ -2285,10 +2285,10 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec">
       <div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="6" ry="2.500"/><path d="M3 7v5c0 1.400 2.700 2.500 6 2.500s6-1.100 6-2.500V7M3 12v5c0 1.400 2.700 2.500 6 2.500s6-1.100 6-2.500v-5M15 10.500c3.300 0 6 1 6 2.500v5c0 1.400-2.700 2.500-6 2.500"/></svg>Pay &amp; Billing</div>
       <div class="vm-grid vm-g6">
-        <div class="form-group"><label class="form-label">Karaoke</label><input type="text" class="form-input" id="vmAmountKaraoke" placeholder="$"></div>
-        <div class="form-group"><label class="form-label">Bingo</label><input type="text" class="form-input" id="vmAmountBingo" placeholder="$"></div>
-        <div class="form-group"><label class="form-label">Trivia</label><input type="text" class="form-input" id="vmAmountTrivia" placeholder="$"></div>
-        <div class="form-group"><label class="form-label">Event</label><input type="text" class="form-input" id="vmAmountEvents" placeholder="$"></div>
+        <div class="form-group"><label class="form-label">Karaoke</label><input type="text" class="form-input" id="vmAmountKaraoke"></div>
+        <div class="form-group"><label class="form-label">Bingo</label><input type="text" class="form-input" id="vmAmountBingo"></div>
+        <div class="form-group"><label class="form-label">Trivia</label><input type="text" class="form-input" id="vmAmountTrivia"></div>
+        <div class="form-group"><label class="form-label">Event</label><input type="text" class="form-input" id="vmAmountEvents"></div>
         <div class="form-group"><label class="form-label">Paid by</label>
           <select class="form-input" id="vmPayMethod">
             <option value="">Not set</option>
@@ -2305,8 +2305,8 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
       <div class="vm-grid vm-bill" style="margin-top:.6rem">
         <div class="form-group"><label class="form-label">Billing</label><select class="form-input" id="vmBillFreq" onchange="document.getElementById('vmBillDayWrap').style.display=this.value==='gig'?'none':''"><option value="">Monthly</option><option value="gig">Per gig</option></select></div>
         <div class="form-group" id="vmBillDayWrap"><label class="form-label" title="Sigil reminds you a couple of days before this day each month">Bill on day of month</label><select class="form-input" id="vmBillDay"><option value="">1st (default)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="last">Last day</option></select></div>
-        <div class="form-group"><label class="form-label">Monthly amount (optional)</label><input type="text" class="form-input" id="vmBillAmount" placeholder="$ total per invoice"></div>
-        <div class="form-group"><label class="form-label">Billing notes</label><input type="text" class="form-input" id="vmBillNote" placeholder="e.g. QuickBooks, email to owner, collect cash on the 1st"></div>
+        <div class="form-group"><label class="form-label">Monthly amount (optional)</label><input type="text" class="form-input" id="vmBillAmount"></div>
+        <div class="form-group"><label class="form-label">Billing notes</label><input type="text" class="form-input" id="vmBillNote"></div>
         <div class="form-group"><label class="form-label" title="Sigil starts reminding you from this month. Leave empty to start now.">First invoice month (optional)</label><input type="month" class="form-input" id="vmBillStart"></div>
         <div class="form-group"><label class="form-label">Agreement / contract</label><select class="form-input" id="vmAgrSigned"><option value="">Not signed yet</option><option value="yes">Signed</option></select></div>
         <div class="form-group"><label class="form-label">Date signed</label><input type="date" class="form-input" id="vmAgrDate"></div>
@@ -2327,7 +2327,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec">
       <div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 5a3.500 3.500 0 010 7M18 14.500c2.200.7 3.500 2.500 3.500 5.500"/></svg>Contact &amp; Details</div>
       <div class="vm-grid vm-g2">
-        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="vmAddress" placeholder="Street, city, state"></div>
+        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="vmAddress"></div>
         <div class="form-group"><label class="form-label">Hours of service</label><textarea class="form-input" id="vmHours" style="min-height:3.6rem;resize:vertical"></textarea></div>
         <div class="form-group"><label class="form-label">City</label><input class="form-input" id="vmCity"></div>
       </div>
@@ -2344,8 +2344,8 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="vm-sec">
       <div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.500 4.500 0 006.400 0l3-3a4.500 4.500 0 00-6.400-6.400l-1 1M14 10a4.500 4.500 0 00-6.400 0l-3 3a4.500 4.500 0 006.400 6.400l1-1"/></svg>Account Link</div>
       <div class="vm-grid vm-g2">
-        <div class="form-group"><label class="form-label" title="Matched to the Venue ID on their Gateway account. Takes priority over the email.">Venue ID</label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="vmVenueId" placeholder="assigned automatically" readonly style="color:var(--text3);" onblur="lockVmVenueId()"><button type="button" class="hq-btn-ghost" style="padding:0.45rem 0.8rem;" onclick="unlockVmVenueId()">Edit</button></div><div class="vm-hint">Every app finds this venue by its ID. Changing it re-links all apps.</div></div>
-        <div class="form-group"><label class="form-label" title="Backup link to their Belladonna account when no Venue ID is set.">Gateway email</label><input type="text" class="form-input" id="vmGatewayEmail" placeholder="email they signed up with"></div>
+        <div class="form-group"><label class="form-label" title="Matched to the Venue ID on their Gateway account. Takes priority over the email.">Venue ID</label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="vmVenueId" readonly style="color:var(--text3);" onblur="lockVmVenueId()"><button type="button" class="hq-btn-ghost" style="padding:0.45rem 0.8rem;" onclick="unlockVmVenueId()">Edit</button></div><div class="vm-hint">Every app finds this venue by its ID. Changing it re-links all apps.</div></div>
+        <div class="form-group"><label class="form-label" title="Backup link to their Belladonna account when no Venue ID is set.">Gateway email</label><input type="text" class="form-input" id="vmGatewayEmail"></div>
       </div>
       <div class="vm-grid vm-g2" style="margin-top:0.6rem;">
         <div class="form-group" id="vmGatewayStatusWrap" style="display:none;"><label class="form-label">Gateway account</label><span id="vmGatewayStatus" style="font-size:0.76rem;color:var(--text2);"></span></div>
@@ -2362,8 +2362,8 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 
     <div class="vm-sec">
       <div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>Notes &amp; Support</div>
-      <div class="form-group"><textarea class="form-textarea" id="vmNotes" placeholder="Anything worth remembering, internal notes, or support info..." style="min-height:72px;"></textarea></div>
-      <div class="form-group" style="margin-top:.7rem"><label class="form-label" title="Shown to hosts on Venue Perks">Host perks</label><textarea class="form-textarea" id="vmPerks" placeholder="e.g. 50% off food, one free drink" style="min-height:56px;"></textarea></div>
+      <div class="form-group"><textarea class="form-textarea" id="vmNotes" style="min-height:72px;"></textarea></div>
+      <div class="form-group" style="margin-top:.7rem"><label class="form-label" title="Shown to hosts on Venue Perks">Host perks</label><textarea class="form-textarea" id="vmPerks" style="min-height:56px;"></textarea></div>
     </div>
 
     <div class="modal-actions vm-actions">
@@ -2385,7 +2385,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
       <div class="admin-section-title">Add Entry Manually</div>
       <div style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap;">
         <div class="form-group" style="flex:none;"><label class="form-label">Date</label><input type="date" class="form-input" id="vhNewDate" style="width:150px;"></div>
-        <div class="form-group" style="flex:1;min-width:160px;"><label class="form-label">Note</label><input type="text" class="form-input" id="vhNewText" placeholder="What happened"></div>
+        <div class="form-group" style="flex:1;min-width:160px;"><label class="form-label">Note</label><input type="text" class="form-input" id="vhNewText"></div>
         <button class="btn-sm btn-gold" onclick="addVenueHistoryEntry()" style="margin-bottom:0.9rem;">+ Add</button>
       </div>
     </div>
@@ -2422,8 +2422,8 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
 <div class="modal-bg" id="hsqModal">
   <div class="modal" style="max-width:480px;max-height:85vh;overflow-y:auto;">
     <div class="modal-title" id="hsqModalTitle">Edit Question</div>
-    <div class="form-group"><label class="form-label">Question Label</label><textarea class="form-textarea" id="hsqLabel" style="min-height:50px;" placeholder="e.g. What's your T-shirt size?"></textarea></div>
-    <div class="form-group"><label class="form-label">Help Text (optional)</label><input type="text" class="form-input" id="hsqHelp" placeholder="Shown under the question, in smaller text"></div>
+    <div class="form-group"><label class="form-label">Question Label</label><textarea class="form-textarea" id="hsqLabel" style="min-height:50px;"></textarea></div>
+    <div class="form-group"><label class="form-label">Help Text (optional)</label><input type="text" class="form-input" id="hsqHelp"></div>
     <div style="display:flex;gap:0.6rem;">
       <div class="form-group" style="flex:1;"><label class="form-label">Type</label>
         <select class="form-input" id="hsqType" onchange="hsqUpdateTypeUI()">
@@ -2439,7 +2439,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
       </div>
       <div class="form-group" style="flex:none;padding-top:1.6rem;"><label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.78rem;color:var(--text2);"><input type="checkbox" id="hsqRequired" style="width:16px;height:16px;"> Required</label></div>
     </div>
-    <div class="form-group" id="hsqOptionsWrap"><label class="form-label">Options <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(one per line)</span></label><textarea class="form-textarea" id="hsqOptions" style="min-height:80px;" placeholder="Option A&#10;Option B&#10;Option C"></textarea></div>
+    <div class="form-group" id="hsqOptionsWrap"><label class="form-label">Options <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(one per line)</span></label><textarea class="form-textarea" id="hsqOptions" style="min-height:80px;"></textarea></div>
     <div class="form-group" id="hsqShowIfWrap">
       <label class="form-label">Only Show If <span style="font-size:0.6rem;color:var(--text4);text-transform:none;letter-spacing:0;">(optional — leave blank to always show)</span></label>
       <select class="form-input" id="hsqShowIfQuestion" onchange="hsqRenderShowIfValues()" style="margin-bottom:0.5rem;"><option value="">— Always show —</option></select>
@@ -2727,12 +2727,13 @@ function scrRender(){
     const full=scrResolve(r.u),k=full?scrKind(full):'';
     if(k==='img'){const im=document.createElement('img');im.src=full;im.style.cssText='width:100%;height:100%;object-fit:cover;';im.onerror=()=>{th.textContent='NOT FOUND';im.remove();};th.appendChild(im);}
     else th.textContent=k==='video'?'VIDEO':k==='page'?'PAGE':'—';
-    const u=document.createElement('input');u.type='text';u.className='roster-search-input scr-u';u.value=r.u;u.placeholder='File name or full link';u.style.cssText='flex:1;min-width:120px;';
+    const u=document.createElement('input');u.type='text';u.className='roster-search-input scr-u';u.value=r.u;u.style.cssText='flex:1;min-width:120px;';
     u.onchange=()=>{r.u=u.value.trim();scrDirty=true;scrRender();};u.oninput=()=>{r.u=u.value;scrDirty=true;};
-    const s=document.createElement('input');s.type='number';s.min='5';s.max='3600';s.className='roster-search-input';s.value=r.s;s.placeholder='default';s.title='Seconds on screen (blank = the default set in Unbound)';s.style.cssText='flex:none;width:84px;min-width:0;';
+    const s=document.createElement('input');s.type='number';s.min='5';s.max='3600';s.className='roster-search-input';s.value=r.s;s.title='Seconds on screen (blank = the default set in Unbound)';s.style.cssText='flex:none;width:84px;min-width:0;';
     s.oninput=()=>{r.s=s.value.trim();scrDirty=true;};
     const mk=(t,f,ti)=>{const b=document.createElement('button');b.className='btn-sm';b.textContent=t;b.title=ti;b.style.cssText='padding:0.3rem 0.6rem;flex:none;';b.onclick=f;return b;};
-    row.append(n,th,u,s,mk('↑',()=>scrMove(i,-1),'Move up'),mk('↓',()=>scrMove(i,1),'Move down'),mk('✕',()=>scrDel(i),'Remove'));
+    const lb=(t,el,st)=>{const l=document.createElement('label');l.className='ph-l';l.style.cssText=st;const c=document.createElement('span');c.textContent=t;l.append(c,el);return l;};
+    row.append(n,th,lb('File name or full link',u,'flex:1;min-width:120px'),lb('Seconds',s,'flex:none;width:84px'),mk('↑',()=>scrMove(i,-1),'Move up'),mk('↓',()=>scrMove(i,1),'Move down'),mk('✕',()=>scrDel(i),'Remove'));
     box.appendChild(row);
   });
 }
@@ -2803,7 +2804,7 @@ function veKindOf(p){const S=veSets();if(p.evKind&&p.evKind!=='default'&&S[p.evK
 function veSetFor(p){return veSets()[veKindOf(p)];}
 function veTkToggle(p){
   const k=veKindOf(p),b=(id,l)=>'<button type="button" onclick="event.stopPropagation();veKind(\''+escAttr(p.id)+'\',\''+id+'\')" style="cursor:pointer;padding:.25rem .65rem;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);'+(k===id?'background:var(--gold);color:#000;':'background:transparent;color:var(--gold);')+'">'+l+'</button>';
-  return '<div style="display:flex;margin-right:.9rem">'+b('ticketed','Ticketed')+b('nonticketed','Non-ticketed')+'</div>';
+  return '<div class="ve-tk" style="display:flex;margin-right:.9rem">'+b('ticketed','Ticketed')+b('nonticketed','Non-ticketed')+'</div>';
 }
 function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).length;return [n,L.length];}
 function veEvents(){
@@ -2859,7 +2860,7 @@ function veRender(){
   const evs=_veVen?all.filter(p=>veVenueOf(p)===_veVen):all;
   if(!evs.length){el.innerHTML='<div class="empty-state">No upcoming venue events. Events on the HQ schedule and campaigns appear here by themselves.</div>';return;}
   el.innerHTML=evs.map(p=>{const pr=veProg(p),open=!!_veOpenId[p.id];
-    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+(veTime(p)?' \u00B7 '+esc(fmtGigTime(veTime(p))):'')+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
+    return '<div style="border:1px solid var(--border);padding:.7rem 1rem;margin-bottom:.5rem;background:var(--surface)"><div class="ve-head" style="cursor:pointer;display:flex;gap:.7rem;align-items:center" onclick="veTog(\''+escAttr(p.id)+'\')"><span style="color:var(--gold);width:12px">'+(open?'\u25BE':'\u25B8')+'</span><div class="ve-main" style="flex:1;min-width:0"><div style="font-size:.7rem;color:var(--text3)">'+esc(veAway(p.date))+' \u00B7 '+esc(veDayName(p.date))+(veTime(p)?' \u00B7 '+esc(fmtGigTime(veTime(p))):'')+'</div><b>'+esc(veName(p))+'</b>'+(veVenueOf(p)?'<span style="margin-left:.6rem;font-size:.74rem;color:var(--text3)">'+esc(veVenueOf(p))+'</span>':'')+'</div>'+veTkToggle(p)+'<div style="font-size:.78rem;color:var(--text3);white-space:nowrap">'+pr[0]+' of '+pr[1]+' done</div></div>'+
       (open?veNameBox(p)+'<div style="height:5px;background:var(--border);margin:.7rem 0 .4rem"><div style="height:5px;background:var(--gold);width:'+Math.round(pr[0]/pr[1]*100)+'%"></div></div>'+veChecklist(p):'')+'</div>';}).join('');
 }
 function veNameBox(p){
@@ -7186,8 +7187,8 @@ function renderHostSetupBuilder(){
     <div class="admin-section" style="margin-bottom:1rem;">
       <div style="display:flex;gap:0.5rem;align-items:flex-start;margin-bottom:0.6rem;">
         <div style="flex:1;">
-          <input type="text" class="form-input" value="${hsEscHtml(sec.title||'')}" placeholder="Section title" onchange="renameHostSetupSection('${sec.id}',this.value)" style="margin-bottom:0.4rem;font-weight:600;">
-          <input type="text" class="form-input" value="${hsEscHtml(sec.description||'')}" placeholder="Section description (optional)" onchange="describeHostSetupSection('${sec.id}',this.value)" style="font-size:0.75rem;">
+          <label class="ph-l"><span>Section title</span><input type="text" class="form-input" value="${hsEscHtml(sec.title||'')}" onchange="renameHostSetupSection('${sec.id}',this.value)" style="margin-bottom:0.4rem;font-weight:600;"></label>
+          <label class="ph-l"><span>Description (optional)</span><input type="text" class="form-input" value="${hsEscHtml(sec.description||'')}" onchange="describeHostSetupSection('${sec.id}',this.value)" style="font-size:0.75rem;"></label>
         </div>
         <div style="display:flex;flex-direction:column;gap:0.3rem;">
           <button class="action-btn" title="Move up" ${si===0?'disabled':''} onclick="moveHostSetupSection('${sec.id}',-1)">↑</button>
@@ -7927,7 +7928,7 @@ function tpMethodChanged(sel){
   const row=sel.closest('.tip-pay-row');
   const method=sel.value;
   const nameInput=row.querySelector('.tp-name');
-  nameInput.placeholder=tipUsernamePlaceholder(method);
+  
   nameInput.style.display=method==='cash'?'none':'';
   tpRenderPreview(row);
 }
@@ -7937,9 +7938,9 @@ function addTipPayRow(p){
   document.getElementById('tipPayRows').insertAdjacentHTML('beforeend',
     `<div class="tip-pay-row">
       <div class="tp-top"><select class="form-input tp-method" onchange="tpMethodChanged(this)">${opts}</select><button type="button" class="tp-del" onclick="this.closest('.tip-pay-row').remove()" title="Remove">✕</button></div>
-      <input type="text" class="form-input tp-name" placeholder="${tipEsc(tipUsernamePlaceholder(p.method))}" value="${tipEsc(p.name)}" oninput="tpRenderPreview(this.closest('.tip-pay-row'))" style="${p.method==='cash'?'display:none;':''}">
+      <label class="ph-l"><span>Username or number</span><input type="text" class="form-input tp-name" value="${tipEsc(p.name)}" oninput="tpRenderPreview(this.closest('.tip-pay-row'))" style="${p.method==='cash'?'display:none;':''}"></label>
       <div class="tp-link-preview"></div>
-      <input type="text" class="form-input tp-qr" placeholder="QR code image URL (Cloudflare) — saved for later, not shown on the tip page" value="${tipEsc(p.qr)}">
+      <label class="ph-l"><span>QR code image link (saved, not shown on the tip page)</span><input type="text" class="form-input tp-qr" value="${tipEsc(p.qr)}"></label>
     </div>`);
   tpRenderPreview(document.querySelector('#tipPayRows .tip-pay-row:last-child'));
 }
@@ -8674,7 +8675,7 @@ function renderAccounts(){
         ${a.accountType==='venue' ? `
         <div style="flex:1;">
           <div style="font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;">Venue ID <span style="opacity:0.7;">— links to Our Venues</span></div>
-          <div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" value="${(a.venueId||'').replace(/"/g,'&quot;')}" placeholder="not set" onchange="setAcctVenueId('${a.uid}',this.value)" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem 0.5rem;font-size:0.72rem;">${a.venueId?'':`<button type="button" style="background:none;border:1px solid var(--border);color:var(--text3);border-radius:6px;padding:0.28rem 0.6rem;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;white-space:nowrap;" onclick="assignAcctVenueId('${a.uid}',this)">Assign from name</button>`}</div>
+          <div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" value="${(a.venueId||'').replace(/"/g,'&quot;')}" onchange="setAcctVenueId('${a.uid}',this.value)" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem 0.5rem;font-size:0.72rem;">${a.venueId?'':`<button type="button" style="background:none;border:1px solid var(--border);color:var(--text3);border-radius:6px;padding:0.28rem 0.6rem;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;white-space:nowrap;" onclick="assignAcctVenueId('${a.uid}',this)">Assign from name</button>`}</div>
         </div>` : a.accountType==='host' ? `
         <div style="flex:1;">
           <div style="font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;">Host ID <span style="opacity:0.7;">— links to Host Roster</span></div>
@@ -8686,7 +8687,7 @@ function renderAccounts(){
         </div>
         <div style="flex:1;">
           <div style="font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:0.3rem;">Venue ID</div>
-          <input type="text" value="${(a.venueId||'').replace(/"/g,'&quot;')}" placeholder="not set" onchange="setAcctVenueId('${a.uid}',this.value)" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem 0.5rem;font-size:0.72rem;">
+          <input type="text" value="${(a.venueId||'').replace(/"/g,'&quot;')}" onchange="setAcctVenueId('${a.uid}',this.value)" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem 0.5rem;font-size:0.72rem;">
         </div>`}
       </div>
         </div>
@@ -8875,7 +8876,7 @@ function acctHostIdField(a){
   const box='width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text3);padding:0.3rem 0.5rem;font-size:0.72rem;';
   const btn='background:none;border:1px solid var(--border);color:var(--text3);border-radius:6px;padding:0.28rem 0.6rem;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;white-space:nowrap;';
   return `<div style="display:flex;gap:0.4rem;align-items:center;">
-    <input type="text" value="${v}" placeholder="not set" readonly onchange="setAcctHostId('${a.uid}',this.value)" onblur="lockHostIdInput(this)" style="${box}">
+    <input type="text" value="${v}" readonly onchange="setAcctHostId('${a.uid}',this.value)" onblur="lockHostIdInput(this)" style="${box}">
     ${a.hostId?`<button type="button" style="${btn}" onclick="unlockHostIdInput(this)">Edit</button>`
       :`<button type="button" style="${btn}" onclick="assignAcctHostId('${a.uid}',this)">Assign next</button>`}
   </div>`;
@@ -10727,7 +10728,7 @@ function vWren(){
   let h='<div class="tm-sec">Callouts ('+c.openCalls.length+' nobody has picked up)</div><div class="tm-hint">Log it when a host cannot make a shift. Mark who covered it, or that nobody did. Open callouts in the next 3 days show up in your Gazette.</div>';
   const open=c.callouts.filter(x=>x.status==='open');
   if(!open.length)h+='<div class="tm-empty">No open callouts.</div>';
-  open.forEach(x=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">open</span><b>'+esc(x.host||'Host')+'</b> · '+esc(x.venue||'')+' · '+esc(fmtEv(x.date))+'</div>'+(x.reason?'<div class="t2">'+esc(x.reason)+'</div>':'')+'<div class="tm-row"><input class="tm-in" id="cb-'+esc(x.id)+'" placeholder="Who covered it?" style="max-width:200px"><button class="tm-b pri" data-act="cdcover" data-id="'+esc(x.id)+'">Covered</button><button class="tm-b dim red" data-act="cdnobody" data-id="'+esc(x.id)+'">Nobody took it</button></div></div>';});
+  open.forEach(x=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">open</span><b>'+esc(x.host||'Host')+'</b> · '+esc(x.venue||'')+' · '+esc(fmtEv(x.date))+'</div>'+(x.reason?'<div class="t2">'+esc(x.reason)+'</div>':'')+'<div class="tm-row"><label class="ph-l"><span>Who covered it?</span><input class="tm-in" id="cb-'+esc(x.id)+'" style="max-width:200px"></label><button class="tm-b pri" data-act="cdcover" data-id="'+esc(x.id)+'">Covered</button><button class="tm-b dim red" data-act="cdnobody" data-id="'+esc(x.id)+'">Nobody took it</button></div></div>';});
   h+=det('cdadd','Log a callout','<div class="tm-fg"><div><label class="tm-lbl">Host</label><input class="tm-in" id="cd-host"></div><div><label class="tm-lbl">Venue</label><input class="tm-in" id="cd-venue"></div><div><label class="tm-lbl">Shift date</label><input class="tm-in" id="cd-date" type="date"></div><div class="full"><label class="tm-lbl">Reason (optional)</label><textarea class="tm-ta" id="cd-reason" style="min-height:3.2rem;resize:vertical;"></textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="cdaddcall">Save callout</button></div>');
   h+='<div class="tm-sec">Checkout flags, last 14 days ('+c.flags.length+')</div><div class="tm-hint">Late check-ins (more than 20 minutes after start), checkouts never finished, and checkouts missing most of the details.</div>';
   if(!c.flags.length)h+='<div class="tm-empty">Nothing flagged.</div>';
@@ -11005,7 +11006,7 @@ function renderTasks(){
   if(S.tasksSig===sig&&el.firstChild)return;S.tasksSig=sig;
   const u=$('#tk-url'),k=$('#tk-key');const uv=u?u.value:tkLS('url'),kv=k?k.value:tkLS('key');
   let h='<div class="tm-hint">Scheduled tasks run your team. For each one: tap <b>Copy task</b>, make a new scheduled task there, paste, and set the time shown. Then tick <b>Updated in Claude</b>. If the task changes later, the tick clears and says so, which means you need to copy it again and replace it in Claude.</div>';
-  h+='<div class="tm-hint"><b>One-time setup.</b> These two boxes hold the HQ door address and your key. They stay in this browser only, and the copied tasks fill them in for you.</div><div class="tm-fg"><div><label class="tm-lbl">HQ door address</label><input class="tm-in" id="tk-url" placeholder="Shown after the deploy" value="'+esc(uv)+'"></div><div><label class="tm-lbl">Secret key</label><input class="tm-in" id="tk-key" type="password" placeholder="The key you set" value="'+esc(kv)+'"></div></div>';
+  h+='<div class="tm-hint"><b>One-time setup.</b> These two boxes hold the HQ door address and your key. They stay in this browser only, and the copied tasks fill them in for you.</div><div class="tm-fg"><div><label class="tm-lbl">HQ door address</label><input class="tm-in" id="tk-url" value="'+esc(uv)+'"></div><div><label class="tm-lbl">Secret key</label><input class="tm-in" id="tk-key" type="password" value="'+esc(kv)+'"></div></div>';
   TASKS.forEach((t,i)=>{const st=tkState(i);h+='<div class="tm-item"><div class="t1"><b>'+(i+1)+'. '+esc(t.name)+'</b> <span class="tm-tag">'+esc(t.who)+'</span>'+(st==='stale'?' <span class="tm-tag warn">Changed since you updated it</span>':'')+'</div><div class="t2"><b style="color:var(--ac)">When:</b> '+(S.whenEdit===i?'<input class="tm-in" id="tk-when-'+i+'" style="max-width:18rem" value="'+esc(tkWhen(i))+'"> <button class="tm-b pri" data-act="whensave" data-i="'+i+'">Save</button><button class="tm-b dim" data-act="whencancel" data-i="'+i+'">Cancel</button>':esc(tkWhen(i))+' <button class="tm-b dim" data-act="whenedit" data-i="'+i+'" title="Edit this note about when it runs">Edit</button>')+'</div><div class="t2">'+esc(t.plain)+'</div><div class="tm-row"><button class="tm-b pri" data-act="copytask" data-i="'+i+'">Copy task</button><label style="display:inline-flex;align-items:center;gap:.4rem;margin-left:.8rem;font-size:.85rem"><input type="checkbox" data-chg="tkdone" data-i="'+i+'"'+(st==='ok'?' checked':'')+'><span>Updated in Claude</span></label></div></div>';});
   el.innerHTML=h;
   if(!S.tkL){S.tkL=1;el.addEventListener('input',e=>{if(e.target.id==='tk-url')tkLS('url',e.target.value);if(e.target.id==='tk-key')tkLS('key',e.target.value);});}
@@ -11165,7 +11166,7 @@ function draftCard(dr,withPrice){
   return '<div class="tm-item'+(S.open['c_dr'+dr.id]?'':' folded')+'" id="dc-'+esc(dr.id)+'"><div class="t1 fold" data-act="fold" data-id="dr'+esc(dr.id)+'">'+head+'</div>'+
     '<div class="t2">'+esc(dr.kind==='n1'?'First nudge':dr.kind==='n2'?'Final nudge':dr.kind==='review'?'Review reply':dr.kind==='thanks'?'Thank-you':dr.kind==='email'?'Cold email':dr.kind==='email2'?'Cold email (touch 2)':dr.kind==='email3'?'Cold email (touch 3)':dr.kind==='cold'?'Cold email':dr.kind==='dm'?'Extra Instagram DM':dr.kind==='colddm'?'Instagram message (touch)':dr.kind==='reviewask'?'Review request':dr.kind==='checkin'?'Venue check-in':dr.kind==='paperwork'?'Paperwork reminder':dr.kind==='seo'?'SEO fix':'Reply and quote')+' · drafted '+fmtDay(dr.createdAt)+'</div>'+
     optBar('d'+dr.id,OP.n,OP.i)+'<textarea class="tm-ta" style="margin-top:.6rem" data-did="'+esc(dr.id)+'">'+esc(OP.text||'')+'</textarea>'+pickBar('d'+dr.id,dr.picks,dr.redraft)+(dr.rewrite?'<div class="t2" style="color:var(--text3)">Rewrite requested '+esc(fmtDay(dr.rewrite.at))+'. '+(dr.agent==='raven'?'Raven writes four new versions on her next Lead run (weekdays 7 am)':'Quill writes four new versions on his next run')+', and the prompt was copied if you want it sooner.</div>':'')+
-    '<div class="tm-row">'+(withPrice?'<input class="tm-in s" data-pid="'+esc(dr.id)+'" placeholder="Quoted $" value="'+esc(l&&l.quotedPrice||'')+'">':'')+
+    '<div class="tm-row">'+(withPrice?'<label class="ph-l"><span>Quoted $</span><input class="tm-in s" data-pid="'+esc(dr.id)+'" value="'+esc(l&&l.quotedPrice||'')+'"></label>':'')+
     (OT_KIND[dr.kind]
       ?'<button class="tm-b pri" data-act="approve" data-mode="sent" data-id="'+esc(dr.id)+'" title="Mark as sent. Logs it in the outreach history. Raven picks it up on her next run." aria-label="Mark as sent">&#10003;</button>'+
         '<button class="tm-b" data-act="copydraft" data-id="'+esc(dr.id)+'">Copy</button>'+
@@ -11185,14 +11186,14 @@ function leadForm(){
   const names=Array.from(new Set(DEFAULT_SITES.concat(S.sites.filter(s=>s.type!=='presence').map(s=>s.name).filter(Boolean))));
   return '<datalist id="lfSites">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'+
   '<div class="tm-fg">'+
-  '<div><label class="tm-lbl">Site</label><input class="tm-in" id="lf-site" list="lfSites" placeholder="GigSalad"></div>'+
+  '<div><label class="tm-lbl">Site</label><input class="tm-in" id="lf-site" list="lfSites"></div>'+
   '<div><label class="tm-lbl">Client</label><input class="tm-in" id="lf-client"></div>'+
-  '<div><label class="tm-lbl">Event type</label><input class="tm-in" id="lf-type" placeholder="Wedding, birthday, bar night"></div>'+
+  '<div><label class="tm-lbl">Event type</label><input class="tm-in" id="lf-type"></div>'+
   '<div><label class="tm-lbl">Event date</label><input class="tm-in" id="lf-date" type="date"></div>'+
   '<div><label class="tm-lbl">Location</label><input class="tm-in" id="lf-loc"></div>'+
   '<div><label class="tm-lbl">Guests</label><input class="tm-in" id="lf-heads" inputmode="numeric"></div>'+
   '<div><label class="tm-lbl">Budget</label><input class="tm-in" id="lf-budget"></div>'+
-  '<div><label class="tm-lbl">Link</label><input class="tm-in" id="lf-link" placeholder="https://"></div>'+
+  '<div><label class="tm-lbl">Link</label><input class="tm-in" id="lf-link"></div>'+
   '<div class="full"><label class="tm-lbl">Their message</label><textarea class="tm-ta" id="lf-msg" style="min-height:90px"></textarea></div></div>'+
   '<div class="tm-row"><button class="tm-b pri" data-act="addlead">Add lead</button></div>';
 }
@@ -11393,14 +11394,14 @@ function venueCard(v,fold){
   if(st!=='onboarding'&&S.logFor!==v.id)h+='<button class="tm-b'+(st==='target'||st==='followup'?' pri':'')+'" data-act="openlog" data-id="'+esc(v.id)+'">Log visit</button>';
   if(st==='target'||st==='followup'||st==='cold'||!v.stage){
     const em=emailOf(v),T=otTouches(v),n=T.length,sent=n>0||v.emailedAt;
-    if(!em)h+='<input class="tm-in s" style="width:12rem" data-email="'+esc(v.id)+'" placeholder="their email" value="">';
+    if(!em)h+='<label class="ph-l"><span>Their email</span><input class="tm-in s" style="width:12rem" data-email="'+esc(v.id)+'" value=""></label>';
     if(!v.conversation){
       const waitingDr=(S.drafts||[]).find(d=>d.venueId===v.id&&OT_KIND[d.kind]&&d.status==='pending');
       if(waitingDr)h+='<button class="tm-b dim" disabled style="opacity:.85;cursor:default" title="Open Raven\'s desk, Leads/Cold Emails, to copy it, send it, and mark it sent">Sent to Raven: Leads/Cold Emails</button>';
       else if(n<3){const nk=n===0?'email':n===1?'email2':'email3';
         h+='<button class="tm-b" data-act="emailvenue" data-id="'+esc(v.id)+'" data-kind="'+nk+'">Draft touch '+(n+1)+' email</button>';
         if(v.instagram)h+='<button class="tm-b dim" data-act="emailvenue" data-id="'+esc(v.id)+'" data-kind="colddm">Draft touch '+(n+1)+' as an Instagram DM instead</button>';}
-      if(!v.instagram)h+='<input class="tm-in s" style="width:10rem" data-ig="'+esc(v.id)+'" placeholder="@instagram"><button class="tm-b dim" data-act="saveig" data-id="'+esc(v.id)+'">Save Instagram</button>';
+      if(!v.instagram)h+='<label class="ph-l"><span>Their Instagram</span><input class="tm-in s" style="width:10rem" data-ig="'+esc(v.id)+'"></label><button class="tm-b dim" data-act="saveig" data-id="'+esc(v.id)+'">Save Instagram</button>';
       else if(otExtraDmDue(v)&&otExtraDmDue(v)<=isoDay(now))h+='<button class="tm-b" data-act="emailvenue" data-id="'+esc(v.id)+'" data-kind="dm">Draft the one extra DM</button>';
       if(sent)h+='<button class="tm-b" data-act="vreplied" data-id="'+esc(v.id)+'">They replied</button>';
     }else h+='<button class="tm-b pri" data-act="vresume" data-id="'+esc(v.id)+'">Resume outreach</button>';
@@ -12280,7 +12281,7 @@ function printRunHtml(){
       (ready.length?'<div class="tm-row"><button class="tm-b pri" data-act="wddelivered" data-ids="'+esc(ready.map(r=>r.id).join(','))+'">Delivered</button></div>':'')+'</div>';});
   h+='<div class="tm-sec">Ask the host ('+p.unk.length+')</div><div class="tm-hint">These requests do not say which categories. Draft a question to the host, then type the answer in here.</div>';
   if(!p.unk.length)h+='<div class="tm-empty">Every request names its categories.</div>';
-  p.unk.forEach(r=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">which ones?</span><b>'+esc(r.item)+'</b> &middot; '+esc(r.venue||'?')+(r.host?' &middot; '+esc(r.host):'')+(r.askedAt?' <span class="tm-tag">asked '+esc(fmtDay(r.askedAt))+'</span>':'')+'</div><div class="t2">'+esc(String(r.note||'').slice(0,140))+'</div><div class="tm-row"><input class="tm-in" style="flex:1;min-width:140px" id="wc-'+esc(r.id)+'" placeholder="Categories they told you, e.g. 90s, Country">'+'<button class="tm-b pri" data-act="wdcat" data-id="'+esc(r.id)+'">Save</button>'+(r.askedAt?'':'<button class="tm-b" data-act="wdask" data-id="'+esc(r.id)+'">Draft question to host</button>')+'</div></div>';});
+  p.unk.forEach(r=>{h+='<div class="tm-item"><div class="t1"><span class="tm-tag warn">which ones?</span><b>'+esc(r.item)+'</b> &middot; '+esc(r.venue||'?')+(r.host?' &middot; '+esc(r.host):'')+(r.askedAt?' <span class="tm-tag">asked '+esc(fmtDay(r.askedAt))+'</span>':'')+'</div><div class="t2">'+esc(String(r.note||'').slice(0,140))+'</div><div class="tm-row"><label class="ph-l" style="flex:1;min-width:140px"><span>Categories they told you</span><input class="tm-in" style="flex:1;min-width:140px" id="wc-'+esc(r.id)+'"></label>'+'<button class="tm-b pri" data-act="wdcat" data-id="'+esc(r.id)+'">Save</button>'+(r.askedAt?'':'<button class="tm-b" data-act="wdask" data-id="'+esc(r.id)+'">Draft question to host</button>')+'</div></div>';});
   const dr=S.drafts.filter(d=>d.agent==='warden'&&d.status==='pending');
   if(dr.length){h+='<div class="tm-sec">Questions to approve ('+dr.length+')</div>';dr.forEach(x=>h+=draftCard(x,false));}
   return h;
@@ -12310,7 +12311,7 @@ function vThorne(){
     h+='<div class="tm-item"><div class="t1"><span class="tm-tag">'+esc(x.type||'Other')+'</span><b>'+esc(x.title)+'</b> '+tag+'</div>'+(x.venue||x.notes?'<div class="t2">'+[x.venue,x.notes].filter(Boolean).map(esc).join(' · ')+'</div>':'')+
       '<div class="tm-row"><button class="tm-b pri" data-act="wdtask" data-id="'+esc(x.id)+'" data-s="done">Done</button><button class="tm-b dim red" data-act="wdtask" data-id="'+esc(x.id)+'" data-s="remove">Remove</button></div></div>';
   });
-  h+=det('wdtk','Add a prep task','<div class="tm-fg"><div class="full"><label class="tm-lbl">What needs doing</label><input class="tm-in" id="wt-title" placeholder="e.g. Write a Halloween movies trivia category"></div><div><label class="tm-lbl">Type</label><select class="tm-sel" id="wt-type">'+WD_TYPES.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></div><div><label class="tm-lbl">Needed by</label><input class="tm-in" id="wt-date" type="date"></div><div class="full"><label class="tm-lbl">Venue or gig (optional)</label><input class="tm-in" id="wt-venue"></div></div><div class="tm-row"><button class="tm-b pri" data-act="wdaddtask">Add</button></div>',false);
+  h+=det('wdtk','Add a prep task','<div class="tm-fg"><div class="full"><label class="tm-lbl">What needs doing</label><input class="tm-in" id="wt-title"></div><div><label class="tm-lbl">Type</label><select class="tm-sel" id="wt-type">'+WD_TYPES.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></div><div><label class="tm-lbl">Needed by</label><input class="tm-in" id="wt-date" type="date"></div><div class="full"><label class="tm-lbl">Venue or gig (optional)</label><input class="tm-in" id="wt-venue"></div></div><div class="tm-row"><button class="tm-b pri" data-act="wdaddtask">Add</button></div>',false);
   if(w.big.length){
     h+='<div class="tm-sec">Coming up that may need prep ('+w.big.length+')</div>';
     w.big.forEach(g=>{h+='<div class="tm-item"><div class="t1"><b>'+esc(g.bigName||'Venue Event')+'</b> · '+esc(g.venue||'')+'</div><div class="t2">'+esc(fmtEv(g.date))+(g.kind?' · '+esc(g.kind):'')+'</div><div class="tm-row"><button class="tm-b" data-act="wdbigprep" data-id="'+esc(g.id)+'">Add a prep task</button></div></div>';});
@@ -12438,8 +12439,8 @@ function vLedger(){
     if(l.stage==='lost'&&l.lostReason)bits.push('lost: '+esc(l.lostReason));
     if(bits.length)h+='<div class="t2">'+bits.join(' · ')+'</div>';
     if(l.stage==='new'||l.stage==='quoted'){
-      h+='<div class="tm-row"><input class="tm-in s" data-bk="'+esc(l.id)+'" placeholder="Booked $"><button class="tm-b pri" data-act="book" data-id="'+esc(l.id)+'">Booked</button>'+
-        '<input class="tm-in s" data-ls="'+esc(l.id)+'" placeholder="Lost because"><button class="tm-b red" data-act="lost" data-id="'+esc(l.id)+'">Lost</button></div>';
+      h+='<div class="tm-row"><label class="ph-l"><span>Booked $</span><input class="tm-in s" data-bk="'+esc(l.id)+'"></label><button class="tm-b pri" data-act="book" data-id="'+esc(l.id)+'">Booked</button>'+
+        '<label class="ph-l"><span>Lost because</span><input class="tm-in s" data-ls="'+esc(l.id)+'"></label><button class="tm-b red" data-act="lost" data-id="'+esc(l.id)+'">Lost</button></div>';
     }else{
       h+='<div class="tm-row"><button class="tm-b dim" data-act="reopen" data-id="'+esc(l.id)+'">Reopen</button></div>';
     }
@@ -12551,7 +12552,7 @@ function siteSpec(name){return SITE_SPECS.find(x=>x.m.test(String(name||'')))||{
 function mineTodos(s){
   const tds=Object.entries(s.todos||{}).filter(e=>e[1]&&e[1].t).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),open=tds.filter(e=>!e[1].done).length;
   return '<div class="t2" style="margin-top:.5rem"><b style="color:var(--ac)">My to-dos ('+open+' open)</b></div>'+tds.map(e=>'<div class="t2" style="display:flex;gap:.5rem;align-items:flex-start"><label style="flex:1;display:flex;gap:.5rem;align-items:flex-start;cursor:pointer"><input type="checkbox" data-chg="sitetodo" data-id="'+esc(s.id)+'" data-k="'+esc(e[0])+'"'+(e[1].done?' checked':'')+' style="margin-top:.2rem"><span style="'+(e[1].done?'text-decoration:line-through;opacity:.6':'')+'">'+esc(e[1].t)+'</span></label><button class="tm-b dim" data-act="sitetododel" data-id="'+esc(s.id)+'" data-k="'+esc(e[0])+'" title="Remove" aria-label="Remove">&times;</button></div>').join('')+
-    '<div class="tm-row"><input class="tm-in" id="st-new-'+esc(s.id)+'" placeholder="e.g. Make the verification video, then submit it" style="flex:1;min-width:200px"><button class="tm-b" data-act="sitetodoadd" data-id="'+esc(s.id)+'">Add</button></div>';
+    '<div class="tm-row"><label class="ph-l" style="flex:1;min-width:200px"><span>New to-do</span><input class="tm-in" id="st-new-'+esc(s.id)+'" style="flex:1;min-width:200px"></label><button class="tm-b" data-act="sitetodoadd" data-id="'+esc(s.id)+'">Add</button></div>';
 }
 function mirrorItemCard(dr,isBank){
   const OP=optState('d'+dr.id,dr.body);
@@ -12729,7 +12730,7 @@ function offersBlock(id,name,ctx){
   const ln=(t,v)=>v?'<div style="font-size:.8rem;margin:.2rem 0"><b>'+t+':</b> '+esc(v)+'</div>':'';
   let h='<div class="offers-box" data-id="'+esc(id)+'" data-name="'+esc(name||'')+'" data-ctx="'+esc(ctx)+'" style="border:1px solid var(--border,#444);border-radius:8px;padding:.7rem .8rem;margin:.6rem 0"><div style="font-weight:600;margin-bottom:.4rem">What this place offers <span style="font-weight:400;font-size:.72rem;opacity:.7">(same info as on Iris\'s desk)</span></div><div>'+
     CU_TAGS.map(t=>'<label style="display:inline-flex;gap:.3rem;align-items:center;margin:0 .8rem .3rem 0;font-size:.8rem"><input type="checkbox" data-ob="'+esc(x)+'" value="'+t[0]+'"'+(tg.indexOf(t[0])>=0?' checked':'')+'>'+t[1]+'</label>').join('')+'</div>'+
-    '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem"><input class="form-input" style="width:8rem" id="ob-cap-'+esc(x)+'" placeholder="Capacity" value="'+esc(p.capacity||'')+'"><input class="form-input" type="number" min="0" style="width:8rem" id="ob-pool-'+esc(x)+'" placeholder="Pool tables" value="'+esc(p.poolTables==null?'':p.poolTables)+'"><input class="form-input" type="number" min="0" style="width:8rem" id="ob-dart-'+esc(x)+'" placeholder="Dart boards" value="'+esc(p.dartBoards==null?'':p.dartBoards)+'"><input class="form-input" style="flex:1;min-width:200px" id="ob-note-'+esc(x)+'" placeholder="e.g. Big covered patio, great for movie nights" value="'+esc(p.notes||'')+'">'+(ctx==='pr'?'<button type="button" class="btn-sm" data-id="'+esc(id)+'" data-name="'+esc(name||'')+'" data-ctx="'+esc(ctx)+'" onclick="obSave(this)">Save</button>':'')+'</div>'+(ctx==='pr'?'':'<div style="font-size:.72rem;opacity:.65;margin-top:.3rem">Saves when you press Save below.</div>');
+    '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem"><label class="ph-l"><span>Capacity</span><input class="form-input" style="width:8rem" id="ob-cap-'+esc(x)+'" value="'+esc(p.capacity||'')+'"></label><label class="ph-l"><span>Pool tables</span><input class="form-input" type="number" min="0" style="width:8rem" id="ob-pool-'+esc(x)+'" value="'+esc(p.poolTables==null?'':p.poolTables)+'"></label><label class="ph-l"><span>Dart boards</span><input class="form-input" type="number" min="0" style="width:8rem" id="ob-dart-'+esc(x)+'" value="'+esc(p.dartBoards==null?'':p.dartBoards)+'"></label><label class="ph-l" style="flex:1;min-width:200px"><span>Note</span><input class="form-input" style="flex:1;min-width:200px" id="ob-note-'+esc(x)+'" value="'+esc(p.notes||'')+'"></label>'+(ctx==='pr'?'<button type="button" class="btn-sm" data-id="'+esc(id)+'" data-name="'+esc(name||'')+'" data-ctx="'+esc(ctx)+'" onclick="obSave(this)">Save</button>':'')+'</div>'+(ctx==='pr'?'':'<div style="font-size:.72rem;opacity:.65;margin-top:.3rem">Saves when you press Save below.</div>');
   h+=researchHtml(name);
   return h+'</div>';
 }
@@ -12854,7 +12855,7 @@ function renderProspects(force){
   const list=all.filter(v=>v.stage!=='lead'&&(PR.showDup||!window.hqDupWhere(v.name,v.id))&&(PR.stage?prStage(v)===PR.stage:true)&&(!PR.sh||(PR.sh==='ig'?v.igHeart:PR.sh==='fb'?v.fbHeart:(v.igHeart||v.fbHeart)))&&(!PR.city||v.city===PR.city)&&(!q||[v.name,v.city,v.address,v.contact,v.contactName,v.pitch,v.evidence].join(' ').toLowerCase().indexOf(q)>=0)).sort((a,b)=>((PR_RANK[prStage(a)]!=null?PR_RANK[prStage(a)]:3)-(PR_RANK[prStage(b)]!=null?PR_RANK[prStage(b)]:3))||(prLastTouch(b)-prLastTouch(a))||String(a.name).localeCompare(String(b.name)));
   const keep=document.activeElement&&document.activeElement.id;
   const stages=['yes','onboarding','followup','target','closed','no','gonecold'];
-  let h='<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem"><input class="form-input" id="prQ" style="flex:1;min-width:180px" placeholder="Search prospects" value="'+esc(PR.q)+'" oninput="PR.q=this.value;renderProspects(1)"><select class="form-input" style="width:auto" onchange="PR.sh=this.value;renderProspects()"><option value="">Social hearts: all</option><option value="any"'+(PR.sh==='any'?' selected':'')+'>&#9829; Any social page</option><option value="ig"'+(PR.sh==='ig'?' selected':'')+'>&#9829; Instagram page</option><option value="fb"'+(PR.sh==='fb'?' selected':'')+'>&#9829; Facebook page</option></select><select class="form-input" style="width:auto" onchange="PR.stage=this.value;renderProspects()"><option value="">All stages</option>'+stages.map(k=>'<option value="'+k+'"'+(PR.stage===k?' selected':'')+'>'+TAGL[k]+'</option>').join('')+'</select><select class="form-input" style="width:auto" onchange="PR.city=this.value;renderProspects()"><option value="">All cities</option>'+cities.map(c=>'<option'+(PR.city===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
+  let h='<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem"><input class="form-input" id="prQ" style="flex:1;min-width:180px" value="'+esc(PR.q)+'" oninput="PR.q=this.value;renderProspects(1)"><select class="form-input" style="width:auto" onchange="PR.sh=this.value;renderProspects()"><option value="">Social hearts: all</option><option value="any"'+(PR.sh==='any'?' selected':'')+'>&#9829; Any social page</option><option value="ig"'+(PR.sh==='ig'?' selected':'')+'>&#9829; Instagram page</option><option value="fb"'+(PR.sh==='fb'?' selected':'')+'>&#9829; Facebook page</option></select><select class="form-input" style="width:auto" onchange="PR.stage=this.value;renderProspects()"><option value="">All stages</option>'+stages.map(k=>'<option value="'+k+'"'+(PR.stage===k?' selected':'')+'>'+TAGL[k]+'</option>').join('')+'</select><select class="form-input" style="width:auto" onchange="PR.city=this.value;renderProspects()"><option value="">All cities</option>'+cities.map(c=>'<option'+(PR.city===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
   h+='<div style="font-size:.8rem;opacity:.7;margin-bottom:.6rem">'+list.length+' of '+all.length+' prospects, in order of how far along they are: yes and handed off first, then in progress (any outreach sent), then not contacted yet, and gone cold last. These are the venues Sable finds and Raven works. Do-not-use venues are hidden.</div>';
   if(hiddenDup.length)h+='<div style="font-size:.78rem;opacity:.8;margin-bottom:.6rem;padding:.4rem .7rem;border:1px solid var(--border,#444);border-radius:8px">'+(PR.showDup?'Showing ':'')+hiddenDup.length+' prospect'+(hiddenDup.length>1?'s':'')+(PR.showDup?' that are':' hidden because they are') +' already a lead or one of Our Venues ('+esc(hiddenDup.slice(0,6).map(v=>v.name).join(', '))+(hiddenDup.length>6?', and more':'')+'). Nothing was deleted. <a href="#" onclick="PR.showDup=!PR.showDup;renderProspects(1);return false">'+(PR.showDup?'Hide them again':'Show them')+'</a></div>';
   if(!all.length)h+='<div style="opacity:.7">'+(S.started?'No prospects yet. Sable adds them as she finds them.':'Loading...')+'</div>';
@@ -13046,10 +13047,10 @@ function vIris(){
     const k=pfKey(v.id),p=c.profiles[k]||{},tg=p.tags||[];
     return '<div class="tm-item'+(S.open['c_'+v.id]?'':' folded')+'"><div class="t1 fold" data-act="fold" data-id="'+esc(v.id)+'"><b>'+esc(v.name)+'</b>'+(tg.length||p.notes?' <span class="tm-tag booked">filled in</span>':' <span class="tm-tag">empty</span>')+'</div>'+
       '<div class="t2" style="margin-top:.4rem">'+CU_TAGS.map(t=>'<label style="display:inline-flex;gap:.3rem;align-items:center;margin:0 .8rem .3rem 0;font-size:.8rem"><input type="checkbox" data-pt="'+esc(v.id)+'" value="'+t[0]+'"'+(tg.indexOf(t[0])>=0?' checked':'')+'>'+t[1]+'</label>').join('')+'</div>'+
-      '<div class="tm-row"><input class="tm-in s" id="iv-cap-'+esc(v.id)+'" placeholder="Capacity" value="'+esc(p.capacity||'')+'"><input class="tm-in s" type="number" min="0" id="iv-pool-'+esc(v.id)+'" placeholder="Pool tables" value="'+esc(p.poolTables==null?'':p.poolTables)+'"><input class="tm-in s" type="number" min="0" id="iv-dart-'+esc(v.id)+'" placeholder="Dart boards" value="'+esc(p.dartBoards==null?'':p.dartBoards)+'"><textarea class="tm-ta" style="flex:1;min-width:200px;min-height:3.2rem" id="iv-note-'+esc(v.id)+'">'+esc(p.notes||'')+'</textarea><button class="tm-b pri" data-act="ivsave" data-id="'+esc(v.id)+'" data-name="'+esc(v.name)+'">Save</button></div>'+researchHtml(v.name)+'</div>';
+      '<div class="tm-row"><label class="ph-l"><span>Capacity</span><input class="tm-in s" id="iv-cap-'+esc(v.id)+'" value="'+esc(p.capacity||'')+'"></label><label class="ph-l"><span>Pool tables</span><input class="tm-in s" type="number" min="0" id="iv-pool-'+esc(v.id)+'" value="'+esc(p.poolTables==null?'':p.poolTables)+'"></label><label class="ph-l"><span>Dart boards</span><input class="tm-in s" type="number" min="0" id="iv-dart-'+esc(v.id)+'" value="'+esc(p.dartBoards==null?'':p.dartBoards)+'"></label><textarea class="tm-ta" style="flex:1;min-width:200px;min-height:3.2rem" id="iv-note-'+esc(v.id)+'">'+esc(p.notes||'')+'</textarea><button class="tm-b pri" data-act="ivsave" data-id="'+esc(v.id)+'" data-name="'+esc(v.name)+'">Save</button></div>'+researchHtml(v.name)+'</div>';
   };
   ['Our Venues','Leads','Paused','Prospects'].forEach(g=>{const arr=items.filter(x=>x.g===g);if(arr.length)h+=det('offg_'+g.replace(/\W/g,''),g+' ('+arr.length+')',arr.map(itemHtml).join(''),false);});
-  h+='<div class="tm-sec">Our catalog</div><div class="tm-hint">Paste what we can offer: the movies in the Venue Menu, bingo categories, trivia categories, games, props, themed-night kits. One item per line. Iris never invents catalog items, she only uses these.</div><textarea class="tm-ta" id="cu-cat" style="min-height:160px" placeholder="Movies: ...\nBingo categories: ...\nTrivia categories: ...\nGames: ...">'+esc(c.catalog)+'</textarea><div class="tm-row"><button class="tm-b pri" data-act="cucat">Save catalog</button></div>';
+  h+='<div class="tm-sec">Our catalog</div><div class="tm-hint">Paste what we can offer: the movies in the Venue Menu, bingo categories, trivia categories, games, props, themed-night kits. One item per line. Iris never invents catalog items, she only uses these.</div><textarea class="tm-ta" id="cu-cat" style="min-height:160px">'+esc(c.catalog)+'</textarea><div class="tm-row"><button class="tm-b pri" data-act="cucat">Save catalog</button></div>';
   return h;
 }
 
@@ -13139,7 +13140,7 @@ function vSabine(){
   e.kits.filter(k=>k.status!=='done').forEach(k=>h+=kitCard(k));
   const dn=e.kits.filter(k=>k.status==='done');
   if(dn.length)h+=det('kitdone','Event is up ('+dn.length+')',dn.map(kitCard).join(''),false);
-  h+=det('kitnew','Ask for an event kit','<div class="tm-fg"><div class="full"><label class="tm-lbl">Night name</label><input class="tm-in" id="kq-title" placeholder="e.g. Halloween Costume Karaoke"></div><div><label class="tm-lbl">Date</label><input class="tm-in" id="kq-date" type="date"></div><div><label class="tm-lbl">Venue</label><input class="tm-in" id="kq-venue"></div><div class="full"><label class="tm-lbl">Details (prize, costume, ticket, anything special)</label><input class="tm-in" id="kq-note"></div></div><div class="tm-row"><button class="tm-b pri" data-act="kitadd">Ask Sabine for this kit</button></div>',false);
+  h+=det('kitnew','Ask for an event kit','<div class="tm-fg"><div class="full"><label class="tm-lbl">Night name</label><input class="tm-in" id="kq-title"></div><div><label class="tm-lbl">Date</label><input class="tm-in" id="kq-date" type="date"></div><div><label class="tm-lbl">Venue</label><input class="tm-in" id="kq-venue"></div><div class="full"><label class="tm-lbl">Details (prize, costume, ticket, anything special)</label><input class="tm-in" id="kq-note"></div></div><div class="tm-row"><button class="tm-b pri" data-act="kitadd">Ask Sabine for this kit</button></div>',false);
   h+='<div class="tm-sec">Facebook events: when to make one</div><div class="tm-item"><div class="t2"><b>Make an event for:</b> themed or costume nights, holidays and big-event tie-ins, prize or ticketed nights, a new venue trial night, limited seats or a guest host.</div><div class="t2"><b>Do not make one for:</b> every normal weekly gig. Instead make one recurring event per flagship venue night, once, and leave it.</div><div class="t2"><b>Heads up:</b> Facebook only lets you create events by hand, so Sabine writes the kit and you paste it in. Meta changes this now and then, so check before relying on it.</div></div>';
   h+='<div class="tm-sec">What I look for in the captions</div><div class="tm-hint">This is Sabine\'s style sheet. She follows it for every caption, along with your full voice guide in Setup. Change anything and press Save.</div><textarea class="tm-ta" id="em-guide" style="min-height:260px">'+esc(emGuide())+'</textarea><div class="tm-row"><button class="tm-b pri" data-act="emguide">Save</button><button class="tm-b dim" data-act="emguidereset">Back to the starter version</button></div>';
   return h;
@@ -13293,7 +13294,7 @@ function vRen(){
   const sk=a.ideas.filter(x=>x.status==='skipped'),ar=a.ideas.filter(x=>x.status==='archived');
   if(sk.length)h+=det('mqidsk','Hidden ('+sk.length+')',sk.map(mqIdeaCard).join(''),false);
   if(ar.length)h+=det('mqidar','Archived ('+ar.length+')',ar.map(mqIdeaCard).join(''),false);
-  h+='<div class="tm-sec">Budget and goals</div><div class="tm-hint">Ren plans inside these. Change them any time.</div><div class="tm-fg"><div><label class="tm-lbl">Monthly marketing budget ($)</label><input class="tm-in" id="mq-budget" inputmode="decimal" value="'+esc(st.budget||'')+'"></div><div><label class="tm-lbl">What I would pay per lead or message ($)</label><input class="tm-in" id="mq-tc" inputmode="decimal" value="'+esc(st.targetCost||'')+'"></div><div class="full"><label class="tm-lbl">What I want most right now</label><textarea class="tm-ta" id="mq-goal" style="min-height:3.2rem;resize:vertical;">'+esc(st.goal||'')+'</textarea></div><div class="full"><label class="tm-lbl">Area to reach</label><input class="tm-in" id="mq-area" value="'+esc(st.area||'')+'" placeholder="Auburn, Kent, Federal Way, Tacoma, Seattle"></div><div class="full"><label class="tm-lbl">What a sponsor gets (Quill uses this in the pitch)</label><textarea class="tm-in" id="mq-offer" rows="3">'+esc(st.sponsorOffer||SPONSOR_OFFER_DEFAULT)+'</textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="mqsettings">Save</button></div>';
+  h+='<div class="tm-sec">Budget and goals</div><div class="tm-hint">Ren plans inside these. Change them any time.</div><div class="tm-fg"><div><label class="tm-lbl">Monthly marketing budget ($)</label><input class="tm-in" id="mq-budget" inputmode="decimal" value="'+esc(st.budget||'')+'"></div><div><label class="tm-lbl">What I would pay per lead or message ($)</label><input class="tm-in" id="mq-tc" inputmode="decimal" value="'+esc(st.targetCost||'')+'"></div><div class="full"><label class="tm-lbl">What I want most right now</label><textarea class="tm-ta" id="mq-goal" style="min-height:3.2rem;resize:vertical;">'+esc(st.goal||'')+'</textarea></div><div class="full"><label class="tm-lbl">Area to reach</label><input class="tm-in" id="mq-area" value="'+esc(st.area||'')+'"></div><div class="full"><label class="tm-lbl">What a sponsor gets (Quill uses this in the pitch)</label><textarea class="tm-in" id="mq-offer" rows="3">'+esc(st.sponsorOffer||SPONSOR_OFFER_DEFAULT)+'</textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="mqsettings">Save</button></div>';
   return h;
 }
 
@@ -13323,7 +13324,7 @@ function vHuddle(){
    '<div class="tm-fg"><div class="full"><label class="tm-lbl">What is it, and where did you find it</label><textarea class="tm-ta" id="hd-what" style="min-height:3.2rem;resize:vertical;">'+esc(S.hd.what)+'</textarea></div><div class="full"><label class="tm-lbl">What do you want to figure out (optional)</label><textarea class="tm-ta" id="hd-goal" style="min-height:3.2rem;resize:vertical;">'+esc(S.hd.goal)+'</textarea></div></div>'+
    (function(){const I=hdInc(),cb=(k,l,on,ag)=>'<label class="np-item" style="display:inline-flex;gap:.4rem;margin:.15rem .8rem .15rem 0;font-size:.82rem"><input type="checkbox" data-chg="hdinc" data-k="'+k+'"'+(ag?' data-ag="1"':'')+(on?' checked':'')+'><span>'+esc(l)+'</span></label>';return '<div class="tm-sec">What to send along</div><div class="tm-hint">The more you tick, the longer the request. Your team names and roles always go.</div><div>'+cb('venues','Venues',I.venues)+cb('leads','Open leads',I.leads)+cb('price','Price sheet',I.price)+cb('voice','Full voice guide',I.voice)+cb('social','Social guide and bank categories',I.social)+'</div><div class="tm-lbl" style="margin-top:.5rem">Full training for (their prompt, in full)</div><div>'+AGENTS.filter(a=>INFO[a.id]).map(a=>cb(a.id,a.name,I.agents[a.id],1)).join('')+'</div><div class="tm-row"><button class="tm-b dim" data-act="hdall">Tick all</button><button class="tm-b dim" data-act="hdnone">Clear all</button></div>';})()+'<div class="tm-row"><button class="tm-b pri" data-act="hdopen">Copy request &amp; open Claude</button><button class="tm-b" data-act="hdcopy">Copy request only</button></div>'+
    '<div class="tm-hint">In the Claude chat: paste the request, attach your image, press send. If the answer is useful, paste it back below to keep it.</div>';
-  h+='<div class="tm-sec">Keep an answer</div><div class="tm-fg"><div class="full"><label class="tm-lbl">Title</label><input class="tm-in" id="hd-title" placeholder="e.g. Kingfisher &amp; Rye holiday parties"></div><div class="full"><label class="tm-lbl">What the team said</label><textarea class="tm-ta" id="hd-ans" style="min-height:160px"></textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="hdsave">Save it</button></div>';
+  h+='<div class="tm-sec">Keep an answer</div><div class="tm-fg"><div class="full"><label class="tm-lbl">Title</label><input class="tm-in" id="hd-title"></div><div class="full"><label class="tm-lbl">What the team said</label><textarea class="tm-ta" id="hd-ans" style="min-height:160px"></textarea></div></div><div class="tm-row"><button class="tm-b pri" data-act="hdsave">Save it</button></div>';
   const L=huddleItems();
   h+='<div class="tm-sec">Saved ('+L.length+')</div>';
   if(!L.length)h+='<div class="tm-empty">Nothing saved yet.</div>';
@@ -13412,21 +13413,21 @@ window.hqAgr=function(v){
 function vSetup(){
   let h='<div class="tm-sec">Price sheet</div><div class="tm-hint">Quill quotes only from this. Packages, prices, add-ons, travel fees, service area, blackout dates.</div>'+
     '<textarea class="tm-ta" id="su-price" style="min-height:170px;margin-top:.5rem">'+esc(pricing())+'</textarea>'+
-    '<div class="tm-sec">Voice notes</div><textarea class="tm-ta" id="su-voice" style="min-height:90px" placeholder="Gothic and regal but warm, confident, concise. Paste two or three real replies you have written.">'+esc((S.cfg.voice&&S.cfg.voice.text)||VOICE_SHORT)+'</textarea>'+
+    '<div class="tm-sec">Voice notes</div><textarea class="tm-ta" id="su-voice" style="min-height:90px">'+esc((S.cfg.voice&&S.cfg.voice.text)||VOICE_SHORT)+'</textarea>'+
     '<div class="tm-sec">Full voice guide</div><div class="tm-hint">The long version of how Belladonna sounds. Once saved, Quill, Vesper and Mirror follow it, and the scheduled tasks read it too. Edit it any time.</div><textarea class="tm-ta" id="su-voicefull" style="min-height:420px;font-size:.8rem;line-height:1.55">'+esc(voiceFull())+'</textarea><div class="tm-row"><button class="tm-b" data-act="loadvoice">Load the Belladonna guide</button><button class="tm-b" data-act="copyvoice">Copy guide</button></div>'+
     '<div class="tm-sec">Email voice guide</div><div class="tm-hint">Built from your 100 rated emails. Every email, DM and reply the team writes follows this: Raven, Quill, Vesper, Sigil, Thorne, Jett and the draft buttons in HQ. It is saved to Firebase and the scheduled tasks read it. Edit it any time.</div><textarea class="tm-ta" id="su-voiceemail" style="min-height:420px;font-size:.8rem;line-height:1.55">'+esc(emailVoice())+'</textarea><div class="tm-row"><button class="tm-b" data-act="loademail">Load the original email guide</button><button class="tm-b" data-act="copyemail">Copy email guide</button></div>'+
-    '<div class="tm-sec">Trial-night terms (venue outreach)</div><div class="tm-hint">Free or reduced, and for how many nights. Raven puts this in every trip brief so nobody improvises a price.</div><textarea class="tm-ta" id="su-terms" style="min-height:300px;margin-top:.5rem" placeholder="e.g. First night free, then $X per night if they keep it">'+esc(terms())+'</textarea><div class="tm-hint" style="margin-top:.7rem">Short version for cold emails (this is what goes in the email body)</div><textarea class="tm-ta" id="su-termsshort" style="min-height:90px">'+esc(termsShort())+'</textarea><div class="tm-hint">Pre-filled from your trial-night terms. Press Save at the bottom to keep everything on this page.</div>'+
+    '<div class="tm-sec">Trial-night terms (venue outreach)</div><div class="tm-hint">Free or reduced, and for how many nights. Raven puts this in every trip brief so nobody improvises a price.</div><textarea class="tm-ta" id="su-terms" style="min-height:300px;margin-top:.5rem">'+esc(terms())+'</textarea><div class="tm-hint" style="margin-top:.7rem">Short version for cold emails (this is what goes in the email body)</div><textarea class="tm-ta" id="su-termsshort" style="min-height:90px">'+esc(termsShort())+'</textarea><div class="tm-hint">Pre-filled from your trial-night terms. Press Save at the bottom to keep everything on this page.</div>'+
     '<div class="tm-row"><button class="tm-b pri" data-act="savecfg">Save</button></div>'+
     '<div class="tm-sec">Sites</div>';
   const sites=S.sites.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   if(!sites.length)h+='<div class="tm-empty">No sites yet.</div>';
   sites.forEach(s=>{
     h+='<div class="tm-item"><div class="t1"><b>'+esc(s.name)+'</b>'+(s.active===false?' <span class="tm-tag">inactive</span>':'')+'</div>'+
-      '<div class="tm-row"><label class="tm-lbl" style="margin:0">Fees paid so far</label><input class="tm-in s" data-fee="'+esc(s.id)+'" value="'+esc(s.feesPaid||'')+'" placeholder="$0"><button class="tm-b" data-act="savefee" data-id="'+esc(s.id)+'">Save</button><button class="tm-b dim" data-act="togglesite" data-id="'+esc(s.id)+'">'+(s.active===false?'Reactivate':'Deactivate')+'</button><button class="tm-b dim red" data-act="delsite" data-id="'+esc(s.id)+'">Delete</button></div></div>';
+      '<div class="tm-row"><label class="tm-lbl" style="margin:0">Fees paid so far</label><input class="tm-in s" data-fee="'+esc(s.id)+'" value="'+esc(s.feesPaid||'')+'"><button class="tm-b" data-act="savefee" data-id="'+esc(s.id)+'">Save</button><button class="tm-b dim" data-act="togglesite" data-id="'+esc(s.id)+'">'+(s.active===false?'Reactivate':'Deactivate')+'</button><button class="tm-b dim red" data-act="delsite" data-id="'+esc(s.id)+'">Delete</button></div></div>';
   });
   const have=new Set(S.sites.map(s=>s.name));
   const missing=DEFAULT_SITES.filter(n=>!have.has(n));
-  h+='<div class="tm-row">'+(missing.length?'<button class="tm-b" data-act="addcommon">Add the usual five</button>':'')+'<input class="tm-in s" id="su-newsite" placeholder="Another site"><button class="tm-b" data-act="addsite">Add</button></div>';
+  h+='<div class="tm-row">'+(missing.length?'<button class="tm-b" data-act="addcommon">Add the usual five</button>':'')+'<label class="ph-l"><span>Another site</span><input class="tm-in s" id="su-newsite"></label><button class="tm-b" data-act="addsite">Add</button></div>';
   return h;
 }
 
@@ -14385,7 +14386,7 @@ function sponEdit(id,m){
   const kinds=[...new Set(Object.values(sponD().prospects).reduce((a,x)=>a.concat(kindsOf(x)),[]).filter(Boolean))].sort();
   ov(`<div class="vm-top"><button type="button" class="vm-back" data-cp="close">&larr; Businesses</button><div class="vm-ttl"><i></i><span>${p?'Edit Business':'New Business'}</span><i class="r"></i></div><div style="justify-self:end">${p&&mm?`<button class="btn-sm cp-heart ${p.heart?'on':''}" id="cp-heartbtn" data-cp="heart" data-arg="${esc(mm)}|${esc(id)}" title="Heart this business for ${esc(monthName(mm))} only">${p.heart?'&#9829;':'&#9825;'}</button>`:''}</div></div>
   <div style="font-size:.74rem;color:var(--text3);margin:-.5rem 0 1rem;text-align:center">${mm?esc(monthName(mm))+' · this business is on '+esc(monthName(mm))+"'s list":'Master list (every business, every area)'}</div>
-  <div class="vm-sec"><div class="vm-grid vm-g4"><div class="form-group"><label class="form-label">Business name</label><input class="form-input" id="cp-name" value="${v('name')}"></div> <div class="form-group"><label class="form-label" title="Coffee, Restaurant, Salon...">Category</label><input class="form-input" id="cp-cat" list="cp-cats" value="${esc(p?catOf(p):'')}"><datalist id="cp-cats">${catList().map(k=>`<option value="${esc(k)}">`).join('')}</datalist></div> <div class="form-group"><label class="form-label" title="Brewery, Taproom, Band... add as many as fit, comma between">Types</label><input class="form-input" id="cp-kind" placeholder="Type or tap below, comma between" value="${v('kind')}" oninput="syncKindChips()"><div id="cp-kindchips" style="display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem;max-height:4.2rem;overflow:auto">${kinds.map(k=>`<button type="button" class="cp-chip ${p&&kindsOf(p).some(x=>x.toLowerCase()===k.toLowerCase())?'on':''}" style="padding:.15rem .55rem;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis" data-cp="kindchip" data-arg="${esc(k)}">${esc(k)}</button>`).join('')}</div></div> <div class="form-group"><label class="form-label">Area</label><select class="form-input" id="cp-area">${sponAreas().map((a,ix)=>`<option ${p&&p.area===a?'selected':((!p||!p.area)&&a===sponArea()?'selected':'')}>${esc(a)}</option>`).join('')}<option value="__new">+ Add a new area…</option></select></div></div></div>
+  <div class="vm-sec"><div class="vm-grid vm-g4"><div class="form-group"><label class="form-label">Business name</label><input class="form-input" id="cp-name" value="${v('name')}"></div> <div class="form-group"><label class="form-label" title="Coffee, Restaurant, Salon...">Category</label><input class="form-input" id="cp-cat" list="cp-cats" value="${esc(p?catOf(p):'')}"><datalist id="cp-cats">${catList().map(k=>`<option value="${esc(k)}">`).join('')}</datalist></div> <div class="form-group"><label class="form-label" title="Brewery, Taproom, Band... add as many as fit, comma between">Types</label><input class="form-input" id="cp-kind" value="${v('kind')}" oninput="syncKindChips()"><div id="cp-kindchips" style="display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem;max-height:4.2rem;overflow:auto">${kinds.map(k=>`<button type="button" class="cp-chip ${p&&kindsOf(p).some(x=>x.toLowerCase()===k.toLowerCase())?'on':''}" style="padding:.15rem .55rem;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis" data-cp="kindchip" data-arg="${esc(k)}">${esc(k)}</button>`).join('')}</div></div> <div class="form-group"><label class="form-label">Area</label><select class="form-input" id="cp-area">${sponAreas().map((a,ix)=>`<option ${p&&p.area===a?'selected':((!p||!p.area)&&a===sponArea()?'selected':'')}>${esc(a)}</option>`).join('')}<option value="__new">+ Add a new area…</option></select></div></div></div>
   <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Business</div><div class="vm-grid vm-g4"><div class="form-group"><label class="form-label">City</label><input class="form-input" id="cp-city" value="${v('city')}"></div><div class="form-group"><label class="form-label">Address</label><input class="form-input" id="cp-addr" value="${v('address')}"></div><div class="form-group"><label class="form-label">Hours of service</label><input class="form-input" id="cp-hours" value="${v('hours')}"></div></div>${alsoLine(p)}${window.pfBlockHtml({ids:window.PF_B,val:{phone:p&&p.phone,email:p&&p.email,contactName:p&&p.contactName,owner:p&&p.owner,manager:p&&p.manager,ownerPhone:p&&p.ownerPhone,ownerEmail:p&&p.ownerEmail,managerPhone:p&&p.managerPhone,managerEmail:p&&p.managerEmail,people:p&&p.people,otherContacts:p&&p.otherContacts,instagram:p&&p.ig,igFollowers:p&&p.igf,igHeart:p&&p.igHeart,facebook:p&&p.fb,fbFollowers:p&&p.fbf,fbHeart:p&&p.fbHeart,website:p&&p.web}})}<div class="vm-grid" style="margin-top:.6rem"><div class="form-group"><label class="form-label" title="found, partial, not found...">Info found</label><input class="form-input" id="cp-ds" value="${v('ds')}"></div></div></div>
   <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/></svg>Tags &amp; locations</div><div class="vm-grid vm-g2"><div class="form-group"><label class="form-label">Tags (separate with commas)</label><input class="form-input" id="cp-tags" value="${v('tags')}"></div><div class="form-group"><label class="form-label">Same business as (another location)</label><select class="form-input" id="cp-link"><option value="">Not linked</option>${Object.values(sponD().prospects).filter(x=>x&&x.id!==id).sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(x=>`<option value="${esc(x.id)}" ${p&&p.group&&x.group===p.group?'selected':''}>${esc(x.name)}${x.city?' · '+esc(x.city):''}</option>`).join('')}</select></div></div>${p?campAdder(id):''}</div>
   <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>About</div><div class="vm-grid vm-g2"><div class="form-group"><label class="form-label">What this place is</label><textarea class="form-textarea" id="cp-desc" style="min-height:70px">${v('desc')}</textarea></div><div class="form-group"><label class="form-label">How they fit the theme</label><textarea class="form-textarea" id="cp-fit" style="min-height:70px">${v('fit')}</textarea></div></div><div class="vm-grid" style="margin-top:.6rem"><div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="cp-notes" style="min-height:70px">${v('notes')}</textarea></div></div></div>
@@ -14974,7 +14975,7 @@ function inner(box){
   const id='ogdl'+Math.random().toString(36).slice(2,8);
   const opts=pl.filter(p=>p.n!==n&&mem.indexOf(p.n)<0).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<option value="'+q(p.name)+'">'+q(p.kinds.join('/'))+'</option>').join('');
   return '<div class="vm-sec-h">Same owners</div><div style="font-size:.76rem;color:var(--text3);margin-bottom:.4rem">Link venues, prospects and leads that share an owner. Everything in the group shows the others.</div><div>'+chips+'</div>'+
-    '<div style="display:flex;gap:.4rem;margin-top:.3rem;flex-wrap:wrap"><input class="form-input" list="'+id+'" data-ogin placeholder="Type a venue, prospect or lead name" style="flex:1;min-width:180px"><datalist id="'+id+'">'+opts+'</datalist><button type="button" class="btn-sm" data-og="link">Link</button>'+(mem.length?'<button type="button" class="btn-sm" data-og="leave">Leave group</button>':'')+'</div>';
+    '<div style="display:flex;gap:.4rem;margin-top:.3rem;flex-wrap:wrap"><label class="ph-l" style="flex:1;min-width:180px"><span>Venue, prospect or lead to link</span><input class="form-input" list="'+id+'" data-ogin style="flex:1;min-width:180px"></label><datalist id="'+id+'">'+opts+'</datalist><button type="button" class="btn-sm" data-og="link">Link</button>'+(mem.length?'<button type="button" class="btn-sm" data-og="leave">Leave group</button>':'')+'</div>';
 }
 function refresh(){ensure();document.querySelectorAll('.og-box').forEach(function(b){try{b.innerHTML=inner(b);}catch(e){}});}
 async function save(patch){
@@ -15013,7 +15014,7 @@ document.addEventListener('click',function(e){
 window.ogRefresh=refresh;
 
 /* ── people rows (add as many as needed) ── */
-function ppRow(p){p=p||{};return '<div class="pp-row" style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.4fr auto;gap:.4rem;margin-bottom:.35rem;align-items:center"><input class="form-input" data-pp="name" placeholder="Name" value="'+q(p.name)+'"><input class="form-input" data-pp="role" placeholder="Role" value="'+q(p.role)+'"><input class="form-input" data-pp="phone" placeholder="Phone" value="'+q(p.phone)+'"><input class="form-input" data-pp="email" placeholder="Email" value="'+q(p.email)+'"><button type="button" class="btn-sm" data-ppact="rm" title="Remove this person">&#10005;</button></div>';}
+function ppRow(p){p=p||{};return '<div class="pp-row" style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.4fr auto;gap:.4rem;margin-bottom:.35rem;align-items:center"><label class="ph-l"><span>Name</span><input class="form-input" data-pp="name" value="'+q(p.name)+'"></label><label class="ph-l"><span>Role</span><input class="form-input" data-pp="role" value="'+q(p.role)+'"></label><label class="ph-l"><span>Phone</span><input class="form-input" data-pp="phone" value="'+q(p.phone)+'"></label><label class="ph-l"><span>Email</span><input class="form-input" data-pp="email" value="'+q(p.email)+'"></label><button type="button" class="btn-sm" data-ppact="rm" title="Remove this person">&#10005;</button></div>';}
 window.ppBox=function(id,arr,fn,arg){return '<div class="pp-box" id="'+id+'"'+(fn?' data-savefn="'+fn+'" data-savearg="'+q(arg)+'"':'')+'><div class="pp-rows">'+(Array.isArray(arr)?arr:[]).map(ppRow).join('')+'</div><button type="button" class="btn-sm" data-ppact="add">+ Add person</button></div>';};
 window.ppRead=function(id){const b=document.getElementById(id);if(!b)return [];return [].slice.call(b.querySelectorAll('.pp-row')).map(function(r){const o={};r.querySelectorAll('[data-pp]').forEach(function(i){o[i.dataset.pp]=i.value.trim();});return o;}).filter(function(o){return o.name||o.role||o.phone||o.email;});};
 window.ppFill=function(id,arr){const b=document.getElementById(id);if(!b)return;b.querySelector('.pp-rows').innerHTML=(Array.isArray(arr)?arr:[]).map(ppRow).join('');};
@@ -15038,8 +15039,8 @@ window.PF_V_NEW=['ownerPhone','ownerEmail','managerPhone','managerEmail','igFoll
 window.PF_L_NEW=['owner','manager','ownerPhone','ownerEmail','managerPhone','managerEmail','otherContacts','igFollowers','fbFollowers','igHeart','fbHeart','people'];
 window.pfBlockHtml=function(o){
   const I=o.ids,V=o.val||{},A=o.attr||function(){return '';};
-  const inp=function(k,label,ph,type){return '<div class="form-group"><label class="form-label">'+label+'</label><input type="'+(type||'text')+'" class="form-input" id="'+I[k]+'"'+(ph?' placeholder="'+ph+'"':'')+' value="'+q(V[k])+'"'+A(k)+'></div>';};
-  const soc=function(k,fk,hk,label,ph){return '<div class="form-group"><label class="form-label">'+label+'</label><div style="display:flex;gap:.4rem;align-items:center"><input class="form-input" id="'+I[k]+'" style="flex:1;min-width:0" placeholder="'+ph+'" value="'+q(V[k])+'"'+A(k)+'><input class="form-input" id="'+I[fk]+'" style="width:7.5rem" placeholder="Followers" value="'+q(V[fk])+'"'+A(fk)+'><button type="button" class="btn-sm cp-heart'+(V[hk]?' on':'')+'" id="'+I[hk]+'" data-l="" title="Heart this page so you can find it again in the filters" onclick="'+(o.heart?o.heart(hk):'xfHeart(this)')+'">'+(V[hk]?'&#9829;':'&#9825;')+'</button></div></div>';};
+  const inp=function(k,label,ph,type){return '<div class="form-group"><label class="form-label">'+label+'</label><input type="'+(type||'text')+'" class="form-input" id="'+I[k]+'" value="'+q(V[k])+'"'+A(k)+'></div>';};
+  const soc=function(k,fk,hk,label,ph){return '<div class="form-group"><label class="form-label">'+label+'</label><div style="display:flex;gap:.4rem;align-items:center"><input class="form-input" id="'+I[k]+'" style="flex:1;min-width:0" value="'+q(V[k])+'"'+A(k)+'><label class="ph-l"><span>Followers</span><input class="form-input" id="'+I[fk]+'" style="width:7.5rem" value="'+q(V[fk])+'"'+A(fk)+'></label><button type="button" class="btn-sm cp-heart'+(V[hk]?' on':'')+'" id="'+I[hk]+'" data-l="" title="Heart this page so you can find it again in the filters" onclick="'+(o.heart?o.heart(hk):'xfHeart(this)')+'">'+(V[hk]?'&#9829;':'&#9825;')+'</button></div></div>';};
   const grid=function(inner,min){return '<div class="vm-grid" style="grid-template-columns:repeat(auto-fit,minmax('+(min||200)+'px,1fr))">'+inner+'</div>';};
   const h=function(t){return '<div class="vm-sec-h" style="margin-top:.9rem">'+t+'</div>';};
   return h('Business contact')+grid(inp('phone','Business phone','','tel')+inp('email','Business email','','email')+inp('contactName','Main contact','Who we deal with'))+
@@ -15354,49 +15355,49 @@ setInterval(function(){try{if(window.hqBankEnsure)window.hqBankEnsure();}catch(e
 <style id="goals-board-css">
 #panel-goals{--gb-bg:#000;--gb-gold:#d4af5a;--gb-text:#ecdcae;--gb-dim:#a89260;--gb-line:rgba(212,175,90,.28)}
 :root[data-theme="light"] #panel-goals{--gb-bg:#fffdf7;--gb-gold:#8c6a16;--gb-text:#1c1608;--gb-dim:#7a652c;--gb-line:rgba(140,106,22,.3)}
-.gb{background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-gold);padding:3rem 3.5rem;max-width:860px;margin:0 auto;font-family:'Crimson Text',serif;font-size:1.12rem;line-height:1.45}
-.gb-brand{font-family:'Cinzel',serif;letter-spacing:.45em;font-size:.7rem;color:var(--gb-dim);text-align:center;text-transform:uppercase}
-.gb-title{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.09em;font-size:clamp(1.8rem,5vw,2.7rem);color:var(--gb-gold);text-align:center;margin:.4rem 0 0}
+.gb{background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-gold);padding:3rem 3.5rem;max-width:1100px;margin:0 auto;font-family:'Crimson Text',serif;font-size:1.6rem;line-height:1.45}
+.gb-brand{font-family:'Cinzel',serif;letter-spacing:.35em;font-size:1.05rem;color:var(--gb-dim);text-align:center;text-transform:uppercase}
+.gb-title{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.09em;font-size:clamp(2.3rem,7vw,3.9rem);color:var(--gb-gold);text-align:center;margin:.4rem 0 0}
 .gb-year{display:flex;justify-content:center;gap:1rem;align-items:center;flex-wrap:wrap}
-.gb-year select{appearance:none;-webkit-appearance:none;background:transparent;color:var(--gb-text);border:none;font-family:'Cinzel',serif;font-size:1.05rem;letter-spacing:.3em;cursor:pointer;text-align:center}
+.gb-year select{appearance:none;-webkit-appearance:none;background:transparent;color:var(--gb-text);border:none;font-family:'Cinzel',serif;font-size:1.7rem;letter-spacing:.3em;cursor:pointer;text-align:center}
 .gb option{background:var(--gb-bg);color:var(--gb-text)}
 .gb-h{display:flex;align-items:center;gap:1rem;margin:3rem 0 1.1rem}
-.gb-h span{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.24em;font-size:.85rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-h span{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.18em;font-size:1.3rem;color:var(--gb-gold);text-transform:uppercase}
 .gb-h i{flex:1;height:1px;background:var(--gb-line)}
 .gb-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
 .gb-col{display:flex;flex-direction:column;padding:0 1.2rem}
 .gb-col+.gb-col{border-left:1px solid var(--gb-line)}
-.gb-num{font-family:'Cinzel',serif;font-weight:700;font-size:2.8rem;color:var(--gb-gold);line-height:1.1}
+.gb-num{font-family:'Cinzel',serif;font-weight:700;font-size:4.2rem;color:var(--gb-gold);line-height:1.1}
 .gb-sub{white-space:pre-wrap;margin:.3rem 0 1rem}
 .gb-bar{height:2px;background:var(--gb-line);margin-top:auto}.gb-bar i{display:block;height:100%;background:var(--gb-gold)}
-.gb-now{color:var(--gb-dim);font-size:1rem;margin-top:.55rem}
+.gb-now{color:var(--gb-dim);font-size:1.35rem;margin-top:.55rem}
 button.gb-now{background:none;border:none;padding:0;font-family:inherit;cursor:pointer}button.gb-now:hover{color:var(--gb-gold)}
-.gb-cp .gb-num{font-size:1.9rem}
-.gb-mut{color:var(--gb-dim);font-size:.95rem}
+.gb-cp .gb-num{font-size:2.8rem}
+.gb-mut{color:var(--gb-dim);font-size:1.3rem}
 .gb details>summary{cursor:pointer;list-style:none}.gb details>summary::-webkit-details-marker{display:none}
-.gb-list{margin:1.2rem 0 0;padding:0;list-style:none;font-size:1rem}
+.gb-list{margin:1.2rem 0 0;padding:0;list-style:none;font-size:1.4rem}
 .gb-list li{padding:.3rem 0;border-bottom:1px solid var(--gb-line)}
 .gb-row{display:flex;gap:1rem;align-items:flex-start;padding:.4rem 0}
-.gb input[type=checkbox]{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:.42rem 0 0;flex:none;border:1px solid var(--gb-gold);background:transparent;transform:rotate(45deg);cursor:pointer;padding:0}
+.gb input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:.62rem 0 0;flex:none;border:1px solid var(--gb-gold);background:transparent;transform:rotate(45deg);cursor:pointer;padding:0}
 .gb input[type=checkbox]:checked{background:var(--gb-gold)}
 .gb-name{flex:1;cursor:pointer;white-space:pre-wrap}
 .gb-name:hover{color:var(--gb-gold)}
 .gb-open{border-left:1px solid var(--gb-gold);padding:.2rem 0 .4rem 1.2rem;margin:.2rem 0 1.2rem 6px}
-.gb label{display:block;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gb-dim);margin:.8rem 0 .3rem}
-.gb textarea,.gb input[type=text],.gb input[type=number],.gb input[type=month],.gb .gb-sel{width:100%;box-sizing:border-box;background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-line);padding:.45rem .65rem;font-family:'Crimson Text',serif;font-size:1.05rem;border-radius:0}
+.gb label{display:block;font-family:'Cinzel',serif;font-size:.95rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gb-dim);margin:.8rem 0 .3rem}
+.gb textarea,.gb input[type=text],.gb input[type=number],.gb input[type=month],.gb .gb-sel{width:100%;box-sizing:border-box;background:var(--gb-bg);color:var(--gb-text);border:1px solid var(--gb-line);padding:.45rem .65rem;font-family:'Crimson Text',serif;font-size:1.4rem;border-radius:0}
 .gb textarea:focus,.gb input:focus,.gb select:focus{outline:none;border-color:var(--gb-gold)}
 .gb textarea{resize:vertical;min-height:2.4rem}
 :root[data-theme="dark"] .gb input[type=month],.gb input[type=month]{color-scheme:dark}
 .gb-btns{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1rem;align-items:center}
-.gb-b{background:none;border:none;padding:.2rem 0;color:var(--gb-gold);font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.gb-b{background:none;border:none;padding:.2rem 0;color:var(--gb-gold);font-family:'Cinzel',serif;font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .gb-b:hover{text-decoration:underline;text-underline-offset:4px}
 .gb-step{display:flex;gap:.8rem;align-items:flex-start;margin-bottom:.4rem}.gb-step textarea{flex:1}
-.gb-sent{color:var(--gb-dim);font-style:italic;font-size:1rem;padding:.3rem 0 .3rem 29px;white-space:pre-wrap}
+.gb-sent{color:var(--gb-dim);font-style:italic;font-size:1.3rem;padding:.3rem 0 .3rem 34px;white-space:pre-wrap}
 .gb-fold{margin-top:3rem;border-top:1px solid var(--gb-line);padding-top:1rem}
-.gb-fold>summary{font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.75rem;color:var(--gb-gold);text-transform:uppercase}
+.gb-fold>summary{font-family:'Cinzel',serif;letter-spacing:.16em;font-size:1.15rem;color:var(--gb-gold);text-transform:uppercase}
 .gb-fold>summary:after{content:' ▸'}.gb-fold[open]>summary:after{content:' ▾'}.gb-fold[open]>summary{margin-bottom:.8rem}
-.gb-notes{max-width:860px;margin:1.2rem auto 0}.gb-notes>summary{cursor:pointer;font-family:'Cinzel',serif;letter-spacing:.2em;font-size:.75rem;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
-@media(max-width:640px){.gb{padding:1.8rem 1.2rem}.gb-trio{grid-template-columns:1fr;gap:1.6rem}.gb-col+.gb-col{border-left:none;border-top:1px solid var(--gb-line);padding-top:1.4rem}}
+.gb-notes{max-width:1100px;margin:1.2rem auto 0}.gb-notes>summary{cursor:pointer;font-family:'Cinzel',serif;letter-spacing:.16em;font-size:1.15rem;color:var(--gold);text-transform:uppercase;margin-bottom:.6rem}
+@media(max-width:640px){.gb{padding:1.6rem 1rem;font-size:1.45rem}.gb-brand{letter-spacing:.2em;font-size:.95rem}.gb-h span{font-size:1.15rem;letter-spacing:.12em}.gb-trio{grid-template-columns:1fr;gap:1.6rem}.gb-col+.gb-col{border-left:none;border-top:1px solid var(--gb-line);padding-top:1.4rem}}
 </style>
 <script id="goals-board-js">
 /* ── 2027 Goals board. Saved to Firebase (hq_data/goals-board). Numbers are counted from the venue schedules,
@@ -15889,6 +15890,121 @@ function start(){
   db.collection('agent_config').doc('warden').onSnapshot({includeMetadataChanges:true},server(s=>{tasks=(s.exists&&s.data().tasks)||{};}),()=>{started=false;});
 }
 setInterval(start,5000);
+})();
+</script>
+<style id="hq-mobile-css">
+@media(max-width:700px){
+html,body{max-width:100%;overflow-x:hidden}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* header */
+.hq-nav{flex-direction:column;align-items:stretch;gap:.6rem;padding:.7rem .8rem}
+.hq-nav .logo-group{justify-content:center}
+.hq-nav .header-divider,.hq-nav .header-tagline{display:none}
+.hq-nav .logo{font-size:1.25rem}
+.hq-nav-right{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:0;width:100%}
+.hq-nav-right>*{min-width:0}
+.hq-nav-right>.hq-btn-ghost,.hq-nav-right>div>.hq-btn-ghost{width:100%;box-sizing:border-box;min-height:38px;padding:.35rem .2rem;margin:0;font-size:.56rem;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.hq-nav-right>.gateway-user-label{grid-column:1/-1;order:9;text-align:center;margin:0;font-size:.78rem;overflow-wrap:anywhere}
+#adminContent{position:fixed!important;left:8px!important;right:8px!important;top:8px!important;width:auto!important;min-width:0!important;max-height:80vh;overflow-y:auto;z-index:250}
+.hq-loc-row{justify-content:center;padding:.4rem .8rem}
+.hq-loc-select{width:100%}
+/* every tab visible, wraps instead of scrolling off */
+.header{padding:.4rem .6rem}
+.tabs{flex-wrap:wrap;overflow:visible;gap:.3rem;justify-content:center}
+.tab{padding:.5rem .65rem;font-size:.6rem;letter-spacing:.06em;border:1px solid var(--border);border-radius:8px;white-space:nowrap}
+.tab.active{border-color:var(--gold)}
+/* general fit */
+.panel{padding:1rem .75rem}
+.panel,.modal{overflow-wrap:break-word}
+.panel div,.panel summary,.panel td{min-width:0}
+.panel a[href^="mailto:"],.panel .pl-body,.panel .venue-manage-card,.panel .pipe-card{overflow-wrap:anywhere}
+.panel img,.modal img{max-width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important;max-width:100%;box-sizing:border-box}
+.pl-body{overflow-wrap:anywhere}
+details.pl-d>summary{display:block;line-height:1.6}
+/* schedule spreadsheet: one card per gig */
+table.log-table,table.log-table tbody,table.log-table tr,table.log-table td{display:block;width:100%;box-sizing:border-box}
+table.log-table thead{display:none}
+table.log-table tr{position:relative;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:.55rem .75rem;margin-bottom:.6rem}
+table.log-table td{border:none!important;padding:.12rem 0;background:none!important}
+table.log-table td:nth-child(1){position:absolute;top:.75rem;right:.75rem;width:auto;padding:0}
+table.log-table td:nth-child(2),table.log-table td:nth-child(3){display:inline-block;width:auto;margin-right:.6rem;color:var(--gold);font-size:.95rem}
+table.log-table td:nth-child(4){font-size:1rem;color:var(--text)}
+table.log-table td:last-child{display:flex;gap:.5rem;flex-wrap:wrap;padding-top:.45rem}
+table.log-table td:last-child button{min-width:40px;min-height:36px}
+/* title rows: buttons drop under the title instead of squeezing it */
+.section-header{flex-wrap:wrap;gap:.6rem}
+.section-header>.section-title{flex:1 0 100%;margin-bottom:0}
+.section-header>div:not(.section-title){flex-wrap:wrap;justify-content:flex-start!important}
+/* venue events */
+.ve-head{flex-wrap:wrap;row-gap:.55rem}
+.ve-head .ve-main{flex:1 1 calc(100% - 40px)!important}
+.ve-head .ve-main b{display:block;font-size:1rem}
+.ve-head .ve-main b+span{margin-left:0!important}
+.ve-head .ve-tk{margin-right:auto!important}
+#veList input[type=text]{min-width:140px}
+#veList input[type=text]+input[type=date]{margin-left:86px}
+#veList div:has(>input[type=date]){flex-wrap:wrap}
+/* calendar */
+.cal-grid,.cal-grid-header{gap:1px}
+.cal-day-name{letter-spacing:.04em}
+.cal-cell{padding:.2rem 1px;min-height:64px}
+.cal-cell .cal-entries>*,.cal-ev{font-size:.6rem!important;padding:2px 1px!important;letter-spacing:0;text-overflow:clip;text-align:center;border-radius:4px}
+.cal-month-heading{font-size:1.35rem;letter-spacing:.12em}
+/* pop-ups */
+.modal-bg{padding:.5rem}
+.modal,.modal.vm-wide{max-width:100%!important;width:100%;box-sizing:border-box;max-height:92dvh;padding-left:.9rem;padding-right:.9rem}
+.modal-bg.vmx{padding:0}
+.modal-bg.vmx .modal.vm-wide{max-height:100dvh;padding:.8rem .7rem 0}
+.modal-bg .vm-grid,.modal-bg .vm-g2,.modal-bg .vm-g3,.modal-bg .vm-g4,.modal-bg .vm-g6,.modal-bg .vm-bill{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.modal-bg .vm-bill>*{grid-column:auto!important}
+.modal-bg.vmx .vm-grid .form-label{white-space:normal;letter-spacing:.1em}
+.modal-bg .tip-pay-row.vm-slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.vm-top{grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem}
+.vm-top>:last-child{min-width:0}
+.vm-ttl{justify-content:center;gap:.4rem}
+.vm-ttl span{font-size:1rem;letter-spacing:.14em;white-space:normal;text-align:center}
+.vm-ttl i{display:none}
+.modal-bg.vmx .vm-sec{padding:.8rem .7rem}
+.modal table{display:block;overflow-x:auto;max-width:100%}
+.form-row{flex-wrap:wrap}
+div:has(>.cp-heart):has(>input){flex-wrap:wrap}
+div:has(>.cp-heart)>input:first-child{flex:1 1 100%!important}
+.sg-day,.sg-day>*,.sg-row{min-width:0;max-width:100%}
+.sg-venue{white-space:normal}
+.sg-list{grid-template-columns:minmax(0,1fr)!important}
+.panel .vm-grid,.modal-bg .vm-grid[style*="auto-fit"]{grid-template-columns:minmax(0,1fr)!important}
+.modal-bg .vm-actions{margin-left:-.7rem!important;margin-right:-.7rem!important;padding-left:.7rem!important;padding-right:.7rem!important}
+.modal:not(.vm-wide) div[style*="display:flex"]:has(>.form-group){flex-wrap:wrap}
+.modal:not(.vm-wide) div[style*="display:flex"]>.form-group{flex:1 1 40%!important;min-width:0}
+#adminContent div[style*="display:flex"]:has(>input){flex-wrap:wrap}
+#adminContent div[style*="display:flex"]>input{flex:1 1 100%!important}
+}
+</style>
+<style id="hq-blank-fields">
+.ph-l{display:flex;flex-direction:column;gap:.2rem;min-width:0;text-align:left}
+.ph-l>span{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.ph-l>input{width:100%;box-sizing:border-box}
+.ph-l:has(>input[style*="display:none"]),.ph-l:has(>input[style*="display: none"]){display:none}
+.tm-row .ph-l>input.s{width:8rem}
+input[id$="Search"],#rosterSearchName,#prQ{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23c9a96e' stroke-width='1.5'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5L13 13'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right .6rem center!important;padding-right:2rem!important}
+/* empty date boxes: just the slashes */
+input.d-empty::-webkit-datetime-edit-month-field,input.d-empty::-webkit-datetime-edit-day-field,input.d-empty::-webkit-datetime-edit-year-field{color:transparent!important}
+@supports (-webkit-touch-callout:none){
+input[type=date].d-empty::-webkit-datetime-edit{opacity:0}
+input[type=date].d-empty{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='16' fill='none' stroke='%23948a78' stroke-width='1.2'%3E%3Cpath d='M19 2l-5 12M40 2l-5 12'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:.7rem center!important;min-height:2.4rem;min-width:7rem}
+}
+</style>
+<script id="hq-blank-dates">
+(function(){
+  const Q='input[type=date],input[type=month]';
+  function mark(el){el.classList.toggle('d-empty',!el.value&&!el.validity.badInput&&!el.dataset.typing);}
+  const all=()=>document.querySelectorAll(Q).forEach(mark);
+  document.addEventListener('keydown',e=>{const t=e.target;if(t.matches&&t.matches(Q)&&/^\d$|^Arrow(Up|Down)$/.test(e.key)){t.dataset.typing='1';mark(t);}},true);
+  document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches(Q)){delete t.dataset.typing;mark(t);}},true);
+  ['input','change'].forEach(n=>document.addEventListener(n,e=>{if(e.target.matches&&e.target.matches(Q))mark(e.target);},true));
+  new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true});
+  setInterval(all,250);all();
 })();
 </script>
 </body>
