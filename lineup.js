@@ -454,7 +454,7 @@ function draw(){
       (OPEN.words?txt('subject','Subject (standard: the month and venue name)')+txt('headline','Headline (standard: \u201c'+E(new Date(month+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}))+' is gonna be fun\u201d)')+txt('note','A note under the headline',1)+txt('closing','Last line (standard: \u201cDo any of these sound like your crowd?\u201d)',1):'')+'</div>'+
     '<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
     '<div class="lu-btns">'+(OPEN.add?'':'<button class="btn-sm" data-lu="addopen">+ Add an event to offer</button>')+(Object.keys(M.hidden||{}).length?'<button class="btn-sm" data-lu="restore">Bring back left-out events</button>':'')+'</div>'+
-    (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Add-On Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
+    (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Add-On Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
     '<h4>Venues</h4>'+venuesHtml(list)+picHtml(list);
   ov.querySelector('.lu-scroll').scrollTop=top;
 }
@@ -492,9 +492,9 @@ document.addEventListener('click',function(ev){
   else if(a==='addcancel'){OPEN.add=false;draw();}
   else if(a==='addsave'){
     const name=document.getElementById('luName').value.trim();if(!name){toast('Give it a name.',true);return;}
-    const key=nk(name),date=document.getElementById('luDate').value,time=document.getElementById('luTime').value,price=document.getElementById('luPrice').value.trim();
+    const key=nk(name),date=document.getElementById('luDate').value,time=document.getElementById('luTime').value,price=document.getElementById('luPrice').value.trim(),blurb=document.getElementById('luBlurb').value.trim();
     M.manual=(M.manual||[]).filter(x=>x.key!==key).concat([{key,name,date,time}]);if(M.hidden)delete M.hidden[key];
-    setLib(key,Object.assign({game:document.getElementById('luType').value,pz:document.getElementById('luPz').checked,ao:document.getElementById('luAo').checked},price?{price}:{}));
+    setLib(key,Object.assign({game:document.getElementById('luType').value,pz:document.getElementById('luPz').checked,ao:document.getElementById('luAo').checked},price?{price}:{},blurb?{blurb}:{}));
     const link=document.getElementById('luUrl').value;OPEN.add=false;save();draw();if(link.trim())setUrl(key,link);
   }
   else if(a==='drop'){
@@ -552,6 +552,7 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '@media(max-width:800px){#luOv .lu-item{flex-direction:column;gap:.8rem}#luOv .lu-poster{width:100%;max-width:360px;align-self:center}}'+
 '#luOv .lu-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-top:.45rem}#luOv .lu-row label,#luOv .lu-pick label{font-size:.68rem;color:var(--text3);display:flex;flex-direction:column;gap:2px}'+
 '#luOv .lu-mid textarea.lu-blurb{width:100%;box-sizing:border-box;resize:vertical;min-height:76px}'+
+'#luOv .lu-add textarea.lu-blurb{width:100%;box-sizing:border-box;resize:vertical;min-height:76px}'+
 '#luOv .lu-price{width:96px}#luOv .lu-row .form-input,#luOv .lu-pick .form-input{width:auto}'+
 '#luOv .lu-row label,#luOv .lu-pick label{min-width:0;max-width:100%}#luOv select.form-input{max-width:100%;text-overflow:ellipsis}#luOv .lu-none{font-size:.68rem;color:var(--text3);align-self:center}#luOv .lu-row .lu-price,#luOv .lu-pick .lu-price{width:96px}'+
 '#luOv .lu-sec{color:var(--gold);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin:.9rem 0 .35rem;border-top:1px solid var(--border);padding-top:.7rem}'+
