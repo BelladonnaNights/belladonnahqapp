@@ -111,6 +111,7 @@
     var h = '<div class="card'+(n.cancelled?' cancelled':'')+'"><div class="k-head"><div class="k-name">'+esc(title)+'</div><div class="k-time">'+esc(n.time||'')+'</div></div>';
     if(n.cancelled){ return h + '<div class="note">Tonight\'s '+esc(title)+' has been cancelled.</div></div>'; }
     if(n.theme && n.kind!=='Bingo') h += '<div class="k-theme">'+esc(n.theme)+'</div>';
+    h += eventLines(n, title);
     if(n.kind==='Bingo'){
       var rounds = (n.bingo && n.bingo.rounds) || [];
       if(rounds.length){
@@ -131,6 +132,19 @@
     return h + '</div>';
   }
 
+  // Pizazz gig / venue event name and trivia categories, from the Venue Events tab.
+  function eventLines(n, title){
+    var ev = n.event; if(!ev) return '';
+    var h = '';
+    if(ev.name && ev.name!==title) h += '<div class="k-theme">'+(ev.pizazz?'&#9733; ':'')+esc(ev.name)+'</div>';
+    (ev.trivia||[]).forEach(function(t,i){ h += '<div class="note">Round '+(i+1)+': '+esc(t)+'</div>'; });
+    return h;
+  }
+  function eventDetail(n, det){
+    var ev = n.event; if(!ev) return;
+    if(ev.name && ev.name!==kindName(n)) det.unshift((ev.pizazz?'&#9733; ':'')+esc(ev.name));
+    (ev.trivia||[]).forEach(function(t,i){ det.push('Round '+(i+1)+': '+esc(t)); });
+  }
   var D = null;
   function kindName(n){ return n.kind==='Bingo' ? 'Music Bingo' : (n.label || n.kind); }
   function viewName(){ var h=(location.hash||'').replace('#',''); return (h==='play'||h==='upcoming'||h==='venues'||h==='all'||h==='quiz') ? h : 'home'; }
@@ -170,6 +184,7 @@
         if(n.kind==='Bingo' && n.bingo && n.bingo.rounds && n.bingo.rounds.length) det.push(n.bingo.rounds.map(function(r,i){ return 'Round '+(i+1)+': '+esc(r.title); }).join('<br>'));
         else if(n.kind==='Bingo') det.push('Categories to be announced');
         if(n.kind==='Karaoke' && n.karaoke && n.karaoke.name && n.karaoke.name!==n.theme) det.push(esc(n.karaoke.name));
+        eventDetail(n, det);
         if(det.length) h += '<div class="ev-d">'+det.join('<br>')+'</div>';
         h += '</div>';
       });
@@ -260,6 +275,8 @@
       var n = x.n, det = [];
       if(n.theme && n.kind!=='Bingo') det.push(esc(n.theme));
       if(n.kind==='Bingo' && n.bingo && n.bingo.rounds && n.bingo.rounds.length) det.push(n.bingo.rounds.map(function(r,i){ return 'Round '+(i+1)+': '+esc(r.title); }).join('<br>'));
+      if(n.kind==='Karaoke' && n.karaoke && n.karaoke.name && n.karaoke.name!==n.theme) det.push(esc(n.karaoke.name));
+      eventDetail(n, det);
       h += '<div class="ev"><div class="ev-n">'+esc(kindName(n))+(n.time?'<span>'+esc(n.time)+'</span>':'')+'</div>'
         + '<button class="ev-v" onclick="pickVenue(\''+x.slug.replace(/'/g,"\\'")+'\')">'+esc(x.venue)+'</button>'
         + (det.length?'<div class="ev-d">'+det.join('<br>')+'</div>':'') + '</div>';
