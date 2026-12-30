@@ -228,7 +228,7 @@ const STD={
     aloneOut:'This is a full themed event we can bring to your venue. It is {price}. If you want it, choose a date here.',
     freeOut:'We would love to bring this to your venue at no cost. If you want it, choose a date here.',
     vnOut:'Events can be booked as a one-time night.\nWeekly karaoke, trivia and music bingo nights are available too.\nNeed something custom? Let us build it for your crowd.',
-    priceGigs:'Pizazz Gigs',priceEvents:'Stand-Alone Events',priceHead:'Pricing At A Glance',
+    priceEvents:'Stand-Alone Events',priceHead:'Pricing At A Glance',
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
@@ -360,13 +360,13 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='prices'){
       /* a menu card: gigs and events listed apart, one ruled line each */
-      const line=({it,c},i)=>{const p=priceWord(c),inc=c.mode==='inc';
+      const line=({it,c},i)=>{const p=priceWord(c)||(isPz(c)?'Included':''),inc=c.mode==='inc'||p==='Included';
         return '<tr><td style="'+fam('fName')+'font-size:15px;line-height:1.35;color:'+L.text+';padding:11px 8px 11px 0;text-align:left;vertical-align:middle'+(i?';border-top:1px solid '+L.border:'')+'">'+E(it.name)+'</td>'+
           '<td style="'+fam('fPrice')+(inc?'font-size:12px;font-style:italic;color:'+L.good:'font-size:18px;font-weight:bold;color:'+L.accent)+';text-align:right;white-space:nowrap;vertical-align:middle;padding:11px 0'+(i?';border-top:1px solid '+L.border:'')+'">'+E(p||'\u2014')+'</td></tr>';};
-      const group=(label,a)=>a.length?'<div style="'+fam('fHead')+'font-size:11px;letter-spacing:3px;text-transform:uppercase;text-align:center;color:'+L.accent+';background:'+L.gold+';padding:5px 8px;border-radius:3px;margin:10px 0 2px">'+E(label)+'</div>'+tbl(a.map(line).join('')):'';
+      const group=(label,a)=>a.length?(label?'<div style="'+fam('fHead')+'font-size:11px;letter-spacing:3px;text-transform:uppercase;text-align:center;color:'+L.accent+';background:'+L.gold+';padding:5px 8px;border-radius:3px;margin:10px 0 2px">'+E(label)+'</div>':'')+tbl(a.map(line).join('')):'';
       if(list.length)h+=(art('price')?'<div style="padding:8px 0 0">'+wide(art('price'),say('priceHead'),'',L.sz_price*(CUT[artId('price')]||1))+'</div>':tab(say('priceHead')))+
         '<div style="margin:10px 24px 14px;border:2px solid '+L.accent+';border-radius:10px;padding:4px;background:'+L.card+'"><div style="border:1px solid '+L.gold+';border-radius:6px;padding:2px 16px 6px">'+
-        group(say('priceGigs'),list.filter(x=>isPz(x.c)))+group(say('priceEvents'),list.filter(x=>!isPz(x.c)))+'</div></div>';
+        group('',list.filter(x=>isPz(x.c)))+group(say('priceEvents'),list.filter(x=>!isPz(x.c)))+'</div></div>';
     }
     else if(b.type==='vnotes'){
       const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
@@ -406,7 +406,7 @@ const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting
   ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['included','They Already Run This Gig',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
   ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
-  ['Pricing And Venue Notes',[['priceGigs','Price List: Gigs Label'],['priceEvents','Price List: Events Label'],['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
+  ['Pricing And Venue Notes',[['priceEvents','Price List: Events Label'],['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
   ['Buttons And Ending',[['button','Pizazz Yes Button'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
 const COLORS=[['bg','Background'],['card','Note Box'],['border','Divider Lines'],['text','Main Text'],['soft','Small Text'],['accent','Headings And Bands'],['good','Included Text'],['btn','Button'],['btnText','Button Text'],['gold','Gold Accents'],['dark','Bottom Background']];
