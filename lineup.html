@@ -73,7 +73,7 @@ function draw(){
       return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
         (done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
-        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ ':'')+E(S.no||'not for us')+'</button>')+'</div>';
+        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button>')+'</div>';
     };
   [[S.pzHead==null?'Pizazz Gigs':S.pzHead,D.items.filter(isPz)],[S.evHead==null?'Stand-Alone Events':S.evHead,D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
     if(L.length)h+='<h2>'+E(t)+'</h2>'+L.map(i=>i.mode==='inc'?booked(i):card(i)).join('');

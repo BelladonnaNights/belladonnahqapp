@@ -210,7 +210,9 @@ const STD={
     kicker:'The',headline:'Entertainment Menu',edition:'Venue Partner Edition',hello:'Hey {name}!',
     note:'Here\u2019s a look at what\u2019s coming up for {month}. This includes our featured Pizazz Gigs, stand-alone events, and add-on opportunities you can bring to your venue.\n\nLet us know what you\u2019d like to book, add to your existing nights, or learn more about. We\u2019re happy to customize details for your space, crowd and schedule.',
     noteHead:'A Note For Your Venue',
-    pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'This is included in your weekly {gig} gigs!',
+    pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'Included in your weekly {gig} gigs',
+    runOne:'Want to run one as a one-time gig? Tap Add To My Venue to choose your date.',
+    optOut:'If you\u2019d like to opt out of any of these, just reply to this email and let us know.',
     once:'Would you want to run this as a one-time gig? It is {price}. If you want it, choose a date here.',
     onceFree:'Would you want to run this as a one-time gig? There is no extra cost. If you want it, choose a date here.',
     evHead:'Stand-Alone Event Feature',
@@ -219,7 +221,7 @@ const STD={
     moreFull:'(Making the full price {usual} + {more} = {price})',
     alone:'This is a stand-alone event, on a day separate from your regular weekly gigs. It is {price}. If you want it, choose a date here.',
     free:'This is a stand-alone event, on a day separate from your regular weekly gigs. There is no extra cost. If you want it, choose a date here.',
-    button:'Add To My Venue \u2192',evButton:'Book This Event \u2192',no:'not for us',
+    button:'Add To My Venue \u2192',evButton:'Book This Event \u2192',
     edOut:'Let\u2019s Work Together',
     noteOut:'We host karaoke, trivia, music bingo and themed events, and we would love to bring one to {venue}. Here\u2019s a look at what\u2019s coming up for {month}.\n\nPick anything that sounds like your crowd. We\u2019re happy to customize details for your space and schedule.',
     onceOut:'Would you want to run this at your venue? It is {price}. If you want it, choose a date here.',
@@ -304,10 +306,9 @@ function emailHtml(v,token,srcFor,sample){
     const body=head('fName',(it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B('fName')+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
-      (pz&&wd('pzTag')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:11px;'+B('fBtn')+'letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:4px">'+E(wd('pzTag'))+'</span></div>':'')+
-      (open?txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px')+
+      (open?(pz?txt(c.mode!=='paid'?'No Extra Cost':money(c.price),16,L.text,'font-weight:bold;margin-top:7px'):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))+
           (art(pz?'btnPz':'btnEv')?'<div style="margin-top:11px">'+pbtn(pz?'btnPz':'btnEv',wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)))+'</div>':wd(pz?'button':'evButton')?'<div style="margin-top:11px">'+btn(wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)),pz?L.btn:L.gold,pz?L.btnText:L.text,pz?L.btn:'#8a6a34')+'</div>':'')+
-          (wd('no')?'<div style="margin-top:7px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+fam('fBtn')+'font-size:11px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'')
+          ''
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
         :wd('booked')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
     /* two to a row, dropping to one on a narrow phone */
@@ -328,7 +329,9 @@ function emailHtml(v,token,srcFor,sample){
         head('fMonth',monthWord(),20,L.accent,B('fMonth')+'letter-spacing:6px;text-transform:uppercase')+flanked('fMonth',W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
-    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+(some.length===3?some.map((x,i)=>row(x,i,some)).join(''):'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>');}
+    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+
+      /* said once for the whole section, not on every card */
+      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px 0;text-align:center')).join('')+(some.length===3?some.map((x,i)=>row(x,i,some)).join(''):'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>');}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
       /* an event with its own banner shows as that banner; the rest follow as usual */
       const rest=[];let shown=false;
@@ -379,11 +382,11 @@ const YOURS=['subject','hello','note','closing','sign'];
 const MONTH_KEYS=[['subject','Subject Line'],['headline','Headline'],['note','A Note Under The Headline',1],['closing','Last Line',1]];
 const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
-  ['Pizazz Gigs',[['pzHead','Section Heading'],['pzTag','Gold Tag'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
+  ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['included','They Already Run This Gig',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
   ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
   ['Pricing And Venue Notes',[['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
-  ['Buttons And Ending',[['button','Pizazz Yes Button'],['no','No Link'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
+  ['Buttons And Ending',[['button','Pizazz Yes Button'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
 const COLORS=[['bg','Background'],['card','Note Box'],['border','Divider Lines'],['text','Main Text'],['soft','Small Text'],['accent','Headings And Bands'],['good','Included Text'],['btn','Button'],['btnText','Button Text'],['gold','Gold Accents'],['dark','Bottom Background']];
 function saveDes(){clearTimeout(desT);desT=setTimeout(flushDes,600);}
@@ -750,7 +753,7 @@ async function sendOne(v,test){
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
+    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
