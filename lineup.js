@@ -250,24 +250,37 @@ function tokenFor(v){
   return M.tokens[vk];
 }
 const recipients=v=>{const to=((M.picks||{})[venueKey(v)]||{})._to,list=contacts(v).map(c=>c.email);return to?to.filter(e=>list.includes(e)):[];};
-async function sendOne(v){
-  const list=included(v),to=recipients(v),token=tokenFor(v),W=words(v);
+async function sendOne(v,test){
+  const list=included(v),to=test?[test]:recipients(v),W=words(v);
+  let token;
+  if(test){M.testTokens=M.testTokens||{};const vk=venueKey(v);if(!M.testTokens[vk]){M.testTokens[vk]='ln_'+rand(24);save();}token=M.testTokens[vk];}
+  else token=tokenFor(v);
   const ids=[...new Set(list.map(x=>posterOf(x.it)).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):c.mode==='up'?money(c.extra):'',full:c.mode==='up'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    sentAt:Date.now()};
+    sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.forEach((x,i)=>{const u=urlOf(x.it);if(u)links['u'+i]={url:u,inHtml:E(u)};});
   const images={};const html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';images[id]=POSTERS[id].split(',')[1];return 'cid:'+id;});
-  const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:W.subject,html,text:emailText(v,token),images,links})});
+  const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
+  if(test)return;
   M.sent=M.sent||{};M.sent[venueKey(v)]={at:Date.now(),to};save();
+}
+/* a test goes only to Ahnna: its own reply page, never counted as the venue's answer and never marked sent */
+const TEST_TO='ahnna@belladonnanights.com';
+async function sendTest(vk){
+  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  if(!MAIL.url){OPEN.set=true;draw();toast('Set up sending first, in Settings.',true);return;}
+  if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
+  try{toast('Sending a test to you\u2026');await sendOne(v,TEST_TO);toast('Test sent to '+TEST_TO+'.');}
+  catch(e){toast('Not sent: '+e.message,true);}
 }
 async function send(vk){
   const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
-  if(!MAIL.url){OPEN.setup=true;draw();toast('Set up sending first (top of this screen).',true);return;}
+  if(!MAIL.url){OPEN.set=true;draw();toast('Set up sending first, in Settings.',true);return;}
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   if(!recipients(v).length){toast('Tick who it goes to.',true);return;}
   const bad=problems(v);if(bad.length){alert(bad.join('\n'));return;}
@@ -301,7 +314,7 @@ function badge(){
 function listen(){
   if(unsub||!db)return;
   unsub=db.collection('eventPortal').where('type','==','lineup').onSnapshot(sn=>{
-    REPLIES={};sn.docs.forEach(d=>{REPLIES[d.id]=d.data();});badge();
+    REPLIES={};sn.docs.forEach(d=>{if(!d.data().test)REPLIES[d.id]=d.data();});badge();
     const a=document.activeElement;if(!(a&&a.closest&&a.closest('#luOv')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))draw();
   },()=>{unsub=null;});
 }
@@ -385,9 +398,9 @@ function moneyScript(k){
 window.moneyScript=moneyScript;
 window.luScript=scriptCode;
 function setupHtml(){
-  const has=!!MAIL.url,open=OPEN.setup;
-  let h='<div class="lu-card"><div class="lu-head" data-lu="tog" data-k="setup"><span>'+(open?'\u25be':'\u25b8')+'</span><b>Email Script</b><em>'+(has?'Connected':'One-time setup needed')+'</em></div>';
-  if(open)h+='<ol class="lu-steps"><li>Go to script.google.com signed in as ahnna@belladonnanights.com and press <b>New project</b>.</li><li>Delete what is there, paste the code (button below) and press <b>Save</b>.</li><li>At the top, choose <b>allow</b> in the function list, press <b>Run</b>, and approve.</li><li>Press <b>Deploy</b>, <b>New deployment</b>, type <b>Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Deploy.</li><li>Copy the web app URL and paste it here.</li></ol><button class="btn-sm btn-gold" data-lu="copy">Copy the code</button><label class="lu-l">Email Script Address</label><input class="form-input" data-f="mailurl" value="'+E(MAIL.url||'')+'">';
+  const has=!!MAIL.url;
+  let h='<div class="lu-card"><div class="lu-head"><b>Email Script</b><em>'+(has?'Connected':'One-time setup needed')+'</em></div>';
+  h+='<ol class="lu-steps"><li>Go to script.google.com signed in as ahnna@belladonnanights.com and press <b>New project</b>.</li><li>Delete what is there, paste the code (button below) and press <b>Save</b>.</li><li>At the top, choose <b>allow</b> in the function list, press <b>Run</b>, and approve.</li><li>Press <b>Deploy</b>, <b>New deployment</b>, type <b>Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Deploy.</li><li>Copy the web app URL and paste it here.</li></ol><button class="btn-sm btn-gold" data-lu="copy">Copy the code</button><label class="lu-l">Email Script Address</label><input class="form-input" data-f="mailurl" value="'+E(MAIL.url||'')+'">';
   return h+'</div>';
 }
 
@@ -450,7 +463,7 @@ function venuesHtml(list){
           (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">Add-On Event \u00b7 '+(c.mode==='free'?'Free':E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
             :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
-      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
+      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="test">Send Me A Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
     }
     return h+'</div>';
   }).join('');
@@ -460,13 +473,13 @@ function draw(){
   NIGHTS={};
   const body=ov.querySelector('.lu-body'),top=ov.querySelector('.lu-scroll').scrollTop,list=items();
   const txt=(k,label,area)=>'<label class="lu-l">'+label+'</label>'+(area?'<textarea class="form-textarea" rows="2" data-f="'+k+'">'+E(M[k]||'')+'</textarea>':'<input class="form-input" data-f="'+k+'" value="'+E(M[k]||'')+'">');
-  body.innerHTML=setupHtml()+
-    '<div class="lu-card"><div class="lu-head" data-lu="tog" data-k="words"><span>'+(OPEN.words?'\u25be':'\u25b8')+'</span><b>Words in the email</b><em>Blank uses the standard wording</em></div>'+
-      (OPEN.words?txt('subject','Subject (standard: the month and venue name)')+txt('headline','Headline (standard: \u201c'+E(new Date(month+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}))+' is gonna be fun\u201d)')+txt('note','A note under the headline',1)+txt('closing','Last line (standard: \u201cDo any of these sound like your crowd?\u201d)',1):'')+'</div>'+
-    '<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
+  const settings=!OPEN.set?'':'<div class="lu-pop"><div class="lu-popbox lu-set"><div class="lu-row" style="justify-content:space-between;align-items:center;margin:0"><b>Settings</b><button class="btn-sm btn-gold" data-lu="setclose">Done</button></div>'+
+    '<div class="lu-card"><div class="lu-head"><b>Words In The Email</b><em>'+E(monthName(month))+'. Blank uses the standard wording</em></div>'+
+      txt('subject','Subject (standard: the month and venue name)')+txt('headline','Headline (standard: \u201c'+E(new Date(month+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}))+' is gonna be fun\u201d)')+txt('note','A note under the headline',1)+txt('closing','Last line (standard: \u201cDo any of these sound like your crowd?\u201d)',1)+'</div>'+setupHtml()+'</div></div>';
+  body.innerHTML='<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
     '<div class="lu-btns">'+(OPEN.add?'':'<button class="btn-sm" data-lu="addopen">+ Add an event to offer</button>')+(Object.keys(M.hidden||{}).length?'<button class="btn-sm" data-lu="restore">Bring back left-out events</button>':'')+'</div>'+
     (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
-    '<h4>Venues</h4>'+venuesHtml(list)+picHtml(list);
+    '<h4>Venues</h4>'+venuesHtml(list)+picHtml(list)+settings;
   ov.querySelector('.lu-scroll').scrollTop=top;
 }
 async function loadMonth(){
@@ -484,7 +497,7 @@ function open(){
   if(!month){const n=new Date();month=ym(new Date(n.getFullYear(),n.getMonth()+2,1));}
   let ov=document.getElementById('luOv');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='luOv';
-  ov.innerHTML='<div class="lu-scroll"><div class="lu-wrap"><div class="lu-bar"><b class="logo">Monthly <span class="logo-accent">Lineup</span></b><select class="form-input" data-f="month">'+monthOptions()+'</select><button class="btn-sm" data-lu="close">Close</button></div><div class="lu-body"></div></div></div>';
+  ov.innerHTML='<div class="lu-scroll"><div class="lu-wrap"><div class="lu-bar"><b class="logo">Monthly <span class="logo-accent">Lineup</span></b><select class="form-input" data-f="month">'+monthOptions()+'</select><button class="btn-sm" data-lu="settings">Settings</button><button class="btn-sm" data-lu="close">Close</button></div><div class="lu-body"></div></div></div>';
   document.body.appendChild(ov);
   hqLoadPicks();veListen();listen();loadMonth();
 }
@@ -517,6 +530,9 @@ document.addEventListener('click',function(ev){
   else if(a==='restore'){M.hidden={};save();draw();}
   else if(a==='preview')preview(vk);
   else if(a==='send')send(vk);
+  else if(a==='test')sendTest(vk);
+  else if(a==='settings'){OPEN.set=true;draw();}
+  else if(a==='setclose'){OPEN.set=false;draw();}
   else if(a==='confirm'||a==='deny')decide(M.tokens[vk],b.dataset.i,a==='confirm');
   else if(a==='addc'){const v=venueList().find(x=>venueKey(x)===vk);flush();document.getElementById('luOv').remove();try{openVenueModal(v.id);}catch(e){toast('Open '+v.name+' on the Venues tab to add an email.');}}
   else if(a==='copy'){
@@ -576,6 +592,7 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '#luOv .lu-btns{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}#luOv .lu-ans{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.35rem 0;font-size:.85rem}#luOv .lu-ans span{flex:1;min-width:200px}#luOv .lu-ans em{font-style:normal;color:var(--gold)}#luOv .lu-note{font-size:.85rem;color:var(--text2);margin:.4rem 0}'+
 '#luOv .lu-l{display:block;font-size:.72rem;color:var(--text3);margin:.7rem 0 3px}#luOv .lu-steps{font-size:.85rem;line-height:1.7;padding-left:1.2rem;margin:.7rem 0}'+
 '#luOv .lu-row label.lu-chk,#luOv .lu-pick label.lu-chk{flex-direction:row;align-items:center;gap:.5rem;font-size:.9rem;color:var(--text);cursor:pointer;min-height:38px}#luOv .lu-chk input{width:20px;height:20px;accent-color:var(--gold);flex:none}#luOv .lu-pick label.lu-name{flex:1;min-width:180px}'+
+'#luOv .lu-popbox.lu-set{max-width:760px}#luOv .lu-set .form-input,#luOv .lu-set .form-textarea{width:100%;box-sizing:border-box}'+
 '#luOv .lu-yes{color:#3fbf6f;font-weight:700;font-size:1.1em;margin-left:.3rem}'+
 '#luOv .lu-pop{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:14px}#luOv .lu-popbox{width:100%;max-width:620px;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--surface);border:1px solid var(--gold);border-radius:12px;padding:18px}#luOv .lu-popbox b{color:var(--gold);font-weight:600}#luOv .lu-popbox img{display:block;max-width:100%;max-height:40vh;margin:12px auto 0}#luOv .lu-popbox .form-input{width:100%;box-sizing:border-box}#luOv .lu-up{cursor:pointer}#luOv .lu-up input{display:none}'+
 '.lu-pv{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:12px}.lu-pvbox{width:100%;max-width:600px;height:100%;display:flex;flex-direction:column;background:#fff6ea}.lu-pv .lu-bar{background:#111;color:#eee;padding:10px 12px}.lu-pv iframe{flex:1;border:0;width:100%}';
