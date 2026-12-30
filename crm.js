@@ -156,7 +156,7 @@ function page(){
   const t=CUR.t,T=contactsFor(r,contacts()),next=t==='prospect'?r.followUpOn:t==='lead'?r.nextFollowUp:'';
   const stage=t==='venue'?'Our Venue':t==='lead'?leadStageLabel(r.stage||'new'):(STAGES.find(s=>s[0]===B().prStage(r))||['',{onboarding:'Handed Off',closed:'Closed',no:'Said No',gonecold:'Gone Cold'}[B().prStage(r)]||''])[1];
   const tile=(v,l)=>'<div class="cr-tile"><b>'+v+'</b><span>'+l+'</span></div>';
-  let h=top()+'<div class="cr-hero"><div><small>'+E(stage)+(t==='prospect'?' \u00b7 Prospect':t==='lead'?' \u00b7 Lead':'')+'</small><h3>'+E(r.name)+'</h3><span>'+E([r.city,r.contactName].filter(Boolean).join(' \u00b7 '))+'</span></div><div class="cr-tiles">'+
+  let h=top()+'<div class="cr-hero"><div><small>'+E(stage)+(t==='prospect'?' \u00b7 Prospect':t==='lead'?' \u00b7 Lead':'')+'</small><h3>'+E(r.name)+'</h3><span>'+E([r.city,r.contactName].filter(Boolean).join(' \u00b7 '))+'</span>'+(window.luSentTag?'<div>'+window.luSentTag(r,t==='prospect'?'pr_'+r.id:t==='lead'?'ld_'+r.id:'')+'</div>':'')+'</div><div class="cr-tiles">'+
     tile(T.length?E(day(T[0].date)):'None','Last Contact')+(t==='venue'?tile(E((r.gigs||[]).join(', ')||'None'),'Their Nights'):tile(next?E(day(next)):'Not Set','Next Follow Up'))+tile(T.filter(x=>OUT.includes(x.what)).length,'Contacts Made')+'</div></div>';
   h+='<div class="cr-page"><div>';
   h+=block('Special Notes',fld(r,'notes','','area'),'cr-special');

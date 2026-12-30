@@ -808,6 +808,7 @@ async function sizePictures(html,images){
   }finally{frame.remove();}
 }
 async function sendOne(v,test){
+  const sentMonth=month,sentData=M;
   const list=inOrder(v),to=test?[test]:recipients(v),W=words(v);
   let token;
   if(test){M.testTokens=M.testTokens||{};const vk=venueKey(v);if(!M.testTokens[vk]){M.testTokens[vk]='ln_'+rand(24);save();}token=M.testTokens[vk];}
@@ -829,8 +830,32 @@ async function sendOne(v,test){
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
   if(test)return;
-  M.sent=M.sent||{};M.sent[venueKey(v)]={at:Date.now(),to};save();
+  sentData.sent=sentData.sent||{};sentData.sent[venueKey(v)]={at:Date.now(),to};
+  if(sentData===M)save();else writeHq('lineup-'+sentMonth,sentData);
+  SENT[sentMonth]=Object.assign({},sentData.sent);showSent();
 }
+/* which venues have had their lineup, read from every month's saved file */
+let SENT={},sentSub=null,sentWas='';
+function sentListen(){
+  if(sentSub||!db)return;
+  const id=firebase.firestore.FieldPath.documentId();
+  sentSub=db.collection('hq_data').where(id,'>=','lineup-2').where(id,'<','lineup-3').onSnapshot(sn=>{
+    SENT={};sn.docs.forEach(d=>{try{const x=JSON.parse(d.data().value);if(x&&x.sent)SENT[d.id.slice(7)]=x.sent;}catch(e){}});
+    showSent();
+  },()=>{sentSub=null;});
+}
+function showSent(){
+  const now=JSON.stringify(SENT);if(now===sentWas)return;sentWas=now;
+  try{if(typeof renderVenueManage==='function')renderVenueManage();}catch(e){}
+  try{if(window.crmRefresh)window.crmRefresh();}catch(e){}
+}
+/* the small mark on a venue: the lineup sent most recently */
+window.luSentTag=function(v,key){
+  const vk=key||venueKey(v);let last=null;
+  Object.keys(SENT).forEach(m=>{const x=SENT[m][vk];if(x&&(!last||x.at>last.at))last={m,at:x.at};});
+  if(!last)return '';
+  return '<span class="lu-sent">\u2713 '+E(new Date(last.m+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}))+' Lineup Sent '+E(new Date(last.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>';
+};
 /* a test goes only to the address in Send Test To: its own reply page, never counted as the venue's answer and never marked sent */
 const TEST_TO='ahnna@belladonnanights.com';
 const testTo=()=>MAIL.testTo||TEST_TO;
@@ -1098,8 +1123,8 @@ function venuesHtml(list,who){
   return (who||venueList()).map(v=>{
     const vk=venueKey(v),open=OPEN['v'+vk],n=included(v).length,sent=(M.sent||{})[vk],ans=answersFor(vk);
     const wait=ans.filter(a=>a.answer==='yes'&&!a.done).length;
-    const state=wait?wait+' to confirm':ans.length?'Answered':sent?'Sent '+new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Not sent';
-    let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b><em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+' \u00b7 '+E(state)+'</em></div>';
+    const state=wait?wait+' to confirm':ans.length?'Answered':sent?'':'Not Sent';
+    let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b>'+(sent?'<span class="lu-sent">\u2713 Sent '+E(new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>':'')+'<em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+(state?' \u00b7 '+E(state):'')+'</em></div>';
     if(open){
       if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(a.answer!=='yes'?'Opted Out':a.item.mode==='inc'&&a.item.picked?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
         (a.answer!=='yes'?(a.done?'<em>Noted</em>':'<button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Got It</button>'):a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
@@ -1242,7 +1267,7 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '#luOv .lu-bar{position:sticky;top:0;z-index:2;background:var(--bg,#0b0a09);padding:14px 0;border-bottom:1px solid var(--gold)}#luOv .lu-bar b{margin-right:auto}#luOv .lu-bar select{width:auto}'+
 '#luOv h4{color:var(--gold);font-weight:400;letter-spacing:.1em;text-transform:uppercase;margin:1.6rem 0 .6rem;font-size:.9rem}'+
 '#luOv .lu-card,#luOv .lu-item{border:1px solid var(--border);background:var(--surface);padding:.75rem .9rem;margin-top:.55rem}'+
-'#luOv .lu-head{display:flex;gap:.6rem;align-items:center;cursor:pointer;flex-wrap:wrap}#luOv .lu-head span{color:var(--gold);width:12px}#luOv .lu-head b{font-weight:600}#luOv .lu-head em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--text3)}#luOv .lu-head em.hot{color:var(--gold);font-weight:700}'+
+'#luOv .lu-head{display:flex;gap:.6rem;align-items:center;cursor:pointer;flex-wrap:wrap}#luOv .lu-head>span:first-child{color:var(--gold);width:12px}#luOv .lu-head b{font-weight:600}#luOv .lu-head em{margin-left:auto;font-style:normal;font-size:.78rem;color:var(--text3)}#luOv .lu-head em.hot{color:var(--gold);font-weight:700}'+
 '#luOv .lu-item{display:flex;gap:1.4rem;align-items:stretch}#luOv .lu-poster{width:360px;aspect-ratio:4/5;box-sizing:border-box;flex:none;border:1px dashed var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:.75rem;overflow:hidden;align-self:flex-start}#luOv .lu-poster img{width:100%;height:100%;object-fit:contain;display:block}#luOv .lu-poster input{display:none}'+
 '#luOv .lu-mid{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.4rem}#luOv .lu-mid>b{font-size:1.4rem}#luOv .lu-mid small{color:var(--text3);font-size:.95rem}'+
 '#luOv .lu-mid .lu-l,#luOv .lu-mid .lu-row label{font-size:.85rem}#luOv .lu-mid .lu-row{gap:1rem;margin-top:.8rem}#luOv .lu-mid>input.form-input{width:100%;box-sizing:border-box}'+
@@ -1271,11 +1296,12 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '@media(max-width:800px){#luDz .dz-toggle{display:inline-block}#luDz .dz-ctl{width:100%}#luDz .dz-view{border-left:0}#luDz .dz-main[data-show=edit] .dz-view{display:none}#luDz .dz-main[data-show=view] .dz-ctl{display:none}}'+
 '.lu-pv{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:12px}.lu-pvbox{width:100%;max-width:600px;height:100%;display:flex;flex-direction:column;background:#fff6ea}.lu-pv .lu-bar{background:#111;color:#eee;padding:10px 12px}.lu-pv iframe{flex:1;border:0;width:100%}';
 css.textContent+='#vrCard{margin-bottom:1rem;padding:12px 14px}#vrCard .vr-head{font-size:.8rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600}#vrCard .vr-head span{letter-spacing:0;margin-left:.3rem}#vrCard .vr-row{display:flex;flex-wrap:wrap;gap:.3rem .8rem;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:.55rem 0 .1rem;margin-top:.45rem;color:var(--text);font:inherit;cursor:pointer}#vrCard em{font-style:normal;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);min-width:8.5rem}#vrCard small{color:var(--text3);flex:1;min-width:12rem}#vrCard .vr-none{font-size:.75rem;color:var(--text3);margin-top:.4rem}';
+css.textContent+='.lu-sent,#luOv .lu-head .lu-sent{display:inline-block;width:auto;font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:.12rem .55rem;white-space:nowrap}';
 document.head.appendChild(css);
 
 /* show how many yeses are waiting, without opening the screen */
 function start(){
-  if(typeof db!=='undefined'&&db&&typeof authInst!=='undefined'&&authInst)authInst.onAuthStateChanged(u=>{if(u){M=M||{};listen();menuListen();try{wlListen();}catch(e){}requestsCard();}});
+  if(typeof db!=='undefined'&&db&&typeof authInst!=='undefined'&&authInst)authInst.onAuthStateChanged(u=>{if(u){M=M||{};listen();sentListen();menuListen();try{wlListen();}catch(e){}requestsCard();}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
