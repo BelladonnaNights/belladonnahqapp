@@ -59,6 +59,9 @@ function pipeline(){
 
 /* ── dashboard ── */
 let MONTH=today().slice(0,7);
+/* MONTH is YYYY-MM, or YYYY-all for the whole year */
+const isYear=()=>MONTH.slice(5)==='all',inP=d=>String(d).indexOf(isYear()?MONTH.slice(0,4):MONTH)===0;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function wins(){
   const out=[];
   allLeads().forEach(l=>{if(['signed','active','transferred'].includes(l.stage))out.push({name:l.name,date:iso(l.wonAt||l.updatedAt),kind:'Venue',type:'lead',rec:l});});
@@ -67,20 +70,24 @@ function wins(){
 }
 function dashboard(){
   const el=document.getElementById('crmDash');if(!el||!B())return;
-  const all=contacts(),W=wins(),inM=all.filter(t=>t.date.slice(0,7)===MONTH),n=k=>inM.filter(t=>t.what===k).length,won=W.filter(w=>w.date.slice(0,7)===MONTH).sort((a,b)=>b.date.localeCompare(a.date));
-  const months=[];const b=new Date(MONTH+'-15T12:00:00');for(let i=5;i>=0;i--)months.push(iso(new Date(b.getFullYear(),b.getMonth()-i,15)).slice(0,7));
+  const all=contacts(),W=wins(),inM=all.filter(t=>inP(t.date)),n=k=>inM.filter(t=>t.what===k).length,won=W.filter(w=>inP(w.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  const Y=MONTH.slice(0,4),MM=MONTH.slice(5),months=[];
+  if(isYear())for(let i=1;i<=12;i++)months.push(Y+'-'+String(i).padStart(2,'0'));
+  else{const b=new Date(MONTH+'-15T12:00:00');for(let i=5;i>=0;i--)months.push(iso(new Date(b.getFullYear(),b.getMonth()-i,15)).slice(0,7));}
   const data=months.map(m=>({m,c:all.filter(t=>t.date.slice(0,7)===m&&OUT.includes(t.what)).length,w:W.filter(x=>x.date.slice(0,7)===m).length}));
   const max=Math.max(1,...data.map(d=>Math.max(d.c,d.w)));
-  const opts=[];const now=new Date();for(let i=0;i<13;i++){const m=iso(new Date(now.getFullYear(),now.getMonth()-i,15)).slice(0,7);opts.push('<option value="'+m+'"'+(m===MONTH?' selected':'')+'>'+new Date(m+'-15T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</option>');}
+  const opt=(v,l,s)=>'<option value="'+v+'"'+(v===s?' selected':'')+'>'+l+'</option>';
+  const nowY=+today().slice(0,4),first=Math.min(nowY-1,+Y,...all.map(t=>+t.date.slice(0,4)),...W.map(w=>+w.date.slice(0,4))),years=[];for(let y=nowY+1;y>=first;y--)years.push(String(y));
+  const picks='<div class="cr-picks"><select class="form-input" id="crmMonth" aria-label="Month">'+opt('all','Whole Year',MM)+MONTHS.map((n,i)=>opt(String(i+1).padStart(2,'0'),n,MM)).join('')+'</select><select class="form-input" id="crmYear" aria-label="Year">'+years.map(y=>opt(y,y,Y)).join('')+'</select></div>';
   const due=cards().out.filter(c=>c.next&&c.next<=today()&&c.col!=='won').sort((a,b)=>a.next.localeCompare(b.next));
   const tile=(v,l,k)=>'<button class="cr-tile cr-click" data-cr="list" data-k="'+k+'"><b>'+v+'</b><span>'+l+'</span></button>';
   ROWS=[];
-  el.innerHTML='<div class="cr-top"><div class="section-title">Sales Dashboard</div><select class="form-input" id="crmMonth">'+opts.join('')+'</select></div>'+
+  el.innerHTML='<div class="cr-top"><div class="section-title">Sales Dashboard</div>'+picks+'</div>'+
     '<div class="cr-tiles">'+tile(n('Email'),'Emails','Email')+tile(n('Call'),'Calls','Call')+tile(n('DM')+n('Text'),'DMs And Texts','DM')+tile(n('Visit'),'Visits','Visit')+tile(n('Reply'),'Replies','Reply')+tile(won.length,'Turned Into Bookings','won')+'</div>'+
-    '<div class="cr-cols"><div class="cr-block"><h5>Last Six Months</h5><div class="cr-chart">'+data.map(d=>'<div class="cr-bar cr-click" data-cr="month" data-m="'+d.m+'"><div class="cr-bars"><i style="height:'+Math.round(d.c/max*100)+'%" title="'+d.c+' contacts"></i><u style="height:'+Math.round(d.w/max*100)+'%" title="'+d.w+' bookings"></u></div><span>'+new Date(d.m+'-15T12:00:00').toLocaleDateString('en-US',{month:'short'})+'</span><small>'+d.c+' \u00b7 '+d.w+'</small></div>').join('')+'</div><div class="cr-key"><i></i>Contacts <u></u>Bookings</div></div>'+
-    '<div class="cr-block"><h5>Turned Into Bookings</h5>'+(won.map(winRow).join('')||'<div class="cr-none">Nothing booked this month yet.</div>')+'</div>'+
+    '<div class="cr-cols"><div class="cr-block"><h5>'+(isYear()?Y+' By Month':'Last Six Months')+'</h5><div class="cr-chart'+(isYear()?' cr-year':'')+'">'+data.map(d=>'<div class="cr-bar cr-click" data-cr="month" data-m="'+d.m+'"><div class="cr-bars"><i style="height:'+Math.round(d.c/max*100)+'%" title="'+d.c+' contacts"></i><u style="height:'+Math.round(d.w/max*100)+'%" title="'+d.w+' bookings"></u></div><span>'+new Date(d.m+'-15T12:00:00').toLocaleDateString('en-US',{month:'short'})+'</span><small>'+d.c+' \u00b7 '+d.w+'</small></div>').join('')+'</div><div class="cr-key"><i></i>Contacts <u></u>Bookings</div></div>'+
+    '<div class="cr-block"><h5>Turned Into Bookings</h5>'+(won.map(winRow).join('')||'<div class="cr-none">Nothing booked for this time yet.</div>')+'</div>'+
     '<div class="cr-block"><h5>Follow Ups Due</h5>'+(due.map(c=>'<button class="cr-row cr-click" data-cr="open" data-t="'+c.type+'" data-id="'+E(c.rec.id)+'"><span><b>'+E(c.rec.name)+'</b></span><em>'+E(day(c.next))+'</em></button>').join('')||'<div class="cr-none">Nothing due.</div>')+'</div>'+
-    '<div class="cr-block"><h5>Calls And Emails</h5><div class="cr-log">'+(inM.map(t=>logRow(t,true)).join('')||'<div class="cr-none">Nothing logged this month.</div>')+'</div></div></div>';
+    '<div class="cr-block"><h5>Calls And Emails</h5><div class="cr-log">'+(inM.map(t=>logRow(t,true)).join('')||'<div class="cr-none">Nothing logged for this time.</div>')+'</div></div></div>';
 }
 const winRow=w=>{const T=contactsFor(w.rec,contacts()).filter(t=>OUT.includes(t.what)),t=w.type==='lead'?(venueForLead(w.rec)?'venue':'lead'):'event',id=t==='venue'?venueForLead(w.rec).id:w.rec.id;
   return '<button class="cr-row cr-click" data-cr="open" data-t="'+t+'" data-id="'+E(id)+'"><span><b>'+E(w.name)+'</b>'+(w.who?'<small>'+E(w.who)+'</small>':'')+'<small>'+w.kind+' \u00b7 '+E(day(w.date))+'</small></span><em>'+(T.length?T.length+' Contact'+(T.length>1?'s':'')+' Since '+E(day(T[T.length-1].date)):'No Contact Logged')+'</em></button>';};
@@ -108,8 +115,8 @@ function who(t){
 const top=()=>'<div class="cr-top">'+(TRAIL.length?'<button class="btn-sm" data-cr="back">\u2190 Back</button>':'<span></span>')+'<button class="btn-sm" data-cr="close">Close \u2715</button></div>';
 function listPage(el){
   ROWS=[];const k=CUR.k,label={Email:'Emails',Call:'Calls',DM:'DMs And Texts',Visit:'Visits',Reply:'Replies',won:'Turned Into Bookings'}[k];
-  const body=k==='won'?wins().filter(w=>w.date.slice(0,7)===MONTH).map(winRow).join(''):contacts().filter(t=>t.date.slice(0,7)===MONTH&&(k==='DM'?t.what==='DM'||t.what==='Text':t.what===k)).map(t=>logRow(t,true)).join('');
-  el.innerHTML=top()+block(label,body||'<div class="cr-none">Nothing for this month.</div>');
+  const body=k==='won'?wins().filter(w=>inP(w.date)).map(winRow).join(''):contacts().filter(t=>inP(t.date)&&(k==='DM'?t.what==='DM'||t.what==='Text':t.what===k)).map(t=>logRow(t,true)).join('');
+  el.innerHTML=top()+block(label,body||'<div class="cr-none">Nothing for this time.</div>');
 }
 function eventPage(el){
   const p=events().find(x=>x.id===CUR.id);if(!p){el.innerHTML=top()+'<div class="cr-none">This event is no longer listed.</div>';return;}
@@ -213,7 +220,7 @@ pop.addEventListener('mousedown',e=>{if(e.target===pop){shut();window.crmRefresh
 document.addEventListener('input',e=>{if(e.target.id==='crmQ'){Q=e.target.value;pipeline();}});
 document.addEventListener('change',async e=>{
   const x=e.target;
-  if(x.id==='crmMonth'){MONTH=x.value;dashboard();}
+  if(x.id==='crmMonth'||x.id==='crmYear'){MONTH=document.getElementById('crmYear').value+'-'+document.getElementById('crmMonth').value;dashboard();}
   else if(x.id==='crmStage'){const r=rec();if(!r)return;if(CUR.t==='lead')setLeadStage(r.id,x.value);else{r.stage=x.value;try{await B().col('agent_venues').doc(r.id).update({stage:x.value,goneCold:false});hqToast('Saved.');}catch(er){hqToast('Not saved: '+er.message,true);}}x.blur();window.crmRefresh();}
   else if(x.dataset&&x.dataset.crf&&x.closest('#crmPage'))save(x.dataset.crf,x.value);
 });
@@ -225,6 +232,7 @@ const css=document.createElement('style');
 css.textContent='#crmPop{position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.85);display:none;overflow:auto;padding:12px}#crmPop.on{display:block}.cr-box{background:var(--bg,#0b0a09);border:1px solid var(--gold);border-radius:12px;padding:1rem;min-height:40vh}'+
 '.cr-click{cursor:pointer}.cr-click:hover{background:rgba(201,169,110,.1)}button.cr-tile{text-align:left;font:inherit;color:var(--text)}.cr-body{white-space:pre-wrap}'+
 '.cr-top{display:flex;gap:.7rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:.9rem}.cr-top .form-input{width:auto;max-width:100%}'+
+'.cr-picks{display:flex;gap:.5rem;flex-wrap:wrap}.cr-bar{min-width:0}.cr-year{gap:2px}.cr-year .cr-bars{gap:1px}.cr-year .cr-bars i,.cr-year .cr-bars u{flex:0 1 14px;min-width:0}.cr-year small{font-size:.6rem}'+
 '.cr-board{display:flex;gap:.7rem;overflow-x:auto;padding-bottom:.6rem;align-items:flex-start;-webkit-overflow-scrolling:touch}.cr-col{flex:1 0 210px;border:1px solid var(--border);border-radius:10px;padding:.55rem;background:var(--surface)}'+
 '.cr-h{display:flex;justify-content:space-between;color:var(--gold);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.5rem}.cr-h i{font-style:normal;color:var(--text3)}'+
 '.cr-card{display:block;width:100%;text-align:left;background:var(--bg,#0b0a09);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.6rem .7rem;margin-bottom:.45rem;cursor:pointer;font:inherit}.cr-card:hover{border-color:var(--gold)}.cr-card.due{border-left:3px solid var(--gold)}.cr-card b{display:block;font-weight:600}.cr-card span{display:block;font-size:.74rem;color:var(--text3)}.cr-card em{display:block;font-style:normal;font-size:.74rem;color:var(--gold);margin-top:.25rem}'+
