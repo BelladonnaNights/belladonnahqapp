@@ -7,13 +7,16 @@
 <title>Your lineup · Belladonna Entertainment</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff6ea;color:#2b2320;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;padding:24px 14px 50px}
+body{margin:0;background:#fbf1e1;color:#231f20;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;padding:24px 14px 50px}
 main{max-width:520px;margin:0 auto;text-align:center}
 .hello{color:#c2416b;font-size:15px}
 h1{font-size:32px;margin:8px 0 20px;line-height:1.2}
 h2{font-size:22px;margin:28px 0 14px}
 .card{background:#fff;border:1px solid #eadfce;border-radius:18px;padding:16px;margin-bottom:16px}
-.card img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
+.card{overflow:hidden;border-top:8px solid #0e6e66}.card.alt{border-top-color:#b02a5b}
+.card img{width:100%;border-radius:14px;display:block;margin-bottom:14px}
+.top{background:#cc4125;color:#fff;border-radius:20px;padding:30px 20px 32px;margin-bottom:22px}.top .hello{color:#fff;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px}.top h1{font-size:38px;margin:12px 0 0}
+h1,h2,.name{font-family:Georgia,'Times New Roman',serif}
 .name{font-size:21px;font-weight:bold}
 .when{color:#6d625a;font-size:14px;margin-top:4px}
 .blurb{margin-top:8px;line-height:1.6;white-space:pre-wrap}
@@ -55,21 +58,22 @@ function restyle(S){
   const L=S.look;if(!L)return;
   const c=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
   let el=document.getElementById('look');if(!el){el=document.createElement('style');el.id='look';document.head.appendChild(el);}
-  el.textContent='body{background:'+c(L.bg,'#fff6ea')+';color:'+c(L.text,'#2b2320')+(/^[\w ',-]+$/.test(S.font||'')?';font-family:'+S.font:'')+'}'+
-    '.card{background:'+c(L.card,'#ffffff')+';border-color:'+c(L.border,'#eadfce')+'}.hello,.foot a{color:'+c(L.accent,'#c2416b')+'}.send{background:'+c(L.accent,'#c2416b')+'}'+
+  const hf=/^[\w ',-]+$/.test(S.headFont||'')?S.headFont:'Georgia,serif';
+  el.textContent='h1,h2,.name{font-family:'+hf+'}.card{border-top-color:'+c(L.good,'#0e6e66')+'}.card.alt{border-top-color:'+c(L.alt,'#b02a5b')+'}.top{background:'+c(L.accent,'#cc4125')+'}body{background:'+c(L.bg,'#fff6ea')+';color:'+c(L.text,'#2b2320')+(/^[\w ',-]+$/.test(S.font||'')?';font-family:'+S.font:'')+'}'+
+    '.card{background:'+c(L.card,'#ffffff')+';border-color:'+c(L.border,'#eadfce')+'}.foot a{color:'+c(L.accent,'#c2416b')+'}.send{background:'+c(L.accent,'#c2416b')+'}'+
     '.when,.full,.foot,.no{color:'+c(L.soft,'#6d625a')+'}.price.good,.chip{color:'+c(L.good,'#14543a')+'}.yes{background:'+c(L.btn,'#2b2320')+';border-color:'+c(L.btn,'#2b2320')+';color:'+c(L.btnText,'#ffffff')+'}';
 }
 function draw(){
   const add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
   const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'&&i.line?'<div class="price good">'+E(i.line)+'</div>':i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
-  let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
-  const S=D.style||{},booked=i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">'+E(S.booked||'You’re booked')+'</div>')+'</div>';
+  let h='<div class="top"><div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1></div>';
+  const S=D.style||{},booked=i=>'<div class="card'+(isPz(i)?'':' alt')+'">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">'+E(S.booked||'You’re booked')+'</div>')+'</div>';
   restyle(S);
     const card=i=>{
       const p=picks[i.key];
       const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
       const up=i.mode==='up',game=(/bingo|karaoke|trivia/i.exec(i.night||'')||[''])[0].toLowerCase();
-      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
+      return '<div class="card'+(isPz(i)?'':' alt')+'" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
         (done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ ':'')+E(S.no||'not for us')+'</button>')+'</div>';
