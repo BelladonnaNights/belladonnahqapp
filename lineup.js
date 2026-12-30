@@ -230,7 +230,7 @@ const STD={
     vnOut:'Events can be booked as a one-time night.\nWeekly karaoke, trivia and music bingo nights are available too.\nNeed something custom? Let us build it for your crowd.',
     priceEvents:'Stand-Alone Events',priceHead:'Pricing At A Glance',
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
-    closing:'Ready To Add An Event?',book:'See Your Month & Reply',reply:'Questions? Just reply to this email\nor reach out directly.',
+    closing:'Ready To Add An Event?',book:'View My Lineup',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
   look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#11100f',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:200,radius:8,btnShape:'soft'},
   blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'prices',type:'prices'},{id:'vnotes',type:'vnotes'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
