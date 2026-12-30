@@ -30,6 +30,20 @@ function venueList(){
   return (typeof venues!=='undefined'&&Array.isArray(venues)?venues:[]).filter(v=>v&&v.name&&!v.inactive)
     .slice().sort((a,b)=>a.name.localeCompare(b.name));
 }
+/* prospects and open leads get the same email with wording for someone we do not work with yet */
+const firstEmail=t=>{const m=String(t||'').match(/[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+/);return m?m[0]:'';};
+function outsiders(kind){
+  const B=window.crmBridge,mk=(p,r,extra)=>Object.assign({},r,{id:p+r.id,recId:r.id,venueId:'',payAmounts:{},outreach:kind,email:[r.email,firstEmail(r.contact)].filter(Boolean).join(', ')},extra||{});
+  const sort=a=>a.sort((x,y)=>String(x.name).localeCompare(String(y.name)));
+  try{
+    if(kind==='lead')return sort((typeof leads!=='undefined'?leads:[]).filter(l=>l.name&&!['transferred','paused'].includes(l.stage)&&!venueForLead(l)).map(l=>mk('ld_',l)));
+    if(!B)return [];
+    if(!B.S.started)B.start();
+    return sort((B.S.venues||[]).filter(v=>v&&v.name&&v.stage!=='lead'&&!B.isBlocked(v)&&!(window.hqDupWhere&&window.hqDupWhere(v.name,v.id))&&!['closed','no','gonecold'].includes(B.prStage(v))).map(v=>mk('pr_',v)));
+  }catch(e){return [];}
+}
+const anyList=()=>venueList().concat(outsiders('prospect'),outsiders('lead'));
+const findV=vk=>venueList().find(x=>venueKey(x)===vk)||anyList().find(x=>venueKey(x)===vk);
 function sameVenue(v,name,id){
   if(id&&v.venueId)return String(id)===String(v.venueId);
   return veTok(v.name)===veTok(name);
@@ -81,6 +95,7 @@ function gameOf(it){
 const shortDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 let NIGHTS={};
 function nights(v){
+  if(v.outreach)return [];
   const id=month+'|'+venueKey(v);if(NIGHTS[id])return NIGHTS[id];
   const out=[],p=month.split('-'),last=new Date(+p[0],+p[1],0).getDate(),was=dashboardKindFilter;
   dashboardKindFilter='all';
@@ -97,7 +112,7 @@ function nights(v){
   return NIGHTS[id]=out;
 }
 const nearest=(list,date)=>{const t=new Date((date||month+'-01')+'T12:00:00');return list.slice().sort((a,b)=>Math.abs(new Date(a.date+'T12:00:00')-t)-Math.abs(new Date(b.date+'T12:00:00')-t))[0];};
-const ownNight=(it,v)=>it.on.find(s=>sameVenue(v,s.venue,s.venueId))||null;
+const ownNight=(it,v)=>v.outreach?null:it.on.find(s=>sameVenue(v,s.venue,s.venueId))||null;
 const matching=(v,game)=>game==='sep'?[]:nights(v).filter(n=>game==='any'||plannerKindKey(n.kind)===game);
 /* The two boxes on the event decide who hears about it: Pizazz Gig = included for venues that already run
    that game (on that night), offered to the rest as a one-time gig at the Price; Add-On Event = a stand-alone
@@ -129,7 +144,7 @@ function choice(v,it){
   }
   /* an add-on they have not booked has no date yet: the venue picks it */
   if(!own&&type==='event'){date='';time='';}
-  return {mode,date,time,type,night,game,price,extra,rate,needRate,once,own:!!own,on};
+  return {mode,date,time,type,night,game,price,extra,rate,needRate,once,own:!!own,on,out:!!v.outreach};
 }
 const included=v=>items().map(it=>({it,c:choice(v,it)})).filter(x=>x.c.mode);
 function problems(v){
@@ -204,6 +219,12 @@ const STD={
     alone:'This is a stand-alone event, on a day separate from your regular weekly gigs. It is {price}. If you want it, choose a date here.',
     free:'This is a stand-alone event, on a day separate from your regular weekly gigs. There is no extra cost. If you want it, choose a date here.',
     button:'Add To My Venue \u2192',evButton:'Book This Event \u2192',no:'not for us',
+    edOut:'Let\u2019s Work Together',
+    noteOut:'We host karaoke, trivia, music bingo and themed events, and we would love to bring one to {venue}. Here\u2019s a look at what\u2019s coming up for {month}.\n\nPick anything that sounds like your crowd. We\u2019re happy to customize details for your space and schedule.',
+    onceOut:'Would you want to run this at your venue? It is {price}. If you want it, choose a date here.',
+    aloneOut:'This is a full themed event we can bring to your venue. It is {price}. If you want it, choose a date here.',
+    freeOut:'We would love to bring this to your venue at no cost. If you want it, choose a date here.',
+    vnOut:'Events can be booked as a one-time night.\nWeekly karaoke, trivia and music bingo nights are available too.\nNeed something custom? Let us build it for your crowd.',
     priceHead:'Pricing At A Glance',
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
@@ -226,8 +247,9 @@ function words(v){
   const vars={venue:v.name,name:first||'there',month:monthWord()};
   return {
     hello:fill(wd('hello'),vars),
+    edition:fill(wd(v.outreach?'edOut':'edition'),vars),
     headline:fill(M.headline||wd('headline'),vars),
-    note:fill(M.note||wd('note'),vars),
+    note:fill(v.outreach?wd('noteOut'):M.note||wd('note'),vars),
     closing:fill(M.closing||wd('closing'),vars),
     subject:fill(M.subject||wd('subject'),vars)||(monthWord()+' at '+v.name)
   };
@@ -237,7 +259,7 @@ const gameWord=c=>{const k=plannerKindKey(c.night);return isGame(k)?k.toLowerCas
 const lineVars=c=>({price:money(c.price),more:money(c.extra),usual:money(c.rate),gig:gameWord(c),month:monthWord()});
 const isPz=c=>c.once||c.type==='pizazz';
 const inclLine=c=>fill(wd('included'),lineVars(c));
-const addLine=c=>fill(wd(c.once?(c.mode==='paid'?'once':'onceFree'):c.mode!=='paid'?'free':c.extra?'more':'alone'),lineVars(c));
+const addLine=c=>c.out?fill(wd(c.mode!=='paid'?'freeOut':c.once?'onceOut':'aloneOut'),lineVars(c)):fill(wd(c.once?(c.mode==='paid'?'once':'onceFree'):c.mode!=='paid'?'free':c.extra?'more':'alone'),lineVars(c));
 const fullLine=c=>!c.once&&c.mode==='paid'&&c.extra?fill(wd('moreFull'),lineVars(c)):'';
 /* pizazz gigs first (included, then one-time), then stand-alone events (booked, then offered) */
 const inOrder=v=>included(v).sort((a,b)=>rankOf(a.c)-rankOf(b.c));
@@ -289,9 +311,9 @@ function emailHtml(v,token,srcFor,sample){
       const card=vnote?'<div style="background:'+L.card+';border:1px solid '+L.border+';border-radius:6px;padding:14px">'+
         (art('seal')?'<img src="'+art('seal')+'" width="56" alt="" style="display:block;width:56px;height:auto;margin:0 0 8px auto;border:0">':'<div style="'+S+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>')+
         txt(say('noteHead'),15,L.accent,'font-weight:bold;letter-spacing:2px;text-transform:uppercase',S)+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
-      h+=art('title')?wide(art('title'),say('kicker')+' '+W.headline):'<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
+      h+=art('title')&&!v.outreach?wide(art('title'),say('kicker')+' '+W.headline):'<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
         txt(W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;font-weight:bold;text-transform:uppercase;line-height:1.02;margin:4px 0 8px',S)+
-        txt(monthWord(),20,L.accent,'font-weight:bold;letter-spacing:6px;text-transform:uppercase',S)+flanked(say('edition'),14,L.accent,3)+'</div>'+
+        txt(monthWord(),20,L.accent,'font-weight:bold;letter-spacing:6px;text-transform:uppercase',S)+flanked(W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead')):band(say('pzHead')))+some.map(row).join('');}
@@ -301,7 +323,7 @@ function emailHtml(v,token,srcFor,sample){
         '<tr><td style="'+F+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+F+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='vnotes'){
-      const lines=say('vn').length?String(wd('vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean):[];
+      const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
       if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead')):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':txt(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,'font-weight:bold;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px',S))+
         tbl(lines.map(x=>'<tr><td width="16" style="'+F+'font-size:13px;color:'+L.text+';vertical-align:top">\u2022</td><td style="'+F+'font-size:13px;line-height:1.6;color:'+L.text+';text-align:left">'+E(x)+'</td></tr>').join(''))+'</div>';
     }
@@ -332,6 +354,7 @@ const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
   ['Pizazz Gigs',[['pzHead','Section Heading'],['pzTag','Gold Tag'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
   ['Stand-Alone Events',[['evHead','Section Heading'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
+  ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
   ['Pricing And Venue Notes',[['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
   ['Buttons And Ending',[['button','Pizazz Yes Button'],['no','No Link'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
@@ -340,7 +363,7 @@ function saveDes(){clearTimeout(desT);desT=setTimeout(flushDes,600);}
 function flushDes(){if(!desT)return;clearTimeout(desT);desT=0;writeHq('lineup-design',DES);}
 /* the venue shown in the preview; before any events are picked, sample ones stand in */
 function dzVenue(){
-  const all=venueList();
+  const all=anyList();
   return all.find(v=>venueKey(v)===DZ.venue)||all.slice().sort((a,b)=>included(b).length-included(a).length)[0]||{name:'Your Venue'};
 }
 function dzSample(){
@@ -392,8 +415,8 @@ function dzOpen(){
   if(!ready)return;
   let ov=document.getElementById('luDz');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='luDz';
-  const all=venueList();DZ.venue=venueKey(dzVenue());DZ.show='edit';
-  ov.innerHTML='<div class="dz-bar"><b class="logo">Design <span class="logo-accent">Email</span></b><label>Previewing<select class="form-input" data-dzv>'+all.map(v=>'<option value="'+E(venueKey(v))+'"'+(venueKey(v)===DZ.venue?' selected':'')+'>'+E(v.name)+'</option>').join('')+'</select></label><button class="btn-sm dz-toggle" data-dz="toggle">Show Preview</button><button class="btn-sm" data-dz="png">Download PNG</button><button class="btn-sm btn-gold" data-dz="done">Done</button></div>'+
+  const all=anyList();DZ.venue=venueKey(dzVenue());DZ.show='edit';
+  ov.innerHTML='<div class="dz-bar"><b class="logo">Design <span class="logo-accent">Email</span></b><label>Previewing<select class="form-input" data-dzv>'+[['Our Venues',''],['Prospects','prospect'],['Leads','lead']].map(g=>'<optgroup label="'+g[0]+'">'+all.filter(v=>(v.outreach||'')===g[1]).map(v=>'<option value="'+E(venueKey(v))+'"'+(venueKey(v)===DZ.venue?' selected':'')+'>'+E(v.name)+'</option>').join('')+'</optgroup>').join('')+'</select></label><button class="btn-sm dz-toggle" data-dz="toggle">Show Preview</button><button class="btn-sm" data-dz="png">Download PNG</button><button class="btn-sm btn-gold" data-dz="done">Done</button></div>'+
     '<div class="dz-main" data-show="edit"><div class="dz-ctl"></div><div class="dz-view"><div class="dz-subj"></div><div class="dz-sample"></div><iframe title="Email preview"></iframe></div></div>';
   document.body.appendChild(ov);
   dzControls();dzPreview();
@@ -524,14 +547,14 @@ async function sendOne(v,test){
 /* a test goes only to Ahnna: its own reply page, never counted as the venue's answer and never marked sent */
 const TEST_TO='ahnna@belladonnanights.com';
 async function sendTest(vk){
-  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  const v=findV(vk);if(!v)return;
   if(!MAIL.url){OPEN.set=true;draw();toast('Set up sending first, in Settings.',true);return;}
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   try{toast('Sending a test to you\u2026');await sendOne(v,TEST_TO);toast('Test sent to '+TEST_TO+'.');}
   catch(e){toast('Not sent: '+e.message,true);}
 }
 async function send(vk){
-  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  const v=findV(vk);if(!v)return;
   if(!MAIL.url){OPEN.set=true;draw();toast('Set up sending first, in Settings.',true);return;}
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   if(!recipients(v).length){toast('Tick who it goes to.',true);return;}
@@ -544,7 +567,7 @@ async function send(vk){
   draw();
 }
 async function preview(vk){
-  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  const v=findV(vk);if(!v)return;
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   await loadPosters(included(v).map(x=>posterOf(x.it)).concat(artIds()));
   const o=document.createElement('div');o.className='lu-pv';
@@ -591,7 +614,7 @@ async function savePng(v,sample){
   if(frame)frame.remove();
 }
 function downloadPng(vk){
-  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  const v=findV(vk);if(!v)return;
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   savePng(v);
 }
@@ -738,8 +761,14 @@ function whenBoxes(v,c){
   return '<small class="lu-none">'+(c.type==='pizazz'?'Pizazz Gig':'Its own event')+'</small>'+
     '<label>Date<input type="date" class="form-input" data-f="date" value="'+E(c.date)+'"></label><label>Time<input type="time" class="form-input" data-f="time" value="'+E(c.time)+'"></label>';
 }
-function venuesHtml(list){
-  return venueList().map(v=>{
+function outsHtml(list){
+  return [['prospect','Prospects'],['lead','Leads']].map(([k,label])=>{
+    const all=outsiders(k),open=OPEN['o'+k];
+    return '<div class="lu-group"><div class="lu-card"><div class="lu-head" data-lu="tog" data-k="o'+k+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+label+'</b><em>'+all.length+'</em></div>'+(open?'<label class="lu-l">Search</label><input class="form-input" data-find>':'')+'</div>'+(open?venuesHtml(list,all):'')+'</div>';
+  }).join('');
+}
+function venuesHtml(list,who){
+  return (who||venueList()).map(v=>{
     const vk=venueKey(v),open=OPEN['v'+vk],n=included(v).length,sent=(M.sent||{})[vk],ans=answersFor(vk);
     const wait=ans.filter(a=>a.answer==='yes'&&!a.done).length;
     const state=wait?wait+' to confirm':ans.length?'Answered':sent?'Sent '+new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Not sent';
@@ -763,6 +792,11 @@ function venuesHtml(list){
     return h+'</div>';
   }).join('');
 }
+document.addEventListener('input',e=>{
+  if(!e.target.hasAttribute||!e.target.hasAttribute('data-find'))return;
+  const q=e.target.value.trim().toLowerCase();
+  e.target.closest('.lu-group').querySelectorAll('.lu-card[data-v]').forEach(c=>{c.style.display=c.querySelector('.lu-head b').textContent.toLowerCase().includes(q)?'':'none';});
+});
 function draw(){
   const ov=document.getElementById('luOv');if(!ov||!ready)return;
   NIGHTS={};
@@ -774,7 +808,7 @@ function draw(){
   body.innerHTML='<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
     '<div class="lu-btns">'+(OPEN.add?'':'<button class="btn-sm" data-lu="addopen">+ Add an event to offer</button>')+(Object.keys(M.hidden||{}).length?'<button class="btn-sm" data-lu="restore">Bring back left-out events</button>':'')+'</div>'+
     (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
-    '<h4>Venues</h4>'+venuesHtml(list)+picHtml(list)+settings;
+    '<h4>Venues</h4>'+venuesHtml(list)+outsHtml(list)+picHtml(list)+settings;
   ov.querySelector('.lu-scroll').scrollTop=top;
 }
 async function loadMonth(){
@@ -832,7 +866,7 @@ document.addEventListener('click',function(ev){
   else if(a==='settings'){OPEN.set=true;draw();}
   else if(a==='setclose'){OPEN.set=false;draw();}
   else if(a==='confirm'||a==='deny')decide(M.tokens[vk],b.dataset.i,a==='confirm');
-  else if(a==='addc'){const v=venueList().find(x=>venueKey(x)===vk);flush();document.getElementById('luOv').remove();try{openVenueModal(v.id);}catch(e){toast('Open '+v.name+' on the Venues tab to add an email.');}}
+  else if(a==='addc'){const v=findV(vk);flush();document.getElementById('luOv').remove();try{if(v.outreach){const x=document.createElement('button');x.dataset.cr='open';x.dataset.t=v.outreach;x.dataset.id=v.recId;x.hidden=true;document.body.appendChild(x);x.click();x.remove();return;}openVenueModal(v.id);}catch(e){toast('Open '+v.name+' on the Venues tab to add an email.');}}
   else if(a==='copy'){
     const code=scriptCode(),ok=()=>toast('Code copied.');
     if(navigator.clipboard)navigator.clipboard.writeText(code).then(ok).catch(()=>prompt('Copy this:',code));else prompt('Copy this:',code);
@@ -857,7 +891,7 @@ document.addEventListener('change',function(ev){
   else if(f==='night'){if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
   else if(f==='blurb'){setLib(key,{blurb:el.value.trim()});}
   else if(f==='rate'){
-    const z=venueList().find(x=>venueKey(x)===vk);
+    const z=findV(vk);
     if(z&&el.value.trim()){z.payAmounts=Object.assign({},z.payAmounts||{},{[el.dataset.kind]:el.value.trim()});persist('venues-list',venues,'venuesSave');draw();}
   }
   else if(f==='usual'){setLib(key,{price:el.value.trim()});draw();}
