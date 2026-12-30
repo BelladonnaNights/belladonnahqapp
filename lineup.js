@@ -291,7 +291,7 @@ function emailHtml(v,token,srcFor,sample){
   const rule='<td style="vertical-align:middle"><div style="border-top:1px solid '+L.accent+';height:0;font-size:0;line-height:0">&nbsp;</div></td>';
   const flanked=(k,t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+fam(k)+'font-size:'+size+'px;'+B(k)+'letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'"'+pics(k)+'>'+E(t)+'</td>'+rule+'</tr>'):'';
   const art=k=>artId(k)?srcFor(artId(k)):'';
-  const wide=(src,alt,href,pct)=>{const p=Number(pct)||100,i='<img src="'+src+'" width="'+Math.round(6*p)+'" alt="'+E(alt)+'" style="display:block;width:'+p+'%;height:auto;border:0;margin:0 auto">';return href?'<a href="'+href+'">'+i+'</a>':i;};
+  const wide=(src,alt,href,pct)=>{const p=Number(pct)||100,i='<img src="'+src+'" width="'+Math.round(6*p)+'" alt="'+E(alt)+'" style="display:block;width:'+p+'%;height:auto;border:0;margin:0 auto">';return '<div style="text-align:center">'+(href?'<a href="'+href+'">'+i+'</a>':i)+'</div>';};
   const pbtn=(k,t,href)=>art(k)?'<a href="'+href+'"><img src="'+art(k)+'" width="'+L['sz_'+k]+'" alt="'+E(t||'Book')+'" style="display:inline-block;width:100%;max-width:'+L['sz_'+k]+'px;height:auto;border:0"></a>':'';
   const head=(k,t,size,color,extra)=>txt(t,size,color,extra,fam(k)).replace('<div ','<div'+pics(k)+' ');
   const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+head('fHead',t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;'+B('fHead'))+'</div>':'';
@@ -312,7 +312,7 @@ function emailHtml(v,token,srcFor,sample){
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
         :wd('booked')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
     /* two to a row, dropping to one on a narrow phone */
-    if(two)return '<div style="display:inline-block;width:100%;max-width:300px;vertical-align:top;box-sizing:border-box;padding:14px 14px 18px;text-align:center">'+img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div></div>';
+    if(two)return img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div>';
     return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr>')+'</div>';
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
@@ -339,7 +339,10 @@ function emailHtml(v,token,srcFor,sample){
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+
       (()=>{
       if(some.length===3)return some.map((x,i)=>row(x,i,some)).join('');
-      const grid=(a,from)=>'<div style="text-align:center;font-size:0">'+a.map((x,i)=>row(x,from+i,some,true)).join('')+'</div>';
+      const cell=(x,i,solo)=>'<td width="50%" align="center"'+(solo?' colspan="2"':'')+' style="width:50%;vertical-align:top;padding:14px '+(solo?'25%':'9px')+' 18px;text-align:center">'+row(x,i,some,true)+'</td>';
+      const grid=(a,from)=>{let rows='';
+        for(let i=0;i<a.length;i+=2)rows+='<tr>'+(i+1<a.length?cell(a[i],from+i)+cell(a[i+1],from+i+1):cell(a[i],from+i,true))+'</tr>';
+        return tbl(rows,'table-layout:fixed');};
       const mid=between?list.filter(x=>!isPz(x.c)).map(bannerHtml).join(''):'';
       if(!mid)return grid(some,0);
       const cut=2*Math.floor(some.length/4);
@@ -393,7 +396,8 @@ function emailHtml(v,token,srcFor,sample){
   };
   /* each part is wrapped so the design screen can point to it */
   blocks().forEach(b=>{if(b.off)return;const at=h.length;part(b);if(h.length>at)h=h.slice(0,at)+'<div data-bk="'+E(b.id)+'">'+h.slice(at)+'</div>';});
-  return h+'</div>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td align="center" style="padding:0">'+
+    '<table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:600px;margin:0 auto"><tr><td style="padding:0;text-align:left">'+h+'</div></td></tr></table></td></tr></table>';
 }
 function emailText(v,token){
   const W=words(v);
