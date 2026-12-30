@@ -213,7 +213,8 @@ const STD={
     pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'This is included in your weekly {gig} gigs!',
     once:'Would you want to run this as a one-time gig? It is {price}. If you want it, choose a date here.',
     onceFree:'Would you want to run this as a one-time gig? There is no extra cost. If you want it, choose a date here.',
-    evHead:'Stand-Alone Event Feature',booked:'You\u2019re Booked',
+    evHead:'Stand-Alone Event Feature',
+    evMore:'More Stand-Alone Events',booked:'You\u2019re Booked',
     more:'This is a stand-alone event, on a day separate from your regular weekly gigs. It is {more} more than your usual gig. If you want it, choose a date here.',
     moreFull:'(Making the full price {usual} + {more} = {price})',
     alone:'This is a stand-alone event, on a day separate from your regular weekly gigs. It is {price}. If you want it, choose a date here.',
@@ -326,12 +327,15 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>';}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
-      /* her own banner already shows its event, so that one is not repeated underneath */
-      const star=art('ev')?(DES.evFor?some.find(x=>x.it.key===DES.evFor):some[0]):null,covers=star&&star.c.mode!=='inc';
-      const rest=covers?some.filter(x=>x!==star):some;
-      if(covers)h+=wide(art('ev'),star.it.name+' \u00b7 '+priceWord(star.c),link('&amp;yes='+encodeURIComponent(star.it.key)),L.sz_ev);
-      else h+=tab(say('evHead'));
-      h+=rest.map((x,i)=>row(x,i,rest)).join('');
+      /* an event with its own banner shows as that banner; the rest follow as usual */
+      const rest=[];let shown=false;
+      some.forEach(x=>{
+        const id=bannerOf(x.it),src=id&&x.c.mode!=='inc'&&srcFor(id);
+        if(!src){rest.push(x);return;}
+        shown=true;
+        h+='<div style="padding:4px 0">'+wide(src,x.it.name+' \u00b7 '+priceWord(x.c),link('&amp;yes='+encodeURIComponent(x.it.key)),L.sz_ev)+'</div>';
+      });
+      if(rest.length)h+=tab(say(shown?'evMore':'evHead'))+rest.map((x,i)=>row(x,i,rest)).join('');
     }
     else if(b.type==='prices'){
       if(list.length)h+=(art('price')?wide(art('price'),say('priceHead'),'',L.sz_price):tab(say('priceHead')))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
@@ -370,7 +374,7 @@ function emailText(v,token){
 const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
   ['Pizazz Gigs',[['pzHead','Section Heading'],['pzTag','Gold Tag'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
-  ['Stand-Alone Events',[['evHead','Section Heading'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
+  ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
   ['Pricing And Venue Notes',[['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
   ['Buttons And Ending',[['button','Pizazz Yes Button'],['no','No Link'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
@@ -403,10 +407,11 @@ function dzPreview(){
 function dzChanged(ref){
   const v=dzVenue(),sample=included(v).length?null:dzSample();
   const render=()=>{const t=document.createElement('template');t.innerHTML=emailHtml(v,'preview',id=>POSTERS[id]||'',sample);return t.content;};
-  const before=render(),des=DES,own=M;let after;
+  const before=render(),des=DES,own=M,library=LIB;let after;
   try{
     DES=Object.assign({},des);M=Object.assign({},own);
     if(ref.w){const s=String(wd(ref.w)).split('\n').map(x=>x+'\u00a7').join('\n');DES.words=Object.assign({},des.words||{},{[ref.w]:s});if(M[ref.w])M[ref.w]=s;}
+    else if(ref.evb){LIB=Object.assign({},library,{[ref.evb]:Object.assign({},library[ref.evb]||{},{banner:'hl-sample'})});POSTERS['hl-sample']='data:,x';}
     else if(ref.art){DES.art=Object.assign({},des.art||{},{[ref.art]:'hl-sample'});POSTERS['hl-sample']='data:,x';}
     else{
       const k=ref.l,cur=lk()[k];
@@ -414,7 +419,7 @@ function dzChanged(ref){
       DES.menu=Object.assign({},des.menu||{},{[k]:other});
     }
     after=render();
-  }finally{DES=des;M=own;delete POSTERS['hl-sample'];}
+  }finally{DES=des;M=own;LIB=library;delete POSTERS['hl-sample'];}
   const found=[],text=n=>[...n.childNodes].filter(c=>c.nodeType===3).map(c=>c.textContent).join('');
   const attrs=n=>[...n.attributes||[]].map(a=>a.name+'='+a.value).join('|');
   const walk=(a,b,path)=>{
@@ -449,16 +454,33 @@ function dzPoint(e){
   const word=t.closest('[data-w]')||(label&&label.nextElementSibling&&label.nextElementSibling.hasAttribute('data-w')?label.nextElementSibling:null);
   const look=t.closest('[data-l]')||(label&&label.querySelector('[data-l]'));
   const art=card&&card.querySelector('[data-art]');
-  const ref=word?{w:word.dataset.w}:look?{l:look.dataset.l}:art?{art:art.dataset.art}:card&&card.dataset.b?{b:card.dataset.b}:null;
+  const ref=word?{w:word.dataset.w}:look?{l:look.dataset.l}:art?{art:art.dataset.art}:card&&card.dataset.evcard?{evb:card.dataset.evcard}:card&&card.dataset.b?{b:card.dataset.b}:null;
   if(!ref)return;
   DZ.point=ref;dzFlash(ref);
 }
 /* how big each picture shows: buttons and the seal in pixels, wide pieces as a share of the email */
 const SIZES={btnPz:[90,340],btnEv:[90,340],btnBook:[90,340],seal:[30,170]};
 const standAlone=()=>items().filter(it=>{const l=lib(it);return !l.pz||gameOf(it)==='sep';});
-function bannerFor(){
-  const list=standAlone();if(!list.length)return '';
-  return '<label class="lu-l">This Banner Is For</label><select class="form-input" data-evfor>'+list.map(it=>'<option value="'+E(it.key)+'"'+((DES.evFor||list[0].key)===it.key?' selected':'')+'>'+E(it.name)+'</option>').join('')+'</select>';
+/* one banner card for each stand-alone event */
+function bannerCards(){
+  const list=standAlone();
+  return '<div class="lu-sec">Stand-Alone Event Banners</div>'+(list.length?list.map(it=>{const id=bannerOf(it),d=POSTERS[id];
+    return '<div class="lu-card" data-evcard="'+E(it.key)+'"><div class="dz-row"><b>'+E(it.name)+'</b><small>1200 wide</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
+      '<div class="lu-btns"><label class="btn-sm lu-up">'+(id?'Change Banner':'Upload A PNG')+'<input type="file" accept="image/*" data-evb="'+E(it.key)+'"></label>'+(id?'<button class="btn-sm" data-dz="evbdel" data-k="'+E(it.key)+'">Remove</button>':'')+'</div>'+(id?sizeRow('ev'):'')+'</div>';}).join(''):'<div class="lu-none">No stand-alone events this month.</div>');
+}
+async function addBanner(key,file){
+  try{
+    toast('Adding picture\u2026');
+    const data=await artData(file,1200),pid='lp_'+rand(20);
+    await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;setLib(key,{banner:pid});toast('Banner added.');
+  }catch(err){toast('Picture not saved: '+err.message,true);}
+}
+/* a banner uploaded before banners belonged to events moves onto its event */
+function adoptBanner(){
+  const id=DES.art&&DES.art.ev;if(!id)return;
+  const key=DES.evFor||(standAlone()[0]||{}).key;if(!key)return;
+  if(!(LIB[key]||{}).banner)setLib(key,{banner:id});
+  const A=Object.assign({},DES.art);delete A.ev;DES.art=A;delete DES.evFor;saveDes();
 }
 function sizeRow(k){const r=SIZES[k]||[30,100],v=lk()['sz_'+k];return '<label class="lu-l">Size</label><input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+v+'" data-l="sz_'+k+'" style="width:100%">';}
 function dzControls(){
@@ -466,8 +488,8 @@ function dzControls(){
   const top=box.scrollTop,L=lk();
   let h='<div class="dz-tabs">'+[['art','Pictures'],['words','Words'],['look','Look'],['layout','Layout']].map(t=>'<button class="btn-sm'+(DZ.tab===t[0]?' btn-gold':'')+'" data-dz="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
   if(DZ.tab==='art'){
-    h+=ARTS.map(([k,label,size])=>{const d=POSTERS[artId(k)];return '<div class="lu-card"><div class="dz-row"><b>'+label+'</b><small>'+size+'</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
-      '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div>'+(k==='ev'&&artId(k)?bannerFor():'')+(artId(k)||k==='head'?sizeRow(k):'')+'</div>';}).join('');
+    h+=ARTS.filter(a=>a[0]!=='ev').map(([k,label,size])=>{const d=POSTERS[artId(k)];return '<div class="lu-card"><div class="dz-row"><b>'+label+'</b><small>'+size+'</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
+      '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div>'+(artId(k)||k==='head'?sizeRow(k):'')+'</div>';}).join('')+bannerCards();
   }else if(DZ.tab==='words'){
     const own=['subject','headline','note','closing'].filter(k=>M[k]);
     if(own.length)h+='<div class="lu-none">'+E(monthName(month))+' has its own words in Settings, and those show instead.</div>';
@@ -510,6 +532,7 @@ function dzClick(e){
   if(a==='done'){flushDes();ov.remove();draw();}
   else if(a==='png'){const v=dzVenue();savePng(v,included(v).length?null:dzSample());}
   else if(a==='artdel'){const A=Object.assign({},DES.art||{});delete A[b.dataset.k];DES.art=A;saveDes();dzControls();dzPreview();}
+  else if(a==='evbdel'){setLib(b.dataset.k,{banner:''});dzControls();dzPreview();}
   else if(a==='tab'){DZ.tab=b.dataset.t;DZ.last=null;dzControls();}
   else if(a==='toggle'){DZ.show=DZ.show==='edit'?'view':'edit';ov.querySelector('.dz-main').dataset.show=DZ.show;b.textContent=DZ.show==='edit'?'Show Preview':'Show Editor';if(DZ.show==='view'&&DZ.point)setTimeout(()=>dzFlash(DZ.point,true),150);}
   else if(a==='fill'){
@@ -535,14 +558,14 @@ function dzInput(e){
 }
 async function dzChange(e){
   const el=e.target,d=el.dataset;
-  if('evfor' in d){DES.evFor=el.value;saveDes();dzPreview();return;}
+  if(d.evb){if(el.files&&el.files[0]){await addBanner(d.evb,el.files[0]);dzControls();dzPreview();}return;}
   if('dzv' in d){DZ.venue=el.value;await loadPosters(items().map(posterOf));dzPreview();return;}
   if(d.art){
     if(!el.files||!el.files[0])return;
     try{
       toast('Adding picture\u2026');
       const k=d.art,size=ARTS.find(a=>a[0]===k)[2],raw=await artData(el.files[0],parseInt(size,10)),data=TRIM.includes(k)?await trimPic(raw):raw,pid='lp_'+rand(20);
-      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});if(k==='ev'){const first=standAlone()[0];DES.evFor=first?first.key:'';}saveDes();dzControls();dzPreview();toast('Picture added.');
+      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});saveDes();dzControls();dzPreview();toast('Picture added.');
     }catch(err){toast('Picture not saved: '+err.message,true);}
     return;
   }
@@ -566,7 +589,8 @@ async function dzChange(e){
 const ARTS=[['head','Header','1200 wide'],['title','Title Area (replaces The Entertainment Menu and the month)','1200 wide'],['pz','Featured Events Banner','1200 wide'],['ev','Stand-Alone Events Banner','1200 wide'],['price','Pricing Banner','1200 wide'],['notes','Venue Notes Banner','1200 wide'],['footer','Footer (the whole bottom, tapping it opens their page)','1200 wide'],
   ['btnPz','Add To My Venue Button','600 wide'],['btnEv','Book This Event Button','600 wide'],['btnBook','Bottom Booking Button','600 wide'],['seal','Wax Seal On The Venue Note','200 wide']];
 const artId=k=>(DES.art||{})[k]||'';
-const artIds=()=>Object.values(DES.art||{}).filter(Boolean);
+const bannerOf=it=>lib(it).banner||'';
+const artIds=()=>Object.values(DES.art||{}).concat(M?items().map(bannerOf):[]).filter(Boolean);
 const readPic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That file is not a picture'));i.src=src;});
 async function artData(file,max){
   const url=URL.createObjectURL(file);
@@ -711,7 +735,7 @@ async function send(vk){
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
   if(!recipients(v).length){toast('Tick who it goes to.',true);return;}
   const bad=problems(v);if(bad.length){alert(bad.join('\n'));return;}
-  const missing=included(v).filter(x=>!posterOf(x.it)&&!urlOf(x.it)).map(x=>x.it.name);
+  const missing=included(v).filter(x=>!posterOf(x.it)&&!urlOf(x.it)&&!bannerOf(x.it)).map(x=>x.it.name);
   const again=(M.sent||{})[vk];
   if(!confirm((again?'You already sent this once. Send again':'Send this')+' to '+recipients(v).join(', ')+'?'+(missing.length?'\n\nNo poster yet for: '+missing.join(', '):'')))return;
   try{toast('Sending to '+v.name+'\u2026');await sendOne(v);toast('Sent to '+v.name+'.');}
@@ -889,7 +913,8 @@ function itemsHtml(list){
     return '<div class="lu-item" data-k="'+E(it.key)+'"><label class="lu-poster" title="'+(src?'Change poster':'Add poster')+'">'+(src?'<img src="'+src+'" alt="">':'<span>+ Poster</span>')+'<input type="file" accept="image/*" data-f="poster"></label><div class="lu-mid">'+
       '<b>'+(it.pizazz?'\u2605 ':'')+E(it.name)+'</b><small>'+E([day(it.date),clock(it.time)].filter(Boolean).join(' \u00b7 '))+'</small>'+(where?'<small>'+E(where)+'</small>':'')+
       '<label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" data-f="blurb">'+E(l.blurb||'')+'</textarea>'+
-      '<div class="lu-row"><button class="btn-sm" data-lu="pic">Picture Link'+(has?' <span class="lu-yes">\u2713</span>':'')+'</button></div>'+
+      '<div class="lu-row"><button class="btn-sm" data-lu="pic">Picture Link'+(has?' <span class="lu-yes">\u2713</span>':'')+'</button>'+
+      (!l.pz||g==='sep'?'<label class="btn-sm lu-up">'+(l.banner?'Change Banner <span class="lu-yes">\u2713</span>':'Add Banner')+'<input type="file" accept="image/*" data-f="banner"></label>'+(l.banner?'<button class="btn-sm" data-lu="nobanner">Remove Banner</button>':''):'')+'</div>'+
       '<div class="lu-row"><label>Goes With<select class="form-input" data-f="game">'+GAMES.map(t=>'<option value="'+t[0]+'"'+(g===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label>'+
       (g==='sep'?'':'<label class="lu-chk"><input type="checkbox" data-f="pz"'+(l.pz?' checked':'')+'>Pizazz Gig</label>')+
       '<label class="lu-chk"><input type="checkbox" data-f="ao"'+(l.ao?' checked':'')+'>Add-On Event</label>'+
@@ -953,6 +978,7 @@ document.addEventListener('input',e=>{
 function draw(){
   const ov=document.getElementById('luOv');if(!ov||!ready)return;
   NIGHTS={};
+  adoptBanner();
   const body=ov.querySelector('.lu-body'),top=ov.querySelector('.lu-scroll').scrollTop,list=items();
   const txt=(k,label,area)=>'<label class="lu-l">'+label+'</label>'+(area?'<textarea class="form-textarea" rows="2" data-f="'+k+'">'+E(M[k]||'')+'</textarea>':'<input class="form-input" data-f="'+k+'" value="'+E(M[k]||'')+'">');
   const settings=!OPEN.set?'':'<div class="lu-pop"><div class="lu-popbox lu-set"><div class="lu-row" style="justify-content:space-between;align-items:center;margin:0"><b>Settings</b><button class="btn-sm btn-gold" data-lu="setclose">Done</button></div>'+
@@ -996,6 +1022,7 @@ document.addEventListener('click',function(ev){
   else if(a==='pic'){OPEN.pic=row.dataset.k;draw();}
   else if(a==='picclose'){OPEN.pic='';draw();}
   else if(a==='addopen'){OPEN.add=true;draw();}
+  else if(a==='nobanner'){setLib(b.closest('[data-k]').dataset.k,{banner:''});draw();}
   else if(a==='addcancel'){OPEN.add=false;draw();}
   else if(a==='addsave'){
     const name=document.getElementById('luName').value.trim();if(!name){toast('Give it a name.',true);return;}
@@ -1039,6 +1066,7 @@ document.addEventListener('change',function(ev){
   }
   else if(f==='subject'||f==='headline'||f==='note'||f==='closing'){M[f]=el.value.trim();save();}
   else if(f==='poster'){if(el.files&&el.files[0])addPoster(key,el.files[0]);}
+  else if(f==='banner'){if(el.files&&el.files[0])addBanner(key,el.files[0]).then(draw);}
   else if(f==='url')setUrl(key,el.value);
   else if(f==='game'){setLib(key,{game:el.value,type:''});draw();}
   else if(f==='night'){if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
