@@ -706,7 +706,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
 .tm-tbl td{padding:.5rem .4rem;border-bottom:1px solid var(--border);color:var(--text2);}
 .tm-tbl td.n,.tm-tbl th.n{text-align:right;}
 .tm-empty{color:var(--text3);font-family:'EB Garamond',serif;font-style:italic;font-size:1rem;padding:.4rem 0 .8rem;}
-.tm-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;border:1px solid var(--border-gold);color:var(--text);padding:.7rem 1.2rem;border-radius:999px;font-size:.8rem;z-index:1000;max-width:90vw;text-align:center;letter-spacing:.02em;}
+.tm-toast{z-index:10000!important;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;border:1px solid var(--border-gold);color:var(--text);padding:.7rem 1.2rem;border-radius:999px;font-size:.8rem;z-index:1000;max-width:90vw;text-align:center;letter-spacing:.02em;}
 .tm-toast.err{border-color:rgba(176,80,90,.7);color:#e6b3b8;}
 @media(max-width:560px){.tm-fg{grid-template-columns:1fr;}#panel-team .tm-grid{grid-template-columns:1fr;}}
 
@@ -17452,7 +17452,7 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
   #moneyRoot .mn-stack td:nth-child(6):before{content:'Host ';color:var(--text3)}
 }
 </style>
-<script src="lineup.js?v=14"></script>
+<script src="lineup.js?v=15"></script>
 <script src="crm.js?v=6"></script>
 </body>
 </html>

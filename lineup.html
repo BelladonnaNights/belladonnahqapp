@@ -17,7 +17,7 @@ h2{font-size:22px;margin:28px 0 14px}
 .name{font-size:21px;font-weight:bold}
 .when{color:#6d625a;font-size:14px;margin-top:4px}
 .blurb{margin-top:8px;line-height:1.6;white-space:pre-wrap}
-.full{color:#8a7f76;font-size:11px;margin-top:4px}
+.full{color:#8a7f76;font-size:13px;margin-top:4px}
 .price{color:#c2416b;font-weight:bold;margin-top:6px}
 .chip{display:inline-block;background:#e2f3ea;color:#14543a;font-weight:bold;font-size:13px;padding:6px 16px;border-radius:20px;margin-top:10px}
 button{font:inherit;cursor:pointer}
@@ -50,11 +50,21 @@ const day=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long
 const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m[1];return ((h%12)||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' AM':' PM');};
 const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
 let D=null,picks={},dates={},note='',dirty=false,imgs={};
+/* the reply page wears the same colors and font as the email that sent them here */
+function restyle(S){
+  const L=S.look;if(!L)return;
+  const c=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
+  let el=document.getElementById('look');if(!el){el=document.createElement('style');el.id='look';document.head.appendChild(el);}
+  el.textContent='body{background:'+c(L.bg,'#fff6ea')+';color:'+c(L.text,'#2b2320')+(/^[\w ',-]+$/.test(S.font||'')?';font-family:'+S.font:'')+'}'+
+    '.card{background:'+c(L.card,'#ffffff')+';border-color:'+c(L.border,'#eadfce')+'}.hello,.foot a{color:'+c(L.accent,'#c2416b')+'}.send{background:'+c(L.accent,'#c2416b')+'}'+
+    '.when,.full,.foot,.no{color:'+c(L.soft,'#6d625a')+'}.price.good,.chip{color:'+c(L.good,'#14543a')+'}.yes{background:'+c(L.btn,'#2b2320')+';border-color:'+c(L.btn,'#2b2320')+';color:'+c(L.btnText,'#ffffff')+'}';
+}
 function draw(){
   const add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
-  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
+  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'&&i.line?'<div class="price good">'+E(i.line)+'</div>':i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
   let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
-  const booked=i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">You’re booked</div>')+'</div>';
+  const S=D.style||{},booked=i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">'+E(S.booked||'You’re booked')+'</div>')+'</div>';
+  restyle(S);
     const card=i=>{
       const p=picks[i.key];
       const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
@@ -62,16 +72,16 @@ function draw(){
       return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
         (done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
-        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
+        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ ':'')+E(S.no||'not for us')+'</button>')+'</div>';
     };
-  [['Pizazz Gigs',D.items.filter(isPz)],['Stand-Alone Events',D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
-    if(L.length)h+='<h2>'+t+'</h2>'+L.map(i=>i.mode==='inc'?booked(i):card(i)).join('');
+  [[S.pzHead==null?'Pizazz Gigs':S.pzHead,D.items.filter(isPz)],[S.evHead==null?'Stand-Alone Events':S.evHead,D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
+    if(L.length)h+='<h2>'+E(t)+'</h2>'+L.map(i=>i.mode==='inc'?booked(i):card(i)).join('');
   });
   if(add.length){
     h+='<label for="n">Anything we should know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send my answers</button>';
     h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div>';
   }
-  h+='<div class="foot">Ahnna<br>Belladonna Entertainment<br><a href="https://www.belladonnanights.com" style="color:#c2416b">www.belladonnanights.com</a></div>';
+  h+='<div class="foot">'+E(S.sign||'Ahnna\nBelladonna Entertainment').replace(/\n/g,'<br>')+'<br><a href="https://www.belladonnanights.com">'+E(S.web||'www.belladonnanights.com')+'</a></div>';
   root.innerHTML=h;
 }
 root.addEventListener('input',e=>{if(e.target.id==='n'){note=e.target.value;dirty=true;const b=root.querySelector('.send');if(b)b.disabled=false;}});
