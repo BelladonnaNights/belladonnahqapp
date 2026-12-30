@@ -240,7 +240,10 @@ const FONT_LINK='<link rel="stylesheet" href="'+FONT_CSS+'">';
 const FONTS={...BRAND,Trebuchet:"'Trebuchet MS',Helvetica,Arial,sans-serif",Arial:'Arial,Helvetica,sans-serif',Verdana:'Verdana,Geneva,sans-serif',Georgia:"Georgia,'Times New Roman',serif",Palatino:"Palatino,'Palatino Linotype','Book Antiqua',serif",Times:"'Times New Roman',Times,serif",Courier:"'Courier New',Courier,monospace"};
 /* a line she has emptied stays empty, so it drops out of the email */
 const wd=k=>{const w=DES.words||{};return k in w?w[k]:STD.words[k];};
-const lk=()=>Object.assign({},STD.look,DES.menu||{});
+/* every part of the email has its own font; one left alone follows the old heading or body choice */
+const HEAD_FONTS=[['fTitle','Title'],['fMonth','Month Line'],['fHello','Greeting'],['fHead','Section Headings'],['fName','Event Names']];
+const TEXT_FONTS=[['fText','Paragraphs'],['fPrice','Pricing List'],['fBtn','Buttons And Tags'],['fSign','Sign-Off And Footer']];
+const lk=()=>{const L=Object.assign({},STD.look,DES.menu||{});HEAD_FONTS.forEach(([k])=>L[k]=L[k]||L.headFont);TEXT_FONTS.forEach(([k])=>L[k]=L[k]||L.font);return L;};
 const blocks=()=>{const b=(DES.blocks||[]).slice();STD.blocks.forEach((s,i)=>{if(!b.some(x=>x.type===s.type))b.splice(Math.min(i,b.length),0,Object.assign({},s));});return b;};
 const fill=(t,vars)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in vars?vars[k]:m).replace(/[ \t]{2,}/g,' ').trim();
 
@@ -277,36 +280,36 @@ const priceWord=c=>c.mode==='inc'?(c.type==='pizazz'?'Included':wd('booked')):c.
 function emailHtml(v,token,srcFor,sample){
   const W=words(v),list=sample||inOrder(v),L=lk();
   const link=q=>PAGE+'?v='+token+(q||'');
-  const F='font-family:'+(FONTS[L.font]||FONTS.Trebuchet)+';',S='font-family:'+(FONTS[L.headFont]||FONTS.Georgia)+';',B='font-weight:'+(L.headFont==='Bebas Neue'?'normal':'bold')+';';
-  const bf=BRAND[L.headFont]?' data-bf="1"':'';
+  const fam=k=>'font-family:'+(FONTS[L[k]]||FONTS.Georgia)+';',B=k=>'font-weight:'+(L[k]==='Bebas Neue'?'normal':'bold')+';',pics=k=>BRAND[L[k]]?' data-bf="1"':'';
+  const F=fam('fText');
   const vars={venue:v.name,month:monthWord()},say=k=>fill(wd(k),vars);
   const txt=(t,size,color,extra,font)=>t?'<div style="'+(font||F)+'font-size:'+size+'px;line-height:1.55;color:'+color+';'+(extra||'')+'">'+br(t)+'</div>':'';
   const tbl=(rows,extra)=>'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;'+(extra||'')+'">'+rows+'</table>';
   const radius=L.btnShape==='round'?30:L.btnShape==='soft'?7:0;
   const rule='<td style="vertical-align:middle"><div style="border-top:1px solid '+L.accent+';height:0;font-size:0;line-height:0">&nbsp;</div></td>';
-  const flanked=(t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+S+'font-size:'+size+'px;'+B+'letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'"'+bf+'>'+E(t)+'</td>'+rule+'</tr>'):'';
+  const flanked=(k,t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+fam(k)+'font-size:'+size+'px;'+B(k)+'letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'"'+pics(k)+'>'+E(t)+'</td>'+rule+'</tr>'):'';
   const art=k=>artId(k)?srcFor(artId(k)):'';
   const wide=(src,alt,href,pct)=>{const p=Number(pct)||100,i='<img src="'+src+'" width="'+Math.round(6*p)+'" alt="'+E(alt)+'" style="display:block;width:'+p+'%;height:auto;border:0;margin:0 auto">';return href?'<a href="'+href+'">'+i+'</a>':i;};
   const pbtn=(k,t,href)=>art(k)?'<a href="'+href+'"><img src="'+art(k)+'" width="'+L['sz_'+k]+'" alt="'+E(t||'Book')+'" style="display:inline-block;width:100%;max-width:'+L['sz_'+k]+'px;height:auto;border:0"></a>':'';
-  const head=(t,size,color,extra)=>txt(t,size,color,extra,S).replace('<div ','<div'+bf+' ');
-  const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+head(t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;'+B)+'</div>':'';
-  const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div'+bf+' style="'+S+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;'+B+'letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
-  const btn=(t,href,bg,color,edge)=>t?'<a href="'+href+'" style="'+F+'display:inline-block;background:'+bg+';border:1px solid '+edge+';color:'+color+';font-size:'+L.btnSize+'px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:'+Math.round(L.btnSize*.85)+'px '+Math.round(L.btnSize*1.4)+'px;border-radius:'+radius+'px">'+E(t)+'</a>':'';
+  const head=(k,t,size,color,extra)=>txt(t,size,color,extra,fam(k)).replace('<div ','<div'+pics(k)+' ');
+  const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+head('fHead',t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;'+B('fHead'))+'</div>':'';
+  const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div'+pics('fHead')+' style="'+fam('fHead')+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;'+B('fHead')+'letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
+  const btn=(t,href,bg,color,edge)=>t?'<a href="'+href+'" style="'+fam('fBtn')+'display:inline-block;background:'+bg+';border:1px solid '+edge+';color:'+color+';font-size:'+L.btnSize+'px;'+B('fBtn')+'letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:'+Math.round(L.btnSize*.85)+'px '+Math.round(L.btnSize*1.4)+'px;border-radius:'+radius+'px">'+E(t)+'</a>':'';
   const when=c=>day(c.date)+(clock(c.time)?' \u00b7 '+clock(c.time):'');
   const row=({it,c},i,some,two)=>{
     const src=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it)),pz=isPz(c),open=c.mode!=='inc';
     /* posters are 4:5 */
     const img=src?'<img src="'+src+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;margin:0 auto;border-radius:'+L.radius+'px;border:0">':'';
     const pic=src?'<td width="'+(L.pic+14)+'" style="width:'+Math.round((L.pic+14)/6)+'%;vertical-align:top;padding:0 14px 0 0">'+img+'</td>':'';
-    const body=head((it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B+'text-transform:uppercase;line-height:1.25')+
+    const body=head('fName',(it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B('fName')+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
-      (pz&&wd('pzTag')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:4px">'+E(wd('pzTag'))+'</span></div>':'')+
+      (pz&&wd('pzTag')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:11px;'+B('fBtn')+'letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:4px">'+E(wd('pzTag'))+'</span></div>':'')+
       (open?txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px')+
           (art(pz?'btnPz':'btnEv')?'<div style="margin-top:11px">'+pbtn(pz?'btnPz':'btnEv',wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)))+'</div>':wd(pz?'button':'evButton')?'<div style="margin-top:11px">'+btn(wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)),pz?L.btn:L.gold,pz?L.btnText:L.text,pz?L.btn:'#8a6a34')+'</div>':'')+
-          (wd('no')?'<div style="margin-top:7px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:11px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'')
+          (wd('no')?'<div style="margin-top:7px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+fam('fBtn')+'font-size:11px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'')
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
-        :wd('booked')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
+        :wd('booked')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
     /* two to a row, dropping to one on a narrow phone */
     if(two)return '<div style="display:inline-block;width:100%;max-width:300px;vertical-align:top;box-sizing:border-box;padding:14px 14px 18px;text-align:center">'+img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div></div>';
     return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr>')+'</div>';
@@ -316,13 +319,13 @@ function emailHtml(v,token,srcFor,sample){
   const part=b=>{
     if(b.type==='top'){
       const vnote=venueNote(v);
-      const hi=head(W.hello,25,L.accent,'font-style:italic;'+B+'margin-bottom:8px')+txt(W.note,L.textSize,L.text);
+      const hi=head('fHello',W.hello,25,L.accent,'font-style:italic;'+B('fHello')+'margin-bottom:8px')+txt(W.note,L.textSize,L.text);
       const card=vnote?'<div style="background:'+L.card+';border:1px solid '+L.border+';border-radius:6px;padding:14px">'+
-        (art('seal')?'<img src="'+art('seal')+'" width="'+L.sz_seal+'" alt="" style="display:block;width:'+L.sz_seal+'px;max-width:100%;height:auto;margin:0 0 8px auto;border:0">':'<div style="'+S+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>')+
-        head(say('noteHead'),15,L.accent,B+'letter-spacing:2px;text-transform:uppercase')+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
-      h+=art('title')&&!v.outreach?wide(art('title'),say('kicker')+' '+W.headline,'',L.sz_title):'<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
-        head(W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;'+B+'text-transform:uppercase;line-height:1.02;margin:4px 0 8px')+
-        head(monthWord(),20,L.accent,B+'letter-spacing:6px;text-transform:uppercase')+flanked(W.edition,14,L.accent,3)+'</div>'+
+        (art('seal')?'<img src="'+art('seal')+'" width="'+L.sz_seal+'" alt="" style="display:block;width:'+L.sz_seal+'px;max-width:100%;height:auto;margin:0 0 8px auto;border:0">':'<div style="'+fam('fTitle')+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>')+
+        head('fHead',say('noteHead'),15,L.accent,B('fHead')+'letter-spacing:2px;text-transform:uppercase')+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
+      h+=art('title')&&!v.outreach?wide(art('title'),say('kicker')+' '+W.headline,'',L.sz_title):'<div style="padding:12px 24px 4px;text-align:center">'+flanked('fTitle',say('kicker'),20,L.text,5)+
+        head('fTitle',W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;'+B('fTitle')+'text-transform:uppercase;line-height:1.02;margin:4px 0 8px')+
+        head('fMonth',monthWord(),20,L.accent,B('fMonth')+'letter-spacing:6px;text-transform:uppercase')+flanked('fMonth',W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>';}
@@ -339,23 +342,23 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='prices'){
       if(list.length)h+=(art('price')?wide(art('price'),say('priceHead'),'',L.sz_price):tab(say('priceHead')))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
-        '<tr><td style="'+F+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+F+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
+        '<tr><td style="'+fam('fPrice')+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+fam('fPrice')+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='vnotes'){
       const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
-      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead'),'',L.sz_notes):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':head(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,B+'letter-spacing:3px;text-transform:uppercase;margin-bottom:8px'))+
+      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead'),'',L.sz_notes):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':head('fHead',wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,B('fHead')+'letter-spacing:3px;text-transform:uppercase;margin-bottom:8px'))+
         tbl(lines.map(x=>'<tr><td width="16" style="'+F+'font-size:13px;color:'+L.text+';vertical-align:top">\u2022</td><td style="'+F+'font-size:13px;line-height:1.6;color:'+L.text+';text-align:left">'+E(x)+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='closing'){
       if(art('footer')){h+=wide(art('footer'),W.closing,link(),L.sz_footer);return;}
       const flower=(side,align)=>'<td width="20%" style="width:20%;vertical-align:bottom"><img src="'+ART+'flower-'+side+'.jpg" width="112" alt="" style="display:block;width:100%;max-width:112px;height:auto;border:0;margin-'+align+':auto"></td>';
       h+='<div style="background:'+L.dark+'">'+tbl('<tr>'+flower('l','right')+'<td style="vertical-align:middle;text-align:center;padding:18px 4px">'+
-        head(W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px')+
-        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',bf?F:S)+'</td>'+flower('r','left')+'</tr>')+'</div>';
+        head('fHead',W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px')+
+        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',fam('fSign'))+'</td>'+flower('r','left')+'</tr>')+'</div>';
     }
     else if(b.type==='sign'){
       const web=wd('web'),href='https://'+E(web.replace(/^https?:\/\//,''));
-      if(wd('sign')||web)h+='<div style="background:'+L.dark+';text-align:center;padding:6px 20px 18px">'+txt(wd('sign'),13,'#d9c8ae')+(web?'<div style="'+F+'font-size:13px;margin-top:4px"><a href="'+href+'" style="color:'+L.gold+'">'+E(web)+'</a></div>':'')+'</div>';
+      if(wd('sign')||web)h+='<div style="background:'+L.dark+';text-align:center;padding:6px 20px 18px">'+txt(wd('sign'),13,'#d9c8ae','',fam('fSign'))+(web?'<div style="'+fam('fSign')+'font-size:13px;margin-top:4px"><a href="'+href+'" style="color:'+L.gold+'">'+E(web)+'</a></div>':'')+'</div>';
     }
     else if(b.type==='text')h+=txt(fill(b.text,vars),b.big?21:L.textSize,L.text,'padding:12px 24px;text-align:center'+(b.big?';font-weight:bold':''));
     else if(b.type==='image'){const src=blockSrc(b,srcFor);if(src)h+='<div style="padding:10px 24px"><img src="'+src+'" width="552" alt="" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:'+L.radius+'px;border:0"></div>';}
@@ -418,7 +421,7 @@ function dzChanged(ref){
     else if(ref.art){DES.art=Object.assign({},des.art||{},{[ref.art]:'hl-sample'});POSTERS['hl-sample']='data:,x';}
     else{
       const k=ref.l,cur=lk()[k];
-      const other=typeof cur==='number'?cur+1:k==='font'||k==='headFont'?(cur==='Verdana'?'Arial':'Verdana'):k==='btnShape'?(cur==='round'?'square':'round'):'#010203';
+      const other=typeof cur==='number'?cur+1:k==='font'||/^f[A-Z]/.test(k)?(cur==='Verdana'?'Arial':'Verdana'):k==='btnShape'?(cur==='round'?'square':'round'):'#010203';
       DES.menu=Object.assign({},des.menu||{},{[k]:other});
     }
     after=render();
@@ -535,7 +538,8 @@ function dzControls(){
     const pick=(k,label,opts)=>'<label>'+label+'<select class="form-input" data-l="'+k+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(L[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
     const range=(k,label,min,max)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+L[k]+'" data-l="'+k+'"></label>';
     h+='<div class="lu-sec">Colors</div><div class="dz-grid">'+COLORS.map(c=>'<label>'+c[1]+'<input type="color" data-l="'+c[0]+'" value="'+L[c[0]]+'"></label>').join('')+'</div>'+
-      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('headFont','Heading Font',Object.keys(FONTS).map(f=>[f,f]))+pick('font','Body Font',Object.keys(FONTS).map(f=>[f,f]))+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+'</div>'+
+      '<div class="lu-sec">Fonts</div><div class="dz-grid">'+HEAD_FONTS.concat(TEXT_FONTS).map(([k,label])=>pick(k,label,Object.keys(FONTS).map(f=>[f,f]))).join('')+'</div>'+
+      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+'</div>'+
       '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Title',30,64)+range('nameSize','Event Names',16,34)+range('textSize','Body Text',12,20)+range('pic','Poster Size',140,260)+range('radius','Box Corners',0,32)+range('btnSize','Typed Button Size',10,20)+'</div>';
   }else{
     const B=blocks(),names={top:'Title And Greeting',prices:'Pricing At A Glance',vnotes:'Venue Notes',pizazz:'Pizazz Gigs',events:'Stand-Alone Events',closing:'Last Line',sign:'Sign-Off',text:'Your Text',image:'Your Picture'};
@@ -685,7 +689,7 @@ async function fontsReady(d){
     const link=doc.querySelector(doc===d?'link[rel=stylesheet]':'link[data-brandfonts]');
     if(link&&!link.sheet)await new Promise(ok=>{link.addEventListener('load',ok);link.addEventListener('error',ok);setTimeout(ok,6000);});
   }
-  const L=lk(),want=[L.headFont,L.font].filter(f=>BRAND[f]);
+  const L=lk(),want=[...new Set(HEAD_FONTS.concat(TEXT_FONTS).map(([k])=>L[k]))].filter(f=>BRAND[f]);
   await Promise.all(want.map(f=>Promise.all([d,document].flatMap(doc=>['','bold ','italic ','italic bold '].map(s=>doc.fonts.load(s+'20px "'+f+'"').catch(()=>{}))))));
   await d.fonts.ready;await document.fonts.ready;
 }
@@ -698,7 +702,8 @@ async function headingPictures(html,images){
     const d=frame.contentDocument;
     d.open();d.write('<!DOCTYPE html><meta charset="utf-8">'+FONT_LINK+'<body style="margin:0">'+html+'</body>');d.close();
     await fontsReady(d);
-    if(!d.fonts.check('20px "'+lk().headFont+'"'))throw new Error('the '+lk().headFont+' font did not load, try again');
+    const lost=HEAD_FONTS.map(([k])=>lk()[k]).find(f=>BRAND[f]&&!d.fonts.check('20px "'+f+'"'));
+    if(lost)throw new Error('the '+lost+' font did not load, try again');
     const w=frame.contentWindow,work=[];
     d.querySelectorAll('[data-bf]').forEach((el,n)=>{
       const cs=w.getComputedStyle(el),px=parseFloat(cs.fontSize),sp=parseFloat(cs.letterSpacing)||0;
@@ -745,13 +750,13 @@ async function sendOne(v,test){
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().font]||FONTS.Trebuchet,headFont:FONTS[lk().headFont]||FONTS.Georgia},
+    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
   const images={},used=[];let html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
   for(const id of used){const slot=Object.keys(DES.art||{}).find(k=>DES.art[k]===id),behind=slot==='footer'||slot==='btnBook'?lk().dark:slot==='btnPz'||slot==='btnEv'||slot==='seal'?(slot==='seal'?lk().card:lk().bg):lk().bg;images[id]=(await asJpeg(POSTERS[id],behind)).split(',')[1];}
-  if(BRAND[lk().headFont])html=await headingPictures(html,images);
+  if(html.includes('data-bf="1"'))html=await headingPictures(html,images);
   const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
