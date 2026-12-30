@@ -317,7 +317,10 @@ function emailHtml(v,token,srcFor,sample){
     /* the button sits apart from the words, so two side by side line up; a gig they already run says so just above it */
     const foot=open?bookBtn(it,pz):c.type==='pizazz'?txt(wd('inclTag'),12,L.good,'font-style:italic;margin-top:9px')+bookBtn(it,true).replace('margin-top:11px','margin-top:4px'):'';
     if(two)return [img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div>',foot.replace(/text-align:left/g,'text-align:center')];
-    return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+foot+'</td></tr>')+'</div>';
+    return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl(pic&&foot
+      /* short blurb: the button drops to the bottom of the poster; long blurb: it just follows the words */
+      ?'<tr>'+pic.replace('<td ','<td rowspan="2" ')+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr><tr><td height="1" style="height:1px;vertical-align:bottom;text-align:left">'+foot.replace(/display:inline-block;width:100%/g,'display:inline-block;vertical-align:bottom;width:100%')+'</td></tr>'
+      :'<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+foot+'</td></tr>')+'</div>';
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
     wide(art('head')||ART+'head.jpg','Belladonna Entertainment','https://www.belladonnanights.com',L.sz_head);
