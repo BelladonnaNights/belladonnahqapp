@@ -77,7 +77,7 @@ function dashboard(){
   const data=months.map(m=>({m,c:all.filter(t=>t.date.slice(0,7)===m&&OUT.includes(t.what)).length,w:W.filter(x=>x.date.slice(0,7)===m).length}));
   const max=Math.max(1,...data.map(d=>Math.max(d.c,d.w)));
   const opt=(v,l,s)=>'<option value="'+v+'"'+(v===s?' selected':'')+'>'+l+'</option>';
-  const nowY=+today().slice(0,4),first=Math.min(nowY-1,+Y,...all.map(t=>+t.date.slice(0,4)),...W.map(w=>+w.date.slice(0,4))),years=[];for(let y=nowY+1;y>=first;y--)years.push(String(y));
+  const nowY=+today().slice(0,4),first=Math.min(nowY-1,+Y,...all.concat(W).map(t=>+String(t.date).slice(0,4)).filter(y=>y>2000)),years=[];for(let y=nowY+1;y>=first;y--)years.push(String(y));
   const picks='<div class="cr-picks"><select class="form-input" id="crmMonth" aria-label="Month">'+opt('all','Whole Year',MM)+MONTHS.map((n,i)=>opt(String(i+1).padStart(2,'0'),n,MM)).join('')+'</select><select class="form-input" id="crmYear" aria-label="Year">'+years.map(y=>opt(y,y,Y)).join('')+'</select></div>';
   const due=cards().out.filter(c=>c.next&&c.next<=today()&&c.col!=='won').sort((a,b)=>a.next.localeCompare(b.next));
   const tile=(v,l,k)=>'<button class="cr-tile cr-click" data-cr="list" data-k="'+k+'"><b>'+v+'</b><span>'+l+'</span></button>';
