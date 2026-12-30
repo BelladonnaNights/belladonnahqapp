@@ -189,7 +189,7 @@ async function addPoster(key,file){
 }
 
 /* ── the email design: her words, look and layout, the same for every venue ── */
-let DES={},desT=0,DZ={tab:'words',venue:'',show:'edit'};
+let DES={},desT=0,DZ={tab:'art',venue:'',show:'edit'};
 const STD={
   words:{subject:'{month} at {venue}',
     kicker:'The',headline:'Entertainment Menu',edition:'Venue Partner Edition',hello:'Hey {name}!',
@@ -257,6 +257,9 @@ function emailHtml(v,token,srcFor,sample){
   const radius=L.btnShape==='round'?30:L.btnShape==='soft'?7:0;
   const rule='<td style="vertical-align:middle"><div style="border-top:1px solid '+L.accent+';height:0;font-size:0;line-height:0">&nbsp;</div></td>';
   const flanked=(t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+S+'font-size:'+size+'px;font-weight:bold;letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'">'+E(t)+'</td>'+rule+'</tr>'):'';
+  const art=k=>artId(k)?srcFor(artId(k)):'';
+  const wide=(src,alt,href)=>{const i='<img src="'+src+'" width="600" alt="'+E(alt)+'" style="display:block;width:100%;height:auto;border:0">';return href?'<a href="'+href+'">'+i+'</a>':i;};
+  const pbtn=(k,t,href)=>art(k)?'<a href="'+href+'"><img src="'+art(k)+'" width="190" alt="'+E(t||'Book')+'" style="display:inline-block;width:100%;max-width:190px;height:auto;border:0"></a>':'';
   const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+txt(t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;font-weight:bold',S)+'</div>':'';
   const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div style="'+S+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
   const btn=(t,href,bg,color,edge)=>t?'<a href="'+href+'" style="'+F+'display:inline-block;background:'+bg+';border:1px solid '+edge+';color:'+color+';font-size:13px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:11px 18px;border-radius:'+radius+'px">'+E(t)+'</a>':'';
@@ -270,43 +273,44 @@ function emailHtml(v,token,srcFor,sample){
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
       (pz&&wd('pzTag')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:4px">'+E(wd('pzTag'))+'</span></div>':'')+
       (open?txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px')+
-          (wd(pz?'button':'evButton')?'<div style="margin-top:11px">'+btn(wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)),pz?L.btn:L.gold,pz?L.btnText:L.text,pz?L.btn:'#8a6a34')+'</div>':'')+
+          (art(pz?'btnPz':'btnEv')?'<div style="margin-top:11px">'+pbtn(pz?'btnPz':'btnEv',wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)))+'</div>':wd(pz?'button':'evButton')?'<div style="margin-top:11px">'+btn(wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)),pz?L.btn:L.gold,pz?L.btnText:L.text,pz?L.btn:'#8a6a34')+'</div>':'')+
           (wd('no')?'<div style="margin-top:7px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:11px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'')
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
         :wd('booked')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
     return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr>')+'</div>';
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
-    '<a href="https://www.belladonnanights.com"><img src="'+ART+'head.jpg" width="600" alt="Belladonna Entertainment" style="display:block;width:100%;height:auto;border:0;background:'+L.dark+'"></a>';
+    wide(art('head')||ART+'head.jpg','Belladonna Entertainment','https://www.belladonnanights.com');
   blocks().forEach(b=>{
     if(b.off)return;
     if(b.type==='top'){
       const vnote=venueNote(v);
       const hi=txt(W.hello,25,L.accent,'font-style:italic;font-weight:bold;margin-bottom:8px',S)+txt(W.note,L.textSize,L.text);
       const card=vnote?'<div style="background:'+L.card+';border:1px solid '+L.border+';border-radius:6px;padding:14px">'+
-        '<div style="'+S+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>'+
+        (art('seal')?'<img src="'+art('seal')+'" width="56" alt="" style="display:block;width:56px;height:auto;margin:0 0 8px auto;border:0">':'<div style="'+S+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>')+
         txt(say('noteHead'),15,L.accent,'font-weight:bold;letter-spacing:2px;text-transform:uppercase',S)+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
-      h+='<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
+      h+=art('title')?wide(art('title'),say('kicker')+' '+W.headline):'<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
         txt(W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;font-weight:bold;text-transform:uppercase;line-height:1.02;margin:4px 0 8px',S)+
         txt(monthWord(),20,L.accent,'font-weight:bold;letter-spacing:6px;text-transform:uppercase',S)+flanked(say('edition'),14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
-    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=band(say('pzHead'))+some.map(row).join('');}
-    else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(some.length)h+=tab(say('evHead'))+some.map(row).join('');}
+    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead')):band(say('pzHead')))+some.map(row).join('');}
+    else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(some.length)h+=(art('ev')?wide(art('ev'),say('evHead')):tab(say('evHead')))+some.map(row).join('');}
     else if(b.type==='prices'){
-      if(list.length)h+=tab(say('priceHead'))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
+      if(list.length)h+=(art('price')?wide(art('price'),say('priceHead')):tab(say('priceHead')))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
         '<tr><td style="'+F+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+F+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='vnotes'){
       const lines=say('vn').length?String(wd('vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean):[];
-      if(lines.length)h+='<div style="padding:8px 24px 18px">'+txt(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,'font-weight:bold;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px',S)+
+      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead')):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':txt(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,'font-weight:bold;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px',S))+
         tbl(lines.map(x=>'<tr><td width="16" style="'+F+'font-size:13px;color:'+L.text+';vertical-align:top">\u2022</td><td style="'+F+'font-size:13px;line-height:1.6;color:'+L.text+';text-align:left">'+E(x)+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='closing'){
+      if(art('footer')){h+=wide(art('footer'),W.closing,link());return;}
       const flower=(side,align)=>'<td width="20%" style="width:20%;vertical-align:bottom"><img src="'+ART+'flower-'+side+'.jpg" width="112" alt="" style="display:block;width:100%;max-width:112px;height:auto;border:0;margin-'+align+':auto"></td>';
       h+='<div style="background:'+L.dark+'">'+tbl('<tr>'+flower('l','right')+'<td style="vertical-align:middle;text-align:center;padding:18px 4px">'+
         txt(W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px',S)+
-        btn(say('book'),link(),L.dark,L.gold,L.gold)+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',S)+'</td>'+flower('r','left')+'</tr>')+'</div>';
+        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',S)+'</td>'+flower('r','left')+'</tr>')+'</div>';
     }
     else if(b.type==='sign'){
       const web=wd('web'),href='https://'+E(web.replace(/^https?:\/\//,''));
@@ -358,8 +362,11 @@ function dzPreview(){
 function dzControls(){
   const box=document.querySelector('#luDz .dz-ctl');if(!box)return;
   const top=box.scrollTop,L=lk();
-  let h='<div class="dz-tabs">'+[['words','Words'],['look','Look'],['layout','Layout']].map(t=>'<button class="btn-sm'+(DZ.tab===t[0]?' btn-gold':'')+'" data-dz="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
-  if(DZ.tab==='words'){
+  let h='<div class="dz-tabs">'+[['art','Pictures'],['words','Words'],['look','Look'],['layout','Layout']].map(t=>'<button class="btn-sm'+(DZ.tab===t[0]?' btn-gold':'')+'" data-dz="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+  if(DZ.tab==='art'){
+    h+=ARTS.map(([k,label,size])=>{const d=POSTERS[artId(k)];return '<div class="lu-card"><div class="dz-row"><b>'+label+'</b><small>'+size+'</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
+      '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div></div>';}).join('');
+  }else if(DZ.tab==='words'){
     const own=['subject','headline','note','closing'].filter(k=>M[k]);
     if(own.length)h+='<div class="lu-none">'+E(monthName(month))+' has its own words in Settings, and those show instead.</div>';
     h+='<div class="dz-fills"><span>Add A Fill-In At Your Cursor</span>'+FILLS.map(f=>'<button class="btn-sm" data-dz="fill" data-t="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>';
@@ -392,7 +399,7 @@ function dzOpen(){
   dzControls();dzPreview();
   ov.addEventListener('click',dzClick);ov.addEventListener('input',dzInput);ov.addEventListener('change',dzChange);
   ov.addEventListener('focusin',e=>{if(e.target.dataset.w||e.target.dataset.bt==='text')DZ.last=e.target;});
-  loadPosters(blocks().map(b=>b.poster).concat(items().map(posterOf))).then(()=>{dzControls();dzPreview();});
+  loadPosters(blocks().map(b=>b.poster).concat(items().map(posterOf),artIds())).then(()=>{dzControls();dzPreview();});
 }
 function dzBlocks(fn){const B=blocks();fn(B);DES.blocks=B;saveDes();dzControls();dzPreview();}
 function dzClick(e){
@@ -400,6 +407,7 @@ function dzClick(e){
   const a=b.dataset.dz,row=b.closest('[data-b]'),id=row&&row.dataset.b,ov=document.getElementById('luDz');
   if(a==='done'){flushDes();ov.remove();draw();}
   else if(a==='png'){const v=dzVenue();savePng(v,included(v).length?null:dzSample());}
+  else if(a==='artdel'){const A=Object.assign({},DES.art||{});delete A[b.dataset.k];DES.art=A;saveDes();dzControls();dzPreview();}
   else if(a==='tab'){DZ.tab=b.dataset.t;DZ.last=null;dzControls();}
   else if(a==='toggle'){DZ.show=DZ.show==='edit'?'view':'edit';ov.querySelector('.dz-main').dataset.show=DZ.show;b.textContent=DZ.show==='edit'?'Show Preview':'Show Editor';}
   else if(a==='fill'){
@@ -425,6 +433,15 @@ function dzInput(e){
 async function dzChange(e){
   const el=e.target,d=el.dataset;
   if('dzv' in d){DZ.venue=el.value;await loadPosters(items().map(posterOf));dzPreview();return;}
+  if(d.art){
+    if(!el.files||!el.files[0])return;
+    try{
+      toast('Adding picture\u2026');
+      const k=d.art,size=ARTS.find(a=>a[0]===k)[2],data=await artData(el.files[0],parseInt(size,10)),pid='lp_'+rand(20);
+      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});saveDes();dzControls();dzPreview();toast('Picture added.');
+    }catch(err){toast('Picture not saved: '+err.message,true);}
+    return;
+  }
   if(d.bt!=='url'&&d.bt!=='file')return;
   const id=el.closest('[data-b]').dataset.b,put=patch=>dzBlocks(B=>Object.assign(B.find(b=>b.id===id),patch));
   if(d.bt==='url'){
@@ -441,6 +458,36 @@ async function dzChange(e){
   }
 }
 
+/* her own artwork: PNGs keep their see-through parts; a solid picture is saved as a sharper, smaller JPEG */
+const ARTS=[['head','Header','1200 wide'],['title','Title Area (replaces The Entertainment Menu and the month)','1200 wide'],['pz','Featured Events Banner','1200 wide'],['ev','Stand-Alone Events Banner','1200 wide'],['price','Pricing Banner','1200 wide'],['notes','Venue Notes Banner','1200 wide'],['footer','Footer (the whole bottom, tapping it opens their page)','1200 wide'],
+  ['btnPz','Add To My Venue Button','600 wide'],['btnEv','Book This Event Button','600 wide'],['btnBook','Bottom Booking Button','600 wide'],['seal','Wax Seal On The Venue Note','200 wide']];
+const artId=k=>(DES.art||{})[k]||'';
+const artIds=()=>Object.values(DES.art||{}).filter(Boolean);
+const readPic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('That file is not a picture'));i.src=src;});
+async function artData(file,max){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await readPic(url),c=document.createElement('canvas');
+    let w=Math.min(max,img.width),q=.92;
+    for(let n=0;n<14;n++){
+      c.width=Math.round(w);c.height=Math.max(1,Math.round(img.height*w/img.width));
+      const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+      const px=x.getImageData(0,0,c.width,c.height).data;let clear=false;
+      for(let i=3;i<px.length;i+=4)if(px[i]<250){clear=true;break;}
+      const out=clear?c.toDataURL('image/png'):c.toDataURL('image/jpeg',q);
+      if(out.length<900000)return out;
+      if(!clear&&q>.75)q-=.06;else w*=.88;
+    }
+    throw new Error('That picture is too big');
+  }finally{URL.revokeObjectURL(url);}
+}
+/* the mail script sends JPEGs, so see-through parts are filled with the color behind them */
+async function asJpeg(data,behind){
+  if(data.indexOf('data:image/png')!==0)return data;
+  const img=await readPic(data),c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+  const x=c.getContext('2d');x.fillStyle=behind;x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
+  return c.toDataURL('image/jpeg',.92);
+}
 async function loadPosters(ids){
   await Promise.all(ids.filter(id=>id&&!POSTERS[id]).map(async id=>{try{const s=await portal(id).get();if(s.exists)POSTERS[id]=s.data().img;}catch(e){}}));
 }
@@ -458,7 +505,7 @@ async function sendOne(v,test){
   if(test){M.testTokens=M.testTokens||{};const vk=venueKey(v);if(!M.testTokens[vk]){M.testTokens[vk]='ln_'+rand(24);save();}token=M.testTokens[vk];}
   else token=tokenFor(v);
   const extras=blocks().filter(b=>b.type==='image'&&!b.off);
-  const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster)).filter(Boolean))];
+  const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster),artIds()).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
@@ -466,7 +513,8 @@ async function sendOne(v,test){
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
-  const images={};const html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';images[id]=POSTERS[id].split(',')[1];return 'cid:'+id;});
+  const images={},used=[];const html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
+  for(const id of used){const slot=Object.keys(DES.art||{}).find(k=>DES.art[k]===id),behind=slot==='footer'||slot==='btnBook'?lk().dark:slot==='btnPz'||slot==='btnEv'||slot==='seal'?(slot==='seal'?lk().card:lk().bg):lk().bg;images[id]=(await asJpeg(POSTERS[id],behind)).split(',')[1];}
   const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
@@ -498,7 +546,7 @@ async function send(vk){
 async function preview(vk){
   const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
-  await loadPosters(included(v).map(x=>posterOf(x.it)));
+  await loadPosters(included(v).map(x=>posterOf(x.it)).concat(artIds()));
   const o=document.createElement('div');o.className='lu-pv';
   o.innerHTML='<div class="lu-pvbox"><div class="lu-bar"><b>'+E(words(v).subject)+'</b><button class="btn-sm" data-lu="pvclose">Close</button></div><iframe title="Email preview"></iframe></div>';
   document.body.appendChild(o);
@@ -516,7 +564,7 @@ async function savePng(v,sample){
   let frame=null;
   try{
     toast('Making your picture\u2026');
-    await loadPosters((sample||included(v)).map(x=>posterOf(x.it)).concat(blocks().map(b=>b.poster)));
+    await loadPosters((sample||included(v)).map(x=>posterOf(x.it)).concat(blocks().map(b=>b.poster),artIds()));
     await loadH2C();
     frame=document.createElement('iframe');
     frame.style.cssText='position:fixed;left:-10000px;top:0;width:600px;height:800px;border:0';
