@@ -232,7 +232,7 @@ const STD={
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
-  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#160c0d',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:200,radius:8,btnShape:'soft'},
+  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#11100f',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:200,radius:8,btnShape:'soft'},
   blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'prices',type:'prices'},{id:'vnotes',type:'vnotes'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
 };
 /* her brand fonts: live in the preview and the picture; headings go out as pictures so every inbox shows them */
@@ -376,10 +376,13 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='closing'){
       if(art('footer')){h+=wide(art('footer'),W.closing,link(),L.sz_footer);return;}
-      const flower=(side,align)=>'<td width="20%" style="width:20%;vertical-align:bottom"><img src="'+ART+'flower-'+side+'.jpg" width="112" alt="" style="display:block;width:100%;max-width:112px;height:auto;border:0;margin-'+align+':auto"></td>';
-      h+='<div style="background:'+L.dark+'">'+tbl('<tr>'+flower('l','right')+'<td style="vertical-align:middle;text-align:center;padding:18px 4px">'+
-        head('fHead',W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px')+
-        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',fam('fSign'))+'</td>'+flower('r','left')+'</tr>')+'</div>';
+      /* made to match the header: same black, torn paper edge, lilies, gold rule */
+      const flower=(side,align)=>'<td width="19%" style="width:19%;vertical-align:bottom"><img src="'+ART+'cta-'+side+'.png" width="112" alt="" style="display:block;width:100%;max-width:112px;height:auto;border:0;margin-'+align+':auto"></td>';
+      const pic=(n,w)=>'<img src="'+ART+'cta-'+n+'.png" width="'+w+'" alt="" style="display:block;width:100%;max-width:'+w+'px;height:auto;border:0;margin:0 auto">';
+      h+='<div style="padding-top:6px">'+pic('top',600)+'<div style="background:'+L.dark+'">'+tbl('<tr>'+flower('l','right')+'<td style="vertical-align:middle;text-align:center;padding:12px 6px 18px">'+
+        head('fHead',W.closing,13,'#f7ead2','letter-spacing:2px;line-height:1.75;text-transform:uppercase')+
+        '<div style="padding:10px 0 12px">'+pic('rule',220)+'</div>'+
+        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),12,'#f7ead2','font-style:italic;margin-top:12px',fam('fSign'))+'</td>'+flower('r','left')+'</tr>')+'</div></div>';
     }
     else if(b.type==='sign'){
       const web=wd('web'),href='https://'+E(web.replace(/^https?:\/\//,''));
