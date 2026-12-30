@@ -328,7 +328,7 @@ function emailHtml(v,token,srcFor,sample){
         head('fMonth',monthWord(),20,L.accent,B('fMonth')+'letter-spacing:6px;text-transform:uppercase')+flanked('fMonth',W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
-    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>';}
+    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+(some.length===3?some.map((x,i)=>row(x,i,some)).join(''):'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>');}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
       /* an event with its own banner shows as that banner; the rest follow as usual */
       const rest=[];let shown=false;
