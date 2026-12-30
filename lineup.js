@@ -370,8 +370,9 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='vnotes'){
       const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
-      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead'),'',L.sz_notes):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':head('fHead',wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,B('fHead')+'letter-spacing:3px;text-transform:uppercase;margin-bottom:8px'))+
-        tbl(lines.map(x=>'<tr><td width="16" style="'+F+'font-size:13px;color:'+L.text+';vertical-align:top">\u2022</td><td style="'+F+'font-size:13px;line-height:1.6;color:'+L.text+';text-align:left">'+E(x)+'</td></tr>').join(''))+'</div>';
+      const strip=art('notes')||(wd('vnHead')===STD.words.vnHead?ART+'notes-head.png':'');
+      if(lines.length)h+=(strip?wide(strip,wd('vnHead'),'',art('notes')?L.sz_notes:100):'')+'<div style="padding:8px 24px 18px">'+(strip?'':head('fHead',wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,B('fHead')+'letter-spacing:3px;text-transform:uppercase;margin-bottom:8px'))+
+        tbl(lines.map(x=>'<tr><td width="24" style="width:24px;'+F+'font-size:22px;line-height:21px;color:'+L.text+';vertical-align:top;padding:0 0 0 6px">\u2022</td><td style="'+F+'font-size:14px;line-height:1.5;color:'+L.text+';text-align:left;padding:0 0 3px">'+E(x)+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='closing'){
       if(art('footer')){h+=wide(art('footer'),W.closing,link(),L.sz_footer);return;}
