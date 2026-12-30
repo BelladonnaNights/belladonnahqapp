@@ -999,6 +999,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       <div class="live-label">On shift now</div>
     </div>
   </div>
+  <div id="vrCard" class="card"></div>
   <div id="viCard" class="card" style="display:none;margin-bottom:1rem;padding:12px 14px;"></div>
   <div class="dash-filter-pills">
     <button class="dash-filter-pill active" onclick="setDashboardKindFilter('all',this)">All</button>
@@ -6571,6 +6572,7 @@ function lnBadge(){
 }
 function renderWebLeads(){
   lnBadge();
+  if(window.requestsCard)requestsCard();
   const box=document.getElementById('webReqBox');if(!box)return;
   const tel=x=>String(x||'').replace(/[^0-9+]/g,'');
   const row=l=>{
@@ -17469,7 +17471,7 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
   #moneyRoot .mn-stack td:nth-child(6):before{content:'Host ';color:var(--text3)}
 }
 </style>
-<script src="lineup.js?v=40"></script>
+<script src="lineup.js?v=41"></script>
 <script src="crm.js?v=8"></script>
 </body>
 </html>

@@ -211,7 +211,7 @@ const STD={
     note:'Here\u2019s a look at what\u2019s coming up for {month}. This includes our featured Pizazz Gigs, stand-alone events, and add-on opportunities you can bring to your venue.\n\nLet us know what you\u2019d like to book, add to your existing nights, or learn more about. We\u2019re happy to customize details for your space, crowd and schedule.',
     noteHead:'A Note For Your Venue',
     pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'Included in your weekly {gig} gigs',
-    runOne:'Want to run one as a one-time gig? Tap Add To My Venue to choose your date.',
+    runOne:'Want to run one as a one-time gig? Use the button below to choose your date.',
     optOut:'If you\u2019d like to opt out of any of these, just reply to this email and let us know.',
     once:'Would you want to run this as a one-time gig? It is {price}. If you want it, choose a date here.',
     onceFree:'Would you want to run this as a one-time gig? There is no extra cost. If you want it, choose a date here.',
@@ -230,7 +230,7 @@ const STD={
     vnOut:'Events can be booked as a one-time night.\nWeekly karaoke, trivia and music bingo nights are available too.\nNeed something custom? Let us build it for your crowd.',
     priceEvents:'Stand-Alone Events',priceHead:'Pricing At A Glance',
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
-    closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
+    closing:'Ready To Add An Event?',book:'See Your Month & Reply',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
   look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#11100f',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:200,radius:8,btnShape:'soft'},
   blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'prices',type:'prices'},{id:'vnotes',type:'vnotes'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
@@ -306,9 +306,7 @@ function emailHtml(v,token,srcFor,sample){
     const body=head('fName',(it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B('fName')+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
-      (open?(pz?txt(c.mode!=='paid'?'No Extra Cost':money(c.price),16,L.text,'font-weight:bold;margin-top:7px'):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))+
-          (art(pz?'btnPz':'btnEv')?'<div style="margin-top:11px">'+pbtn(pz?'btnPz':'btnEv',wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)))+'</div>':wd(pz?'button':'evButton')?'<div style="margin-top:11px">'+btn(wd(pz?'button':'evButton'),link('&amp;yes='+encodeURIComponent(it.key)),pz?L.btn:L.gold,pz?L.btnText:L.text,pz?L.btn:'#8a6a34')+'</div>':'')+
-          ''
+      (open?(pz?(c.mode!=='paid'?txt('This one is included, at no extra cost.',13,L.good,'font-weight:bold;margin-top:7px'):txt(money(c.price),16,L.text,'font-weight:bold;margin-top:7px')):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
         :wd('booked')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
     /* two to a row, dropping to one on a narrow phone */
@@ -349,7 +347,7 @@ function emailHtml(v,token,srcFor,sample){
       return grid(some.slice(0,cut),0)+mid+grid(some.slice(cut),cut);
     })()+
       /* said once for the whole section, not on every card */
-      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px '+(i?14:0)+'px;text-align:center')).join('');}
+      [some.some(x=>x.c.mode==='paid')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px '+(i?14:0)+'px;text-align:center')).join('');}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
       /* an event with its own banner shows as that banner; the rest follow as usual */
       const rest=[];let shown=false;
@@ -394,8 +392,11 @@ function emailHtml(v,token,srcFor,sample){
     else if(b.type==='text')h+=txt(fill(b.text,vars),b.big?21:L.textSize,L.text,'padding:12px 24px;text-align:center'+(b.big?';font-weight:bold':''));
     else if(b.type==='image'){const src=blockSrc(b,srcFor);if(src)h+='<div style="padding:10px 24px"><img src="'+src+'" width="552" alt="" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:'+L.radius+'px;border:0"></div>';}
   };
+  /* the reply button is the one button in the email, so it is there even with the ending switched off */
+  const lone=()=>'<div style="padding:16px 20px;text-align:center">'+(art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.btn,L.btnText,L.btn))+'</div>';
   /* each part is wrapped so the design screen can point to it */
   blocks().forEach(b=>{if(b.off)return;const at=h.length;part(b);if(h.length>at)h=h.slice(0,at)+'<div data-bk="'+E(b.id)+'">'+h.slice(at)+'</div>';});
+  if(!on('closing'))h+=lone();
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td align="center" style="padding:0">'+
     '<table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:600px;margin:0 auto"><tr><td style="padding:0;text-align:left">'+h+'</div></td></tr></table></td></tr></table>';
 }
@@ -412,10 +413,10 @@ const MONTH_KEYS=[['subject','Subject Line'],['headline','Headline'],['note','A 
 const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
   ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['included','They Already Run This Gig',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
-  ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
+  ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
   ['Pricing And Venue Notes',[['priceEvents','Price List: Events Label'],['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
-  ['Buttons And Ending',[['button','Pizazz Yes Button'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
+  ['Buttons And Ending',[['closing','Last Line',1],['book','Reply Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
 const COLORS=[['bg','Background'],['card','Note Box'],['border','Divider Lines'],['text','Main Text'],['soft','Small Text'],['accent','Headings And Bands'],['good','Included Text'],['btn','Button'],['btnText','Button Text'],['gold','Gold Accents'],['dark','Bottom Background']];
 function saveDes(){clearTimeout(desT);desT=setTimeout(flushDes,600);}
@@ -661,7 +662,7 @@ async function dzChange(e){
 
 /* her own artwork: PNGs keep their see-through parts; a solid picture is saved as a sharper, smaller JPEG */
 const ARTS=[['head','Header','1200 wide'],['title','Title Area (replaces The Entertainment Menu and the month)','1200 wide'],['pz','Featured Events Banner','1200 wide'],['ev','Stand-Alone Events Banner','1200 wide'],['price','Pricing Banner','1200 wide'],['notes','Venue Notes Banner','1200 wide'],['footer','Footer (the whole bottom, tapping it opens their page)','1200 wide'],
-  ['btnPz','Add To My Venue Button','600 wide'],['btnEv','Book This Event Button','600 wide'],['btnBook','Bottom Booking Button','600 wide'],['seal','Wax Seal On The Venue Note','200 wide']];
+  ['btnBook','Reply Button','600 wide'],['seal','Wax Seal On The Venue Note','200 wide']];
 const artId=k=>(DES.art||{})[k]||'';
 const bannerOf=it=>lib(it).banner||'';
 const artIds=()=>Object.values(DES.art||{}).concat(M?items().map(bannerOf):[]).filter(Boolean);
@@ -809,7 +810,7 @@ async function sendOne(v,test){
   const extras=blocks().filter(b=>b.type==='image'&&!b.off);
   const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster),artIds()).filter(Boolean))];
   await loadPosters(ids);
-  const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
+  const page={type:'lineup',out:!!v.outreach,venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||'',set:!!c.own,nights:c.type==='pizazz'&&c.mode==='inc'&&!c.own?[...new Set(matching(v,c.game).map(n=>n.date))]:[]})),
     style:{head:artId('head')||'',look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
@@ -915,10 +916,46 @@ function badge(){
 function listen(){
   if(unsub||!db)return;
   unsub=db.collection('eventPortal').where('type','==','lineup').onSnapshot(sn=>{
-    REPLIES={};sn.docs.forEach(d=>{if(!d.data().test)REPLIES[d.id]=d.data();});badge();
+    REPLIES={};sn.docs.forEach(d=>{if(!d.data().test)REPLIES[d.id]=d.data();});badge();requestsCard();
     const a=document.activeElement;if(!(a&&a.closest&&a.closest('#luOv')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))draw();
   },()=>{unsub=null;});
 }
+/* ── one list on the Dashboard of everything a venue has sent in ── */
+let MENU=[],menuSub=null,menuErr='';
+function menuListen(){
+  if(menuSub||!db)return;
+  menuSub=db.collection('venueMenuBookingRequests').onSnapshot(sn=>{menuErr='';MENU=sn.docs.map(d=>d.data()).filter(r=>(r.status||'new')==='new');requestsCard();},
+    e=>{menuSub=null;menuErr='Venue Menu requests could not load.';requestsCard();});
+}
+function lineupAsks(){
+  return Object.values(REPLIES).map(d=>{
+    const x=d.details||{},done=d.confirmed||{};
+    const L=(d.items||[]).filter(i=>(x.picks||{})[i.key]&&!done[i.key]&&(i.mode!=='inc'||i.type==='pizazz'));
+    return L.length?{name:d.venueName,month:d.month,what:L.map(i=>(x.picks[i.key]!=='yes'?'Opted Out: ':'')+i.name+((x.dates||{})[i.key]?' ('+shortDay(x.dates[i.key])+')':'')).join(', ')}:null;
+  }).filter(Boolean);
+}
+function requestsCard(){
+  const box=document.getElementById('vrCard');if(!box)return;
+  const forms=(typeof webLeads!=='undefined'?webLeads:[]).filter(l=>(l.status||'new')==='new');
+  const rows=lineupAsks().map(a=>['Monthly Lineup',a.name,a.what,'data-vr="lineup" data-m="'+E(a.month||'')+'" data-n="'+E(a.name)+'"'])
+    .concat(forms.map(l=>['Website Form',l.venue||l.name||'No Venue Name',[l.name,l.interest].filter(Boolean).join(' \u00b7 '),'data-vr="form"']))
+    .concat(MENU.map(r=>['Venue Menu',r.venue||'Venue',(r.items||[]).map(i=>i.name||i.title||i.kind).filter(Boolean).join(', '),'data-vr="menu"']));
+  box.innerHTML='<div class="vr-head">Venue Requests'+(rows.length?' <span>'+rows.length+'</span>':'')+'</div>'+
+    (rows.length?rows.map(r=>'<button class="vr-row" '+r[3]+'><em>'+r[0]+'</em><b>'+E(r[1])+'</b><small>'+E(r[2])+'</small></button>').join(''):'<div class="vr-none">Nothing waiting.</div>')+
+    (menuErr?'<div class="vr-none">'+menuErr+'</div>':'');
+}
+window.requestsCard=requestsCard;
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-vr]');if(!b)return;
+  const a=b.dataset.vr;
+  if(a==='menu'){window.open('https://belladonnanights.github.io/venuemenu/index.html','_blank','noopener');return;}
+  if(a==='form'){const t=[...document.querySelectorAll('[onclick*="showTab(\'leadnote\'"]')][0];if(t)t.click();return;}
+  const v=venueList().concat(outsiders('prospect'),outsiders('lead')).find(x=>veTok(x.name)===veTok(b.dataset.n));
+  if(b.dataset.m)month=b.dataset.m;
+  if(v)OPEN['v'+venueKey(v)]=true;
+  open();
+});
+
 /* a confirmed yes goes on the schedule (which feeds Venue Events, Clio and the Planner) */
 function book(token,key){
   const d=REPLIES[token],found=d&&(d.items||[]).find(x=>x.key===key);if(!found)return false;
@@ -949,7 +986,7 @@ function book(token,key){
 async function decide(token,key,yes){
   if(yes&&!book(token,key))return;
   const d=REPLIES[token],c=Object.assign({},d.confirmed||{},{[key]:yes?'yes':'no'});
-  d.confirmed=c;badge();draw();
+  d.confirmed=c;badge();draw();requestsCard();
   try{await portal(token).update({confirmed:c});toast(yes?'Booked. It is on the schedule now.':'Marked as not booking.');}
   catch(e){toast('Not saved: '+e.message,true);}
 }
@@ -1060,7 +1097,7 @@ function venuesHtml(list,who){
     let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b><em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+' \u00b7 '+E(state)+'</em></div>';
     if(open){
       if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(a.answer!=='yes'?'Opted Out':a.item.mode==='inc'?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
-        (a.answer!=='yes'?'':a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
+        (a.answer!=='yes'?(a.done?'<em>Noted</em>':'<button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Got It</button>'):a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
         (((REPLIES[(M.tokens||{})[vk]]||{}).details||{}).note?'<div class="lu-note">'+br(REPLIES[M.tokens[vk]].details.note)+'</div>':'');
       const people=contacts(v),to=recipients(v);
       h+='<div class="lu-sec">A Note For This Venue</div><textarea class="form-textarea" rows="3" data-f="vnote">'+E(((M.picks||{})[vk]||{})._note||'')+'</textarea>';
@@ -1228,11 +1265,12 @@ css.textContent='#luOv{position:fixed;inset:0;z-index:9000;background:var(--bg,#
 '#luDz .lu-card{border:1px solid var(--border);background:var(--surface);padding:.7rem .9rem;margin-top:.55rem}#luDz .dz-row{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}#luDz .dz-row b{margin-right:auto;font-weight:600}#luDz .dz-pic{display:block;max-width:100%;max-height:160px;margin:.6rem auto 0}#luDz .lu-chk{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}#luDz .lu-chk input{width:20px;height:20px;accent-color:var(--gold)}#luDz .lu-btns{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}#luDz .lu-up{cursor:pointer}#luDz .lu-up input{display:none}'+
 '@media(max-width:800px){#luDz .dz-toggle{display:inline-block}#luDz .dz-ctl{width:100%}#luDz .dz-view{border-left:0}#luDz .dz-main[data-show=edit] .dz-view{display:none}#luDz .dz-main[data-show=view] .dz-ctl{display:none}}'+
 '.lu-pv{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:12px}.lu-pvbox{width:100%;max-width:600px;height:100%;display:flex;flex-direction:column;background:#fff6ea}.lu-pv .lu-bar{background:#111;color:#eee;padding:10px 12px}.lu-pv iframe{flex:1;border:0;width:100%}';
+css.textContent+='#vrCard{margin-bottom:1rem;padding:12px 14px}#vrCard .vr-head{font-size:.8rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:600}#vrCard .vr-head span{letter-spacing:0;margin-left:.3rem}#vrCard .vr-row{display:flex;flex-wrap:wrap;gap:.3rem .8rem;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:.55rem 0 .1rem;margin-top:.45rem;color:var(--text);font:inherit;cursor:pointer}#vrCard em{font-style:normal;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);min-width:8.5rem}#vrCard small{color:var(--text3);flex:1;min-width:12rem}#vrCard .vr-none{font-size:.75rem;color:var(--text3);margin-top:.4rem}';
 document.head.appendChild(css);
 
 /* show how many yeses are waiting, without opening the screen */
 function start(){
-  if(typeof db!=='undefined'&&db&&typeof authInst!=='undefined'&&authInst)authInst.onAuthStateChanged(u=>{if(u){M=M||{};listen();}});
+  if(typeof db!=='undefined'&&db&&typeof authInst!=='undefined'&&authInst)authInst.onAuthStateChanged(u=>{if(u){M=M||{};listen();menuListen();try{wlListen();}catch(e){}requestsCard();}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
