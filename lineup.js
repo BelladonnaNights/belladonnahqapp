@@ -780,6 +780,27 @@ async function headingPictures(html,images){
     return d.body.innerHTML;
   }finally{frame.remove();}
 }
+/* lay the email out at its real width, then write each picture's exact width and height on it, so no mail app has to work one out */
+async function sizePictures(html,images){
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:600px;height:800px;border:0';
+  document.body.appendChild(frame);
+  try{
+    const d=frame.contentDocument;
+    const shown=html.replace(/src="cid:([^"]+)"/g,(m,id)=>images[id]?'data-cid="'+id+'" src="data:image/jpeg;base64,'+images[id]+'"':m);
+    d.open();d.write('<!DOCTYPE html><meta charset="utf-8">'+FONT_LINK+'<body style="margin:0">'+shown+'</body>');d.close();
+    await fontsReady(d);
+    const all=[...d.images];
+    await Promise.all(all.map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;setTimeout(ok,15000);})));
+    all.map(im=>{const w=Math.round(im.getBoundingClientRect().width);return [im,w,im.naturalWidth?Math.round(w*im.naturalHeight/im.naturalWidth):0];}).forEach(([im,w,h])=>{
+      if(!w||!h)return;
+      im.setAttribute('width',w);im.setAttribute('height',h);
+      im.style.width=w+'px';im.style.maxWidth='100%';im.style.height='auto';
+    });
+    all.forEach(im=>{const id=im.getAttribute('data-cid');if(id){im.setAttribute('src','cid:'+id);im.removeAttribute('data-cid');}});
+    return d.body.innerHTML;
+  }finally{frame.remove();}
+}
 async function sendOne(v,test){
   const list=inOrder(v),to=test?[test]:recipients(v),W=words(v);
   let token;
@@ -790,13 +811,14 @@ async function sendOne(v,test){
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
+    style:{head:artId('head')||'',look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
   const images={},used=[];let html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
   for(const id of used){const slot=Object.keys(DES.art||{}).find(k=>DES.art[k]===id),behind=slot==='footer'||slot==='btnBook'?lk().dark:slot==='btnPz'||slot==='btnEv'||slot==='seal'?(slot==='seal'?lk().card:lk().bg):lk().bg;images[id]=(await asJpeg(POSTERS[id],behind)).split(',')[1];}
   if(html.includes('data-bf="1"'))html=await headingPictures(html,images);
+  html=await sizePictures(html,images);
   const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
