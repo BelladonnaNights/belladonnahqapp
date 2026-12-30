@@ -371,6 +371,9 @@ function emailText(v,token){
 }
 
 /* ── the design screen ── */
+/* what she writes herself; everything else is automatic wording and stays folded away */
+const YOURS=['subject','hello','note','closing','sign'];
+const MONTH_KEYS=[['subject','Subject Line'],['headline','Headline'],['note','A Note Under The Headline',1],['closing','Last Line',1]];
 const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
   ['Pizazz Gigs',[['pzHead','Section Heading'],['pzTag','Gold Tag'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
@@ -401,7 +404,7 @@ function dzPreview(){
   const html=emailHtml(v,'preview',id=>POSTERS[id]||'',sample);
   const doc=f.contentDocument;
   if(f.dataset.on&&doc&&doc.body)doc.body.innerHTML=html;
-  else{f.dataset.on='1';f.srcdoc='<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+FONT_LINK+'<body style="margin:0">'+html+'</body>';}
+  else{f.dataset.on='1';f.onload=()=>f.contentDocument&&f.contentDocument.addEventListener('click',dzTapPreview);f.srcdoc='<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+FONT_LINK+'<body style="margin:0">'+html+'</body>';}
 }
 /* tapping a setting outlines what it changes: draw the email again with only that setting altered and compare */
 function dzChanged(ref){
@@ -451,10 +454,10 @@ function dzFlash(ref,quiet){
 function dzPoint(e){
   const t=e.target;if(!t.closest||!t.closest('.dz-ctl')||t.closest('[data-dz]'))return;
   const label=t.closest('label'),card=t.closest('.lu-card');
-  const word=t.closest('[data-w]')||(label&&label.nextElementSibling&&label.nextElementSibling.hasAttribute('data-w')?label.nextElementSibling:null);
+  const next=label&&label.nextElementSibling,word=t.closest('[data-w],[data-m]')||(next&&(next.hasAttribute('data-w')||next.hasAttribute('data-m'))?next:null);
   const look=t.closest('[data-l]')||(label&&label.querySelector('[data-l]'));
   const art=card&&card.querySelector('[data-art]');
-  const ref=word?{w:word.dataset.w}:look?{l:look.dataset.l}:art?{art:art.dataset.art}:card&&card.dataset.evcard?{evb:card.dataset.evcard}:card&&card.dataset.b?{b:card.dataset.b}:null;
+  const ref=word?{w:word.dataset.w||word.dataset.m}:look?{l:look.dataset.l}:art?{art:art.dataset.art}:card&&card.dataset.evcard?{evb:card.dataset.evcard}:card&&card.dataset.b?{b:card.dataset.b}:null;
   if(!ref)return;
   DZ.point=ref;dzFlash(ref);
 }
@@ -483,6 +486,36 @@ function adoptBanner(){
   const A=Object.assign({},DES.art);delete A.ev;DES.art=A;delete DES.evFor;saveDes();
 }
 function sizeRow(k){const r=SIZES[k]||[30,100],v=lk()['sz_'+k];return '<label class="lu-l">Size</label><input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+v+'" data-l="sz_'+k+'" style="width:100%">';}
+/* tap a line in the preview and its box opens: draw once with a hidden tag on every wording, then read the tag under the finger */
+function dzTapPreview(e){
+  e.preventDefault();
+  const ov=document.getElementById('luDz');if(!ov)return;
+  const doc=ov.querySelector('iframe').contentDocument,v=dzVenue(),sample=included(v).length?null:dzSample();
+  const des=DES,own=M,tag=(t,k)=>String(t).split('\n').map(x=>x.trim()?x+'\u2063'+k+'\u2063':x).join('\n');
+  let marked;
+  try{
+    DES=Object.assign({},des);M=Object.assign({},own);
+    const words=Object.assign({},des.words||{});
+    FIELDS.forEach(g=>g[1].forEach(([k])=>{const t=String(wd(k));if(t.trim())words[k]=tag(t,k);if(M[k]&&MONTH_KEYS.some(m=>m[0]===k))M[k]=tag(M[k],k);}));
+    DES.words=words;
+    const t=document.createElement('template');t.innerHTML=emailHtml(v,'preview',id=>POSTERS[id]?'p:'+id:'',sample);marked=t.content;
+  }finally{DES=des;M=own;}
+  const path=[];for(let el=e.target;el&&el!==doc.body;el=el.parentElement)path.unshift([...el.parentElement.children].indexOf(el));
+  let key='';
+  for(let n=path.length;n&&!key;n--){
+    const el=path.slice(0,n).reduce((x,i)=>x&&x.children[i],marked);if(!el)continue;
+    const found=([...el.childNodes].filter(c=>c.nodeType===3).map(c=>c.textContent).join('')+(el.getAttribute('alt')||'')).match(/\u2063(\w+)\u2063/);
+    if(found)key=found[1];
+  }
+  if(!key){if(e.target.textContent.trim())toast('That comes from the event or venue, not from these words.');return;}
+  const month_=!!own[key]&&MONTH_KEYS.some(m=>m[0]===key);
+  DZ.tab='words';if(!month_&&!YOURS.includes(key))DZ.auto=true;
+  if(DZ.show!=='edit'){const t=ov.querySelector('[data-dz=toggle]');if(t)t.click();}
+  dzControls();
+  const box=ov.querySelector('.dz-ctl ['+(month_?'data-m':'data-w')+'="'+key+'"]');if(!box)return;
+  box.scrollIntoView({block:'center'});box.focus({preventScroll:true});
+  box.style.outline='3px solid #ff1f8f';setTimeout(()=>{box.style.outline='';},2200);
+}
 function dzControls(){
   const box=document.querySelector('#luDz .dz-ctl');if(!box)return;
   const top=box.scrollTop,L=lk();
@@ -491,10 +524,13 @@ function dzControls(){
     h+=ARTS.filter(a=>a[0]!=='ev').map(([k,label,size])=>{const d=POSTERS[artId(k)];return '<div class="lu-card"><div class="dz-row"><b>'+label+'</b><small>'+size+'</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
       '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div>'+(artId(k)||k==='head'?sizeRow(k):'')+'</div>';}).join('')+bannerCards();
   }else if(DZ.tab==='words'){
-    const own=['subject','headline','note','closing'].filter(k=>M[k]);
-    if(own.length)h+='<div class="lu-none">'+E(monthName(month))+' has its own words in Settings, and those show instead.</div>';
-    h+='<div class="dz-fills"><span>Add A Fill-In At Your Cursor</span>'+FILLS.map(f=>'<button class="btn-sm" data-dz="fill" data-t="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>';
-    FIELDS.forEach(([title,list])=>{h+='<div class="lu-sec">'+title+'</div>'+list.map(([k,label,area])=>'<label class="lu-l">'+label+'</label>'+(area?'<textarea class="form-textarea" rows="3" data-w="'+k+'">'+E(wd(k))+'</textarea>':'<input class="form-input" data-w="'+k+'" value="'+E(wd(k))+'">')).join('');});
+    const all=FIELDS.flatMap(g=>g[1]),box=(k,label,area,attr,val)=>'<label class="lu-l">'+label+'</label>'+(area?'<textarea class="form-textarea" rows="3" '+attr+'="'+k+'">'+E(val)+'</textarea>':'<input class="form-input" '+attr+'="'+k+'" value="'+E(val)+'">');
+    const field=([k,label,area])=>box(k,label,area,'data-w',wd(k))+(MONTH_KEYS.some(m=>m[0]===k)&&M[k]?'<div class="lu-none">'+E(monthName(month))+'\u2019s own box above is showing instead.</div>':'');
+    h+='<div class="dz-fills"><span>Add A Fill-In At Your Cursor</span>'+FILLS.map(f=>'<button class="btn-sm" data-dz="fill" data-t="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>'+
+      '<div class="lu-sec">Yours To Edit: Just For '+E(monthName(month))+'</div><div class="lu-none">A blank box uses your every-month wording.</div>'+MONTH_KEYS.map(([k,label,area])=>box(k,label,area,'data-m',M[k]||'')).join('')+
+      '<div class="lu-sec">Yours To Edit: Every Month</div>'+YOURS.map(k=>field(all.find(f=>f[0]===k))).join('')+
+      '<div class="lu-sec"><button class="btn-sm" data-dz="auto">'+(DZ.auto?'\u25be':'\u25b8')+' Automatic Wording</button></div>'+
+      (DZ.auto?FIELDS.map(([title,list])=>{const rest=list.filter(f=>!YOURS.includes(f[0]));return rest.length?'<div class="lu-sec">'+title+'</div>'+rest.map(field).join(''):'';}).join(''):'');
   }else if(DZ.tab==='look'){
     const pick=(k,label,opts)=>'<label>'+label+'<select class="form-input" data-l="'+k+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(L[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
     const range=(k,label,min,max)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+L[k]+'" data-l="'+k+'"></label>';
@@ -522,7 +558,7 @@ function dzOpen(){
   document.body.appendChild(ov);
   dzControls();dzPreview();
   ov.addEventListener('click',dzClick);ov.addEventListener('click',dzPoint);ov.addEventListener('input',dzInput);ov.addEventListener('change',dzChange);
-  ov.addEventListener('focusin',e=>{if(e.target.dataset.w||e.target.dataset.bt==='text')DZ.last=e.target;});
+  ov.addEventListener('focusin',e=>{if(e.target.dataset.w||e.target.dataset.m||e.target.dataset.bt==='text')DZ.last=e.target;});
   loadPosters(blocks().map(b=>b.poster).concat(items().map(posterOf),artIds())).then(()=>{dzControls();dzPreview();});
 }
 function dzBlocks(fn){const B=blocks();fn(B);DES.blocks=B;saveDes();dzControls();dzPreview();}
@@ -533,6 +569,7 @@ function dzClick(e){
   else if(a==='png'){const v=dzVenue();savePng(v,included(v).length?null:dzSample());}
   else if(a==='artdel'){const A=Object.assign({},DES.art||{});delete A[b.dataset.k];DES.art=A;saveDes();dzControls();dzPreview();}
   else if(a==='evbdel'){setLib(b.dataset.k,{banner:''});dzControls();dzPreview();}
+  else if(a==='auto'){DZ.auto=!DZ.auto;DZ.last=null;dzControls();}
   else if(a==='tab'){DZ.tab=b.dataset.t;DZ.last=null;dzControls();}
   else if(a==='toggle'){DZ.show=DZ.show==='edit'?'view':'edit';ov.querySelector('.dz-main').dataset.show=DZ.show;b.textContent=DZ.show==='edit'?'Show Preview':'Show Editor';if(DZ.show==='view'&&DZ.point)setTimeout(()=>dzFlash(DZ.point,true),150);}
   else if(a==='fill'){
@@ -549,6 +586,7 @@ function dzClick(e){
 }
 function dzInput(e){
   const el=e.target,d=el.dataset;
+  if(d.m){M[d.m]=el.value.trim()?el.value:'';save();dzPreview();return;}
   if(d.w){DES.words=Object.assign({},DES.words||{},{[d.w]:el.value});}
   else if(d.l){DES.menu=Object.assign({},DES.menu||{},{[d.l]:el.type==='range'?Number(el.value):el.value});}
   else if(d.bt==='text'||d.bt==='big'){const B=blocks(),x=B.find(b=>b.id===el.closest('[data-b]').dataset.b);x[d.bt]=d.bt==='big'?el.checked:el.value;DES.blocks=B;}
@@ -980,10 +1018,8 @@ function draw(){
   NIGHTS={};
   adoptBanner();
   const body=ov.querySelector('.lu-body'),top=ov.querySelector('.lu-scroll').scrollTop,list=items();
-  const txt=(k,label,area)=>'<label class="lu-l">'+label+'</label>'+(area?'<textarea class="form-textarea" rows="2" data-f="'+k+'">'+E(M[k]||'')+'</textarea>':'<input class="form-input" data-f="'+k+'" value="'+E(M[k]||'')+'">');
   const settings=!OPEN.set?'':'<div class="lu-pop"><div class="lu-popbox lu-set"><div class="lu-row" style="justify-content:space-between;align-items:center;margin:0"><b>Settings</b><button class="btn-sm btn-gold" data-lu="setclose">Done</button></div>'+
-    '<div class="lu-card"><div class="lu-head"><b>Words In The Email</b><em>'+E(monthName(month))+'. Blank uses the standard wording</em></div>'+
-      txt('subject','Subject (standard: the month and venue name)')+txt('headline','Title (standard: \u201cEntertainment Menu\u201d)')+txt('note','Greeting message',1)+txt('closing','Bottom question (standard: \u201cReady To Add An Event?\u201d)',1)+'</div>'+setupHtml()+'</div></div>';
+    setupHtml()+'</div></div>';
   body.innerHTML='<h4>Events in '+E(monthName(month))+'</h4>'+itemsHtml(list)+
     '<div class="lu-btns">'+(OPEN.add?'':'<button class="btn-sm" data-lu="addopen">+ Add an event to offer</button>')+(Object.keys(M.hidden||{}).length?'<button class="btn-sm" data-lu="restore">Bring back left-out events</button>':'')+'</div>'+
     (OPEN.add?'<div class="lu-card lu-add"><label class="lu-l">Event name</label><input class="form-input" id="luName"><label class="lu-l">Description</label><textarea class="form-textarea lu-blurb" rows="3" id="luBlurb"></textarea><label class="lu-l">Goes with</label><select class="form-input" id="luType"><option value="">Go by the name</option>'+GAMES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select><label class="lu-l">Picture link</label><input class="form-input" id="luUrl" inputmode="url"><div class="lu-row"><label>Date<input type="date" class="form-input" id="luDate"></label><label>Time<input type="time" class="form-input" id="luTime"></label></div><div class="lu-row"><label class="lu-chk"><input type="checkbox" id="luPz">Pizazz Gig</label><label class="lu-chk"><input type="checkbox" id="luAo">Add-On Event</label><label>Price<input class="form-input lu-price" inputmode="decimal" id="luPrice"></label></div><div class="lu-btns"><button class="btn-sm btn-gold" data-lu="addsave">Add</button><button class="btn-sm" data-lu="addcancel">Cancel</button></div></div>':'')+
@@ -1064,7 +1100,6 @@ document.addEventListener('change',function(ev){
     if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){toast('That should start with https://script.google.com and end in /exec',true);return;}
     MAIL.url=u;writeHq('lineup-mail',MAIL);draw();toast('Saved.');
   }
-  else if(f==='subject'||f==='headline'||f==='note'||f==='closing'){M[f]=el.value.trim();save();}
   else if(f==='poster'){if(el.files&&el.files[0])addPoster(key,el.files[0]);}
   else if(f==='banner'){if(el.files&&el.files[0])addBanner(key,el.files[0]).then(draw);}
   else if(f==='url')setUrl(key,el.value);
