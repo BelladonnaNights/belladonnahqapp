@@ -317,6 +317,13 @@ function emailHtml(v,token,srcFor,sample){
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
     wide(art('head')||ART+'head.jpg','Belladonna Entertainment','https://www.belladonnanights.com',L.sz_head);
+  const bannerHtml=x=>{
+    const id=bannerOf(x.it),src=id&&x.c.mode!=='inc'&&srcFor(id);
+    return src?'<div style="padding:4px 0">'+wide(src,x.it.name+' \u00b7 '+priceWord(x.c),link('&amp;yes='+encodeURIComponent(x.it.key)),L.sz_ev)+'</div>':'';
+  };
+  /* with four or more featured gigs, the event banners sit in the middle of them */
+  const on=t=>blocks().some(b=>b.type===t&&!b.off);
+  const between=on('pizazz')&&on('events')&&list.filter(x=>isPz(x.c)).length>=4;
   const part=b=>{
     if(b.type==='top'){
       const vnote=venueNote(v);
@@ -331,15 +338,22 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+
       /* said once for the whole section, not on every card */
-      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px 0;text-align:center')).join('')+(some.length===3?some.map((x,i)=>row(x,i,some)).join(''):'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>');}
+      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px 0;text-align:center')).join('')+(()=>{
+      if(some.length===3)return some.map((x,i)=>row(x,i,some)).join('');
+      const grid=(a,from)=>'<div style="text-align:center;font-size:0">'+a.map((x,i)=>row(x,from+i,some,true)).join('')+'</div>';
+      const mid=between?list.filter(x=>!isPz(x.c)).map(bannerHtml).join(''):'';
+      if(!mid)return grid(some,0);
+      const cut=2*Math.floor(some.length/4);
+      return grid(some.slice(0,cut),0)+mid+grid(some.slice(cut),cut);
+    })();}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
       /* an event with its own banner shows as that banner; the rest follow as usual */
       const rest=[];let shown=false;
       some.forEach(x=>{
-        const id=bannerOf(x.it),src=id&&x.c.mode!=='inc'&&srcFor(id);
-        if(!src){rest.push(x);return;}
+        const banner=bannerHtml(x);
+        if(!banner){rest.push(x);return;}
         shown=true;
-        h+='<div style="padding:4px 0">'+wide(src,x.it.name+' \u00b7 '+priceWord(x.c),link('&amp;yes='+encodeURIComponent(x.it.key)),L.sz_ev)+'</div>';
+        if(!between)h+=banner;
       });
       if(rest.length)h+=tab(say(shown?'evMore':'evHead'))+rest.map((x,i)=>row(x,i,rest)).join('');
     }
