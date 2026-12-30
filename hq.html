@@ -1099,6 +1099,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
       <input type="text" class="roster-search-input" id="rosterSearchName" oninput="filterRoster()">
       <select class="roster-filter-select" id="rosterFilterSkill" onchange="filterRoster()"><option value="">All Skills</option></select>
       <select class="roster-filter-select" id="rosterFilterVenue" onchange="filterRoster()"><option value="">All Venues</option></select>
+      <select class="roster-filter-select" id="rosterSort" aria-label="Sort Hosts" onchange="setRosterSort(this.value)"><option value="">My Order</option><option value="id">Host ID Order</option></select>
     </div>
     <div class="roster-grid" id="rosterList" style="display:flex;flex-direction:column;gap:0.7rem;"></div>
   </div>
@@ -7819,6 +7820,9 @@ function getOrderedRoster(){
 
 
 // ── ROSTER ──
+let rosterSort='';try{rosterSort=localStorage.getItem('hq-roster-sort')||'';}catch(e){}
+function rosterHostId(h){if(h.hostId)return String(h.hostId).trim();const m=h.gatewayEmail?matchGatewayAccount('',h.gatewayEmail):null;return m&&m.hostId?String(m.hostId).trim():'';}
+function setRosterSort(v){rosterSort=v;try{localStorage.setItem('hq-roster-sort',v);}catch(e){}filterRoster();}
 function getVenueNames(){return venues.map(v=>v.name);}
 function populateRosterFilters(){
   const sf=document.getElementById('rosterFilterSkill');
@@ -7841,21 +7845,24 @@ function filterRoster(){
 function renderRoster(){renderRosterCards(getOrderedRoster().filter(h=>locationScopeMatches(h.locationId)));}
 function renderRosterCards(list){
   const el=document.getElementById('rosterList');
+  const ss=document.getElementById('rosterSort');if(ss)ss.value=rosterSort;
+  /* hosts with no ID yet go to the bottom */
+  if(rosterSort==='id')list=list.slice().sort((a,b)=>{const x=rosterHostId(a),y=rosterHostId(b);return !x-!y||x.localeCompare(y,undefined,{numeric:true});});
   if(!list.length){el.innerHTML='<div class="no-results">No hosts match your search.</div>';return;}
   el.innerHTML=list.map(h=>{
     const rank=getRankById(h.rankId);
     const rankBadge=rank?`<span class="acct-status-badge" style="color:${rank.color};border-color:${rank.color};background:${rank.color}18;">${rank.name}</span>`:'';
-    return`<div class="roster-card" draggable="true" data-hostid="${h.id}"
+    return`<div class="roster-card" draggable="${rosterSort!=='id'}" data-hostid="${h.id}"
       ondragstart="hostDragStart(event,this)"
       ondragover="hostDragOver(event,this)"
       ondrop="hostDrop(event,this)"
       ondragend="hostDragEnd()">
       <div class="acct-header">
         <div style="display:flex;align-items:center;gap:0.6rem;">
-          <span class="host-drag-handle">⠿</span>
+          ${rosterSort==='id'?'':'<span class="host-drag-handle">⠿</span>'}
           <div class="acct-name-group">
             <div class="acct-name">${h.name}${h.lastName?' '+h.lastName:''}</div>
-            <div class="acct-meta">${h.locationId?locationLabel(h.locationId):'No location set'}</div>
+            <div class="acct-meta">${rosterHostId(h)?'Host ID '+rosterHostId(h):'No Host ID'} · ${h.locationId?locationLabel(h.locationId):'No location set'}</div>
           </div>
         </div>
         <div class="acct-badges">
