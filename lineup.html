@@ -10,8 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#fbf4e6;color:#221a17;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif}
 main{text-align:center}
-.top{background:#11100f}
-.top img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
+.top img{display:block;width:100%;height:auto}
 .wrap{max-width:1560px;margin:0 auto;padding:26px clamp(14px,3vw,40px) 50px}
 .hello{color:#4a0f24;font-size:24px;font-style:italic;margin-top:6px}
 h1{font-family:'Bebas Neue',Impact,sans-serif;font-weight:normal;font-size:clamp(40px,7vw,68px);letter-spacing:2px;margin:4px 0 0;line-height:1;text-transform:uppercase}
@@ -32,6 +31,12 @@ h2::before,h2::after{content:"";flex:1;border-top:1px solid #4a0f24;opacity:.45}
 button{font:inherit;cursor:pointer}
 .yes{background:#4a0f24;color:#fff;border:2px solid #4a0f24;border-radius:7px;padding:12px 30px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:13px;margin-top:12px}
 .yes.on{background:#1f7a55;border-color:#1f7a55}
+.links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:6px 14px 0}
+.links a{color:#4a0f24;border:1px solid #4a0f24;border-radius:7px;padding:9px 20px;font-size:13px;letter-spacing:2px;text-transform:uppercase;text-decoration:none}
+.ask{font-size:13px;line-height:1.5;margin-top:10px}
+.opt{background:none;border:0;padding:6px;margin-top:8px;color:#8a7f76;font-size:12px;text-decoration:underline}
+.card.out img{opacity:.35}
+select{display:block;width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:10px;padding:10px 12px;background:#fff;color:inherit;margin-top:6px;min-height:46px}
 .reply{max-width:720px;margin:0 auto}
 textarea{width:100%;font:inherit;border:1px solid #d9cbb8;border-radius:12px;padding:12px;background:#fff;color:inherit;min-height:90px}
 .send{width:100%;background:#4a0f24;color:#fff;border:0;border-radius:7px;padding:15px;font-weight:bold;font-size:15px;letter-spacing:1px;text-transform:uppercase;margin-top:14px}
@@ -57,6 +62,9 @@ const db=firebase.firestore(),root=document.getElementById('root'),Q=new URLSear
 const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const day=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):'';
 const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m[1];return ((h%12)||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' AM':' PM');};
+const SITE='https://belladonnanights.github.io/venuemenu/';
+/* a Pizazz Gig that costs them nothing: the weekly one, or one we are giving them */
+const incl=i=>i.type==='pizazz'&&(i.mode==='inc'||i.mode==='free');
 const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
 let D=null,picks={},dates={},note='',dirty=false,imgs={};
 /* the reply page wears the same colors and font as the email that sent them here */
@@ -68,28 +76,42 @@ function restyle(S){
     (/^[\w ',-]+$/.test(S.headFont||'')?'h1,h2,.name{font-family:'+S.headFont+'}':'')+
     '.card{background:'+c(L.card,'#fffaf0')+';border-color:'+c(L.border,'#e3d3b4')+'}.hello,.month,h2,.name,.price{color:'+c(L.accent,'#4a0f24')+'}h2::before,h2::after{border-color:'+c(L.accent,'#4a0f24')+'}'+
     '.send{background:'+c(L.accent,'#4a0f24')+'}.when,.full{color:'+c(L.soft,'#6b5d52')+'}.price.good,.chip{color:'+c(L.good,'#14543a')+'}'+
-    '.yes{background:'+c(L.btn,'#4a0f24')+';border-color:'+c(L.btn,'#4a0f24')+';color:'+c(L.btnText,'#ffffff')+'}.top,.foot{background:'+c(L.dark,'#11100f')+'}';
+    '.yes{background:'+c(L.btn,'#4a0f24')+';border-color:'+c(L.btn,'#4a0f24')+';color:'+c(L.btnText,'#ffffff')+'}.foot{background:'+c(L.dark,'#11100f')+'}';
 }
 function draw(){
-  const add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
-  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'&&i.line?'<div class="price good">'+E(i.line)+'</div>':i.type==='pizazz'&&i.mode==='inc'?'<div class="price good">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
+  const add=D.items.filter(i=>i.mode!=='inc'||i.type==='pizazz'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
+  const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div>'+(i.date&&(!incl(i)||i.set)?'<div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>':'')+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'');
   const S=D.style||{};
+  const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
+  const range=m?' min="'+m+'-01" max="'+m+'-'+last+'"':'';
+  const gig=i=>{
+    const out=picks[i.key]==='no',k=done[i.key],game=(/bingo|karaoke|trivia/i.exec(i.night||'')||[''])[0].toLowerCase();
+    let h='<div class="card'+(out?' out':'')+'" data-k="'+E(i.key)+'">'+head(i)+'<div class="price good">'+E(i.mode==='inc'?(i.line||'This is included in your weekly '+(game?game+' ':'')+'gigs!'):'This one is included, at no extra cost.')+'</div><div class="act">';
+    if(k)return h+(k==='yes'?'<div class="chip">Confirmed</div>':'<div class="when">We will be in touch about this one.</div>')+'</div></div>';
+    if(out)return h+'<div class="ask">You have opted out of this gig.</div><button class="opt" data-a="no">Keep This Gig</button></div></div>';
+    if(!i.set){
+      const v=dates[i.key]||'';
+      h+='<div class="ask">Do you have a specific date in mind? If not, no worries at all. We will happily choose a great one for you.</div><label>Date'+
+        (i.nights&&i.nights.length?'<select data-date><option value=""></option>'+i.nights.map(d=>'<option value="'+E(d)+'"'+(d===v?' selected':'')+'>'+E(day(d))+'</option>').join('')+'</select>'
+          :'<input type="date" data-date'+(v?'':' class="d-empty"')+range+' value="'+E(v)+'">')+'</label>';
+    }
+    return h+'<button class="opt" data-a="no">Opt Out Of This Gig</button></div></div>';
+  };
   const mon=/^\d{4}-\d{2}/.test(D.month||'')?new Date(D.month.slice(0,7)+'-15T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}):'';
-  let h='<div class="top"><img src="'+E(imgs[S.head]||'email-head.jpg')+'" alt="Belladonna Entertainment"></div><div class="wrap">'+
+  let h='<div class="top"><img src="lineup-head.webp" alt="Belladonna Entertainment"></div><div class="links"><a href="'+SITE+'venue.html" target="_blank" rel="noopener">Venue Menu</a><a href="'+SITE+'seasonal.html" target="_blank" rel="noopener">Seasonal Nights</a></div><div class="wrap">'+
     '<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1><div class="month">'+E(mon)+'</div>';
   const booked=i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">'+E(S.booked||'You’re booked')+'</div>')+'</div>';
   restyle(S);
     const card=i=>{
       const p=picks[i.key];
-      const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
       const up=i.mode==='up',game=(/bingo|karaoke|trivia/i.exec(i.night||'')||[''])[0].toLowerCase();
       return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
-        '<div class="act">'+(done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
+        '<div class="act">'+(done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+range+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, Add It')+'</button>')+'</div></div>';
     };
   [[S.pzHead==null?'Pizazz Gigs':S.pzHead,D.items.filter(isPz)],[S.evHead==null?'Stand-Alone Events':S.evHead,D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
-    if(L.length)h+='<h2>'+E(t)+'</h2><div class="grid">'+L.map(i=>i.mode==='inc'?booked(i):card(i)).join('')+'</div>';
+    if(L.length)h+='<h2>'+E(t)+'</h2><div class="grid">'+L.map(i=>incl(i)?gig(i):i.mode==='inc'?booked(i):card(i)).join('')+'</div>';
   });
   if(add.length){
     h+='<div class="reply"><label for="n">Anything We Should Know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send My Answers</button>';
@@ -99,14 +121,16 @@ function draw(){
   root.innerHTML=h;
 }
 root.addEventListener('input',e=>{if(e.target.id==='n'){note=e.target.value;dirty=true;const b=root.querySelector('.send');if(b)b.disabled=false;}});
-root.addEventListener('change',e=>{if(!e.target.hasAttribute('data-date'))return;const k=e.target.closest('[data-k]').dataset.k;dates[k]=e.target.value;if(e.target.value)picks[k]='yes';dirty=true;draw();});
+root.addEventListener('change',e=>{if(!e.target.hasAttribute('data-date'))return;const k=e.target.closest('[data-k]').dataset.k;dates[k]=e.target.value;if(e.target.value)picks[k]='yes';else delete picks[k];dirty=true;draw();});
 root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a;
   if(a==='send'){
-    const open=D.items.find(i=>i.mode!=='inc'&&i.mode!=='up'&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
+    const open=D.items.find(i=>i.mode!=='inc'&&i.mode!=='up'&&!incl(i)&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
     if(open){document.getElementById('msg').textContent='Please choose a date for '+open.name+'.';return;}
     b.disabled=true;
+    /* a free gig they did not opt out of is a yes: we choose the date if they did not */
+    D.items.forEach(i=>{if(i.mode==='free'&&incl(i)&&!picks[i.key])picks[i.key]='yes';});
     try{
       const det={submitted:true,picks,dates,note:note.trim()};
       await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -116,6 +140,7 @@ root.addEventListener('click',async e=>{
   }
   const k=b.closest('[data-k]').dataset.k;
   if(picks[k]===a)delete picks[k];else picks[k]=a;
+  if(picks[k]==='no')delete dates[k];
   dirty=true;draw();
 });
 (async function(){

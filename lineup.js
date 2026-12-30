@@ -810,7 +810,7 @@ async function sendOne(v,test){
   const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster),artIds()).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
-    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
+    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||'',set:!!c.own,nights:c.type==='pizazz'&&c.mode==='inc'&&!c.own?[...new Set(matching(v,c.game).map(n=>n.date))]:[]})),
     style:{head:artId('head')||'',look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
@@ -905,9 +905,9 @@ function downloadPng(vk){
 /* ── answers ── */
 function answersFor(vk){
   const token=(M.tokens||{})[vk],d=token&&REPLIES[token];if(!d||!d.details||!d.details.picks)return [];
-  return (d.items||[]).filter(i=>d.details.picks[i.key]&&i.mode!=='inc').map(i=>({item:Object.assign({},i,{date:(d.details.dates||{})[i.key]||i.date}),answer:d.details.picks[i.key],done:(d.confirmed||{})[i.key]||''}));
+  return (d.items||[]).filter(i=>d.details.picks[i.key]&&(i.mode!=='inc'||i.type==='pizazz')).map(i=>({item:Object.assign({},i,{date:(d.details.dates||{})[i.key]||i.date}),answer:d.details.picks[i.key],done:(d.confirmed||{})[i.key]||''}));
 }
-const waiting=()=>Object.values(REPLIES).reduce((n,d)=>n+(d.items||[]).filter(i=>i.mode!=='inc'&&((d.details||{}).picks||{})[i.key]==='yes'&&!(d.confirmed||{})[i.key]).length,0);
+const waiting=()=>Object.values(REPLIES).reduce((n,d)=>n+(d.items||[]).filter(i=>(i.mode!=='inc'||i.type==='pizazz')&&((d.details||{}).picks||{})[i.key]==='yes'&&!(d.confirmed||{})[i.key]).length,0);
 function badge(){
   const n=waiting(),b=document.getElementById('luOpen');
   if(b)b.textContent='Monthly Lineup'+(n?' ('+n+' to confirm)':'');
@@ -922,8 +922,9 @@ function listen(){
 /* a confirmed yes goes on the schedule (which feeds Venue Events, Clio and the Planner) */
 function book(token,key){
   const d=REPLIES[token],found=d&&(d.items||[]).find(x=>x.key===key);if(!found)return false;
-  const i=Object.assign({},found,{date:((d.details||{}).dates||{})[key]||found.date});
-  if(!i.date){toast('They have not picked a date yet.',true);return false;}
+  const typed=document.querySelector('#luOv [data-ad="'+key+'"]');
+  const i=Object.assign({},found,{date:(typed&&typed.value)||((d.details||{}).dates||{})[key]||found.date});
+  if(!i.date){toast('Choose a date for it first.',true);return false;}
   const v=venueList().find(x=>veTok(x.name)===veTok(d.venueName));
   const venue=v?v.name:d.venueName,vid=v&&v.venueId||null;
   const same=gigSchedule.filter(g=>g.date===i.date&&g.status!=='cancelled'&&veTok(g.venue)===veTok(venue));
@@ -1058,8 +1059,8 @@ function venuesHtml(list,who){
     const state=wait?wait+' to confirm':ans.length?'Answered':sent?'Sent '+new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Not sent';
     let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b><em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+' \u00b7 '+E(state)+'</em></div>';
     if(open){
-      if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(a.answer==='yes'?'Yes':'Not for us')+'</b> \u00b7 '+E(a.item.name)+' \u00b7 '+E(day(a.item.date))+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
-        (a.answer!=='yes'?'':a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
+      if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(a.answer!=='yes'?'Opted Out':a.item.mode==='inc'?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
+        (a.answer!=='yes'?'':a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
         (((REPLIES[(M.tokens||{})[vk]]||{}).details||{}).note?'<div class="lu-note">'+br(REPLIES[M.tokens[vk]].details.note)+'</div>':'');
       const people=contacts(v),to=recipients(v);
       h+='<div class="lu-sec">A Note For This Venue</div><textarea class="form-textarea" rows="3" data-f="vnote">'+E(((M.picks||{})[vk]||{})._note||'')+'</textarea>';
