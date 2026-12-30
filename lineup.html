@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Your lineup · Belladonna Entertainment</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;700&family=Cormorant+Garamond:wght@400;700&family=EB+Garamond:wght@400;700&family=DM+Sans:wght@400;700&family=Josefin+Sans:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fff6ea;color:#2b2320;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;padding:24px 14px 50px}
@@ -55,7 +56,7 @@ function restyle(S){
   const L=S.look;if(!L)return;
   const c=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
   let el=document.getElementById('look');if(!el){el=document.createElement('style');el.id='look';document.head.appendChild(el);}
-  el.textContent='body{background:'+c(L.bg,'#fff6ea')+';color:'+c(L.text,'#2b2320')+(/^[\w ',-]+$/.test(S.font||'')?';font-family:'+S.font:'')+'}'+
+  el.textContent='body{background:'+c(L.bg,'#fff6ea')+';color:'+c(L.text,'#2b2320')+(/^[\w ',-]+$/.test(S.font||'')?';font-family:'+S.font:'')+'}'+(/^[\w ',-]+$/.test(S.headFont||'')?'h1,h2,.hello{font-family:'+S.headFont+'}':'')+
     '.card{background:'+c(L.card,'#ffffff')+';border-color:'+c(L.border,'#eadfce')+'}.hello,.foot a{color:'+c(L.accent,'#c2416b')+'}.send{background:'+c(L.accent,'#c2416b')+'}'+
     '.when,.full,.foot,.no{color:'+c(L.soft,'#6d625a')+'}.price.good,.chip{color:'+c(L.good,'#14543a')+'}.yes{background:'+c(L.btn,'#2b2320')+';border-color:'+c(L.btn,'#2b2320')+';color:'+c(L.btnText,'#ffffff')+'}';
 }

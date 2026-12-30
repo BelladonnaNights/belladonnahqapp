@@ -229,10 +229,14 @@ const STD={
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
-  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#160c0d',font:'Trebuchet',headSize:50,nameSize:19,textSize:14,pic:240,radius:8,btnShape:'soft'},
+  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#160c0d',font:'Trebuchet',headFont:'Georgia',headSize:50,nameSize:19,textSize:14,pic:240,radius:8,btnShape:'soft'},
   blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'prices',type:'prices'},{id:'vnotes',type:'vnotes'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
 };
-const FONTS={Trebuchet:"'Trebuchet MS',Helvetica,Arial,sans-serif",Arial:'Arial,Helvetica,sans-serif',Verdana:'Verdana,Geneva,sans-serif',Georgia:"Georgia,'Times New Roman',serif",Palatino:"Palatino,'Palatino Linotype','Book Antiqua',serif",Times:"'Times New Roman',Times,serif",Courier:"'Courier New',Courier,monospace"};
+/* her brand fonts: live in the preview and the picture; headings go out as pictures so every inbox shows them */
+const BRAND={'Bebas Neue':"'Bebas Neue',Impact,'Arial Narrow',sans-serif",Cinzel:"Cinzel,Georgia,serif",'Cormorant Garamond':"'Cormorant Garamond',Garamond,Georgia,serif",'EB Garamond':"'EB Garamond',Garamond,Georgia,serif",'DM Sans':"'DM Sans',Arial,sans-serif",'Josefin Sans':"'Josefin Sans','Trebuchet MS',sans-serif"};
+const FONT_CSS='https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,700;1,700&family=EB+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@400;700&family=Josefin+Sans:wght@400;700&display=swap';
+const FONT_LINK='<link rel="stylesheet" href="'+FONT_CSS+'">';
+const FONTS={...BRAND,Trebuchet:"'Trebuchet MS',Helvetica,Arial,sans-serif",Arial:'Arial,Helvetica,sans-serif',Verdana:'Verdana,Geneva,sans-serif',Georgia:"Georgia,'Times New Roman',serif",Palatino:"Palatino,'Palatino Linotype','Book Antiqua',serif",Times:"'Times New Roman',Times,serif",Courier:"'Courier New',Courier,monospace"};
 /* a line she has emptied stays empty, so it drops out of the email */
 const wd=k=>{const w=DES.words||{};return k in w?w[k]:STD.words[k];};
 const lk=()=>Object.assign({},STD.look,DES.menu||{});
@@ -272,25 +276,27 @@ const priceWord=c=>c.mode==='inc'?(c.type==='pizazz'?'Included':wd('booked')):c.
 function emailHtml(v,token,srcFor,sample){
   const W=words(v),list=sample||inOrder(v),L=lk();
   const link=q=>PAGE+'?v='+token+(q||'');
-  const F='font-family:'+(FONTS[L.font]||FONTS.Trebuchet)+';',S="font-family:Georgia,'Times New Roman',serif;";
+  const F='font-family:'+(FONTS[L.font]||FONTS.Trebuchet)+';',S='font-family:'+(FONTS[L.headFont]||FONTS.Georgia)+';',B='font-weight:'+(L.headFont==='Bebas Neue'?'normal':'bold')+';';
+  const bf=BRAND[L.headFont]?' data-bf="1"':'';
   const vars={venue:v.name,month:monthWord()},say=k=>fill(wd(k),vars);
   const txt=(t,size,color,extra,font)=>t?'<div style="'+(font||F)+'font-size:'+size+'px;line-height:1.55;color:'+color+';'+(extra||'')+'">'+br(t)+'</div>':'';
   const tbl=(rows,extra)=>'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;'+(extra||'')+'">'+rows+'</table>';
   const radius=L.btnShape==='round'?30:L.btnShape==='soft'?7:0;
   const rule='<td style="vertical-align:middle"><div style="border-top:1px solid '+L.accent+';height:0;font-size:0;line-height:0">&nbsp;</div></td>';
-  const flanked=(t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+S+'font-size:'+size+'px;font-weight:bold;letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'">'+E(t)+'</td>'+rule+'</tr>'):'';
+  const flanked=(t,size,color,space)=>t?tbl('<tr>'+rule+'<td style="padding:0 10px;text-align:center;white-space:nowrap;'+S+'font-size:'+size+'px;'+B+'letter-spacing:'+space+'px;text-transform:uppercase;color:'+color+'"'+bf+'>'+E(t)+'</td>'+rule+'</tr>'):'';
   const art=k=>artId(k)?srcFor(artId(k)):'';
   const wide=(src,alt,href)=>{const i='<img src="'+src+'" width="600" alt="'+E(alt)+'" style="display:block;width:100%;height:auto;border:0">';return href?'<a href="'+href+'">'+i+'</a>':i;};
   const pbtn=(k,t,href)=>art(k)?'<a href="'+href+'"><img src="'+art(k)+'" width="190" alt="'+E(t||'Book')+'" style="display:inline-block;width:100%;max-width:190px;height:auto;border:0"></a>':'';
-  const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+txt(t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;font-weight:bold',S)+'</div>':'';
-  const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div style="'+S+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
+  const head=(t,size,color,extra)=>txt(t,size,color,extra,S).replace('<div ','<div'+bf+' ');
+  const band=t=>t?'<div style="background:'+L.accent+';padding:12px 14px;text-align:center">'+head(t,17,'#f7ead2','letter-spacing:4px;text-transform:uppercase;'+B)+'</div>':'';
+  const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div'+bf+' style="'+S+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;'+B+'letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
   const btn=(t,href,bg,color,edge)=>t?'<a href="'+href+'" style="'+F+'display:inline-block;background:'+bg+';border:1px solid '+edge+';color:'+color+';font-size:13px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:11px 18px;border-radius:'+radius+'px">'+E(t)+'</a>':'';
   const when=c=>day(c.date)+(clock(c.time)?' \u00b7 '+clock(c.time):'');
   const row=({it,c},i,some)=>{
     const src=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it)),pz=isPz(c),open=c.mode!=='inc';
     /* posters are 4:5 */
     const pic=src?'<td width="42%" style="width:42%;vertical-align:top;padding:0 14px 0 0"><img src="'+src+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;border-radius:'+L.radius+'px;border:0"></td>':'';
-    const body=txt((it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,'font-weight:bold;text-transform:uppercase;line-height:1.25',S)+
+    const body=head((it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
       (pz&&wd('pzTag')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:4px">'+E(wd('pzTag'))+'</span></div>':'')+
@@ -307,13 +313,13 @@ function emailHtml(v,token,srcFor,sample){
     if(b.off)return;
     if(b.type==='top'){
       const vnote=venueNote(v);
-      const hi=txt(W.hello,25,L.accent,'font-style:italic;font-weight:bold;margin-bottom:8px',S)+txt(W.note,L.textSize,L.text);
+      const hi=head(W.hello,25,L.accent,'font-style:italic;'+B+'margin-bottom:8px')+txt(W.note,L.textSize,L.text);
       const card=vnote?'<div style="background:'+L.card+';border:1px solid '+L.border+';border-radius:6px;padding:14px">'+
         (art('seal')?'<img src="'+art('seal')+'" width="56" alt="" style="display:block;width:56px;height:auto;margin:0 0 8px auto;border:0">':'<div style="'+S+'width:42px;height:42px;line-height:42px;border-radius:21px;background:'+L.accent+';color:'+L.gold+';font-size:24px;font-style:italic;text-align:center;margin:0 0 8px auto">B</div>')+
-        txt(say('noteHead'),15,L.accent,'font-weight:bold;letter-spacing:2px;text-transform:uppercase',S)+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
+        head(say('noteHead'),15,L.accent,B+'letter-spacing:2px;text-transform:uppercase')+txt(vnote,13,L.text,'margin-top:8px')+'</div>':'';
       h+=art('title')&&!v.outreach?wide(art('title'),say('kicker')+' '+W.headline):'<div style="padding:12px 24px 4px;text-align:center">'+flanked(say('kicker'),20,L.text,5)+
-        txt(W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;font-weight:bold;text-transform:uppercase;line-height:1.02;margin:4px 0 8px',S)+
-        txt(monthWord(),20,L.accent,'font-weight:bold;letter-spacing:6px;text-transform:uppercase',S)+flanked(W.edition,14,L.accent,3)+'</div>'+
+        head(W.headline,Math.round(L.headSize*.7),L.text,'font-size:min('+L.headSize+'px,'+(L.headSize*.18).toFixed(1)+'vw);overflow-wrap:break-word;'+B+'text-transform:uppercase;line-height:1.02;margin:4px 0 8px')+
+        head(monthWord(),20,L.accent,B+'letter-spacing:6px;text-transform:uppercase')+flanked(W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead')):band(say('pzHead')))+some.map(row).join('');}
@@ -324,15 +330,15 @@ function emailHtml(v,token,srcFor,sample){
     }
     else if(b.type==='vnotes'){
       const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
-      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead')):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':txt(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,'font-weight:bold;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px',S))+
+      if(lines.length)h+=(art('notes')?wide(art('notes'),say('vnHead')):'')+'<div style="padding:8px 24px 18px">'+(art('notes')?'':head(wd('vnHead')?'\ud83d\udccc '+say('vnHead'):'',17,L.accent,B+'letter-spacing:3px;text-transform:uppercase;margin-bottom:8px'))+
         tbl(lines.map(x=>'<tr><td width="16" style="'+F+'font-size:13px;color:'+L.text+';vertical-align:top">\u2022</td><td style="'+F+'font-size:13px;line-height:1.6;color:'+L.text+';text-align:left">'+E(x)+'</td></tr>').join(''))+'</div>';
     }
     else if(b.type==='closing'){
       if(art('footer')){h+=wide(art('footer'),W.closing,link());return;}
       const flower=(side,align)=>'<td width="20%" style="width:20%;vertical-align:bottom"><img src="'+ART+'flower-'+side+'.jpg" width="112" alt="" style="display:block;width:100%;max-width:112px;height:auto;border:0;margin-'+align+':auto"></td>';
       h+='<div style="background:'+L.dark+'">'+tbl('<tr>'+flower('l','right')+'<td style="vertical-align:middle;text-align:center;padding:18px 4px">'+
-        txt(W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px',S)+
-        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',S)+'</td>'+flower('r','left')+'</tr>')+'</div>';
+        head(W.closing,16,'#f7ead2','letter-spacing:3px;text-transform:uppercase;margin-bottom:12px')+
+        (art('btnBook')?pbtn('btnBook',say('book'),link()):btn(say('book'),link(),L.dark,L.gold,L.gold))+txt(say('reply'),13,'#f7ead2','font-style:italic;margin-top:12px',bf?F:S)+'</td>'+flower('r','left')+'</tr>')+'</div>';
     }
     else if(b.type==='sign'){
       const web=wd('web'),href='https://'+E(web.replace(/^https?:\/\//,''));
@@ -380,7 +386,7 @@ function dzPreview(){
   const html=emailHtml(v,'preview',id=>POSTERS[id]||'',sample);
   const doc=f.contentDocument;
   if(f.dataset.on&&doc&&doc.body)doc.body.innerHTML=html;
-  else{f.dataset.on='1';f.srcdoc='<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0">'+html+'</body>';}
+  else{f.dataset.on='1';f.srcdoc='<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+FONT_LINK+'<body style="margin:0">'+html+'</body>';}
 }
 function dzControls(){
   const box=document.querySelector('#luDz .dz-ctl');if(!box)return;
@@ -398,7 +404,7 @@ function dzControls(){
     const pick=(k,label,opts)=>'<label>'+label+'<select class="form-input" data-l="'+k+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(L[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
     const range=(k,label,min,max)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+L[k]+'" data-l="'+k+'"></label>';
     h+='<div class="lu-sec">Colors</div><div class="dz-grid">'+COLORS.map(c=>'<label>'+c[1]+'<input type="color" data-l="'+c[0]+'" value="'+L[c[0]]+'"></label>').join('')+'</div>'+
-      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('font','Font',Object.keys(FONTS).map(f=>[f,f]))+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+'</div>'+
+      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('headFont','Heading Font',Object.keys(FONTS).map(f=>[f,f]))+pick('font','Body Font',Object.keys(FONTS).map(f=>[f,f]))+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+'</div>'+
       '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Title',30,64)+range('nameSize','Event Names',16,34)+range('textSize','Body Text',12,20)+range('pic','Poster Size',180,260)+range('radius','Box Corners',0,32)+'</div>';
   }else{
     const B=blocks(),names={top:'Title And Greeting',prices:'Pricing At A Glance',vnotes:'Venue Notes',pizazz:'Pizazz Gigs',events:'Stand-Alone Events',closing:'Last Line',sign:'Sign-Off',text:'Your Text',image:'Your Picture'};
@@ -522,6 +528,64 @@ function tokenFor(v){
   return M.tokens[vk];
 }
 const recipients=v=>{const to=((M.picks||{})[venueKey(v)]||{})._to,list=contacts(v).map(c=>c.email);return to?to.filter(e=>list.includes(e)):[];};
+/* wait for the brand fonts before anything is measured or drawn */
+async function fontsReady(d){
+  /* the picture maker draws with this page's fonts, so both pages need them */
+  if(!document.querySelector('link[data-brandfonts]'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" data-brandfonts href="'+FONT_CSS+'">');
+  for(const doc of [document,d]){
+    const link=doc.querySelector(doc===d?'link[rel=stylesheet]':'link[data-brandfonts]');
+    if(link&&!link.sheet)await new Promise(ok=>{link.addEventListener('load',ok);link.addEventListener('error',ok);setTimeout(ok,6000);});
+  }
+  const L=lk(),want=[L.headFont,L.font].filter(f=>BRAND[f]);
+  await Promise.all(want.map(f=>Promise.all([d,document].flatMap(doc=>['','bold ','italic ','italic bold '].map(s=>doc.fonts.load(s+'20px "'+f+'"').catch(()=>{}))))));
+  await d.fonts.ready;await document.fonts.ready;
+}
+/* Gmail drops web fonts, so each heading is drawn as a picture in the chosen font */
+async function headingPictures(html,images){
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:600px;height:800px;border:0';
+  document.body.appendChild(frame);
+  try{
+    const d=frame.contentDocument;
+    d.open();d.write('<!DOCTYPE html><meta charset="utf-8">'+FONT_LINK+'<body style="margin:0">'+html+'</body>');d.close();
+    await fontsReady(d);
+    if(!d.fonts.check('20px "'+lk().headFont+'"'))throw new Error('the '+lk().headFont+' font did not load, try again');
+    const w=frame.contentWindow,work=[];
+    d.querySelectorAll('[data-bf]').forEach((el,n)=>{
+      const cs=w.getComputedStyle(el),px=parseFloat(cs.fontSize),sp=parseFloat(cs.letterSpacing)||0;
+      const width=Math.floor(el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+      if(width<1)return;
+      const lh=parseFloat(cs.lineHeight)||px*1.3,text=el.textContent,shown=cs.textTransform==='uppercase'?text.toUpperCase():text;
+      let bg='#ffffff';
+      for(let p=el;p&&p.nodeType===1;p=p.parentElement){const c=w.getComputedStyle(p).backgroundColor;if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)'){bg=c;break;}}
+      const font=cs.fontStyle+' '+cs.fontWeight+' '+px+'px '+cs.fontFamily;
+      /* draw on the frame's own canvas, where the font is loaded */
+      const dc=d.createElement('canvas'),g=dc.getContext('2d');
+      g.font=font;if('letterSpacing' in g)g.letterSpacing=sp+'px';
+      const lines=[];let line='';
+      shown.split(/\s+/).filter(Boolean).forEach(word=>{const t=line?line+' '+word:word;if(line&&g.measureText(t).width>width+4){lines.push(line);line=word;}else line=t;});
+      lines.push(line);
+      /* a few pixels of give, so a heading that just fits is not split in two */
+      const wide=Math.max(width,Math.ceil(Math.max(...lines.map(l=>g.measureText(l).width))));
+      const height=Math.ceil(lines.length*lh);
+      dc.width=wide*2;dc.height=height*2;g.scale(2,2);
+      g.fillStyle=bg;g.fillRect(0,0,wide,height);
+      g.font=font;if('letterSpacing' in g)g.letterSpacing=sp+'px';
+      g.fillStyle=cs.color;g.textBaseline='middle';
+      const align=cs.textAlign==='center'?'center':'left';g.textAlign=align;
+      lines.forEach((l,i)=>g.fillText(l,align==='center'?wide/2:0,lh*(i+.5)));
+      work.push([el,'h'+n,dc.toDataURL('image/jpeg',.92),wide,text]);
+    });
+    work.forEach(([el,id,data,width,text])=>{
+      images[id]=data.split(',')[1];
+      const img=d.createElement('img');
+      img.src='cid:'+id;img.alt=text;img.width=width;
+      img.setAttribute('style','display:inline-block;width:'+width+'px;max-width:100%;height:auto;border:0');
+      el.textContent='';el.style.fontSize='0';el.style.lineHeight='0';el.appendChild(img);el.removeAttribute('data-bf');
+    });
+    return d.body.innerHTML;
+  }finally{frame.remove();}
+}
 async function sendOne(v,test){
   const list=inOrder(v),to=test?[test]:recipients(v),W=words(v);
   let token;
@@ -532,12 +596,13 @@ async function sendOne(v,test){
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().font]||FONTS.Trebuchet},
+    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().font]||FONTS.Trebuchet,headFont:FONTS[lk().headFont]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
-  const images={},used=[];const html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
+  const images={},used=[];let html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
   for(const id of used){const slot=Object.keys(DES.art||{}).find(k=>DES.art[k]===id),behind=slot==='footer'||slot==='btnBook'?lk().dark:slot==='btnPz'||slot==='btnEv'||slot==='seal'?(slot==='seal'?lk().card:lk().bg):lk().bg;images[id]=(await asJpeg(POSTERS[id],behind)).split(',')[1];}
+  if(BRAND[lk().headFont])html=await headingPictures(html,images);
   const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
   let out=null;try{out=await r.json();}catch(e){}
   if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
@@ -573,7 +638,7 @@ async function preview(vk){
   const o=document.createElement('div');o.className='lu-pv';
   o.innerHTML='<div class="lu-pvbox"><div class="lu-bar"><b>'+E(words(v).subject)+'</b><button class="btn-sm" data-lu="pvclose">Close</button></div><iframe title="Email preview"></iframe></div>';
   document.body.appendChild(o);
-  o.querySelector('iframe').srcdoc='<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#fff6ea">'+emailHtml(v,'preview',id=>POSTERS[id]||'').replace(/href="[^"]*"/g,'');
+  o.querySelector('iframe').srcdoc='<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1">'+FONT_LINK+'<body style="margin:0;background:#fff6ea">'+emailHtml(v,'preview',id=>POSTERS[id]||'').replace(/href="[^"]*"/g,'');
 }
 
 /* ── the whole email as one long picture ── */
@@ -593,7 +658,8 @@ async function savePng(v,sample){
     frame.style.cssText='position:fixed;left:-10000px;top:0;width:600px;height:800px;border:0';
     document.body.appendChild(frame);
     const d=frame.contentDocument;
-    d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><body style="margin:0">'+emailHtml(v,'preview',id=>POSTERS[id]||'',sample)+'</body>');d.close();
+    d.open();d.write('<!DOCTYPE html><meta charset="utf-8">'+FONT_LINK+'<body style="margin:0">'+emailHtml(v,'preview',id=>POSTERS[id]||'',sample)+'</body>');d.close();
+    await fontsReady(d);
     const missed=[];
     await Promise.all([...d.images].map(async im=>{
       try{const src=im.getAttribute('src');if(src.indexOf('data:')!==0)im.src=await asData(src);await im.decode();}
