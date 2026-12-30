@@ -165,7 +165,7 @@ function page(){
   if(t!=='venue'){
     const opts=t==='prospect'?[['target','Not Contacted'],['followup','Contacted'],['yes','Said Yes'],['no','Said No']]:LEAD_STAGES.filter(s=>s.key!=='transferred').map(s=>[s.key,s.label]),cur=t==='prospect'?B().prStage(r):(r.stage||'new');
     h+=block('Stage','<select class="form-input" id="crmStage">'+(opts.some(o=>o[0]===cur)?'':'<option value="'+E(cur)+'" selected>'+E(stage)+'</option>')+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+E(o[1])+'</option>').join('')+'</select><div class="cr-btns">'+
-      (t==='prospect'?'<button class="btn-sm btn-gold" data-cr="tolead">Move To Leads</button>':(r.stage==='signed'||r.stage==='active'?'<button class="btn-sm btn-gold" data-cr="tovenue">Transfer To Our Venues</button>':'<button class="btn-sm" data-cr="toprospect">Move Back To Prospects</button>'))+'</div>');
+      (t==='prospect'?'<button class="btn-sm btn-gold" data-cr="tolead">Move To Leads</button>':'<button class="btn-sm btn-gold" data-cr="tovenue">Transfer To Our Venues</button>'+(r.stage==='signed'||r.stage==='active'?'':'<button class="btn-sm" data-cr="toprospect">Move Back To Prospects</button>'))+'</div>');
   }
   h+=block('Main Contact',fld(r,'contactName','Name')+fld(r,'email','Email','email')+fld(r,'phone','Phone','tel'));
   h+=block('Owner And Manager','<div class="cr-two">'+fld(r,'owner','Owner')+fld(r,'manager','Manager')+fld(r,'ownerEmail','Owner Email','email')+fld(r,'managerEmail','Manager Email','email')+fld(r,'ownerPhone','Owner Phone','tel')+fld(r,'managerPhone','Manager Phone','tel')+'</div>');

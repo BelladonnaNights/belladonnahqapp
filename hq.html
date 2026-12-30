@@ -6805,7 +6805,7 @@ function renderLeads(){
         ${l.hours?`<div><b>Hours:</b> ${String(l.hours).replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>`:''}${l.foundFrom?`<div><b>Where we got them:</b> ${l.foundFrom}</div>`:''}${l.notes?`<div><b>Notes:</b> ${l.notes}</div>`:''}
         <div style="display:flex;gap:0.5rem;margin-top:0.4rem;">
           <button class="btn-sm btn-gold" data-cr="open" data-t="lead" data-id="${l.id}">Open Page</button><button class="btn-sm" onclick="openLeadModal('${l.id}')">Edit</button>${(!lv&&l.stage!=='signed'&&l.stage!=='active'&&l.stage!=='transferred'&&window.hqLeadToProspect)?`<button class="btn-sm" onclick="hqLeadToProspect('${l.id}',this)">&larr; Move back to Prospects</button>`:''}
-          ${(!lv&&(l.stage==='signed'||l.stage==='active'))?`<button class="btn-sm btn-gold" onclick="transferLeadToVenue('${l.id}')">Transfer to Our Venues →</button>`:''}${(lv&&(curStage==='contract'))?`<button class="btn-sm btn-gold" onclick="setLeadStage('${l.id}','active',event)">They won't sign: working anyway</button>`:''}${lv?`<button class="btn-sm" onclick="openVenueModal('${lv.id}')">Open in Our Venues</button>`:''}
+          ${(!lv&&l.stage!=='transferred')?`<button class="btn-sm btn-gold" onclick="transferLeadToVenue('${l.id}')">Transfer to Our Venues →</button>`:''}${(lv&&(curStage==='contract'))?`<button class="btn-sm btn-gold" onclick="setLeadStage('${l.id}','active',event)">They won't sign: working anyway</button>`:''}${lv?`<button class="btn-sm" onclick="openVenueModal('${lv.id}')">Open in Our Venues</button>`:''}
         </div>
       </div>`:''}
     </div>`;
@@ -17459,6 +17459,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=33"></script>
-<script src="crm.js?v=6"></script>
+<script src="crm.js?v=7"></script>
 </body>
 </html>
