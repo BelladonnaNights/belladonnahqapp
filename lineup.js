@@ -200,18 +200,15 @@ const STD={
     moreFull:'(Making the full price {usual} + {more} = {price})',
     alone:'This is a stand-alone event, on a day separate from your regular weekly gigs. It is {price}. If you want it, choose a date here.',
     free:'This is a stand-alone event, on a day separate from your regular weekly gigs. There is no extra cost. If you want it, choose a date here.',
-    preview:'See what\u2019s included and what you can add.',glanceHead:'At A Glance',pickDate:'You pick the date',
-    pzKick:'Extra Sparkle For Gig Night',evKick:'A Night All Its Own',
-    tagIncl:'Included',tagBooked:'You\u2019re Booked',tagPrice:'{price}',tagMore:'+{more}',tagFree:'Free',
     button:'Choose a date',no:'not for us',closing:'Do any of these sound like your crowd?',sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
-  look:{bg:'#fbf1e1',card:'#ffffff',border:'#eeddc4',text:'#231f20',soft:'#6b625c',accent:'#cc4125',good:'#0e6e66',alt:'#b02a5b',pop:'#f6c453',btn:'#231f20',btnText:'#ffffff',font:'Trebuchet',headFont:'Georgia',headSize:44,nameSize:28,textSize:16,pic:550,radius:20,btnShape:'round',align:'center',logo:'yes'},
-  blocks:[{id:'top',type:'top'},{id:'glance',type:'glance'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
+  look:{bg:'#fff6ea',card:'#ffffff',border:'#eadfce',text:'#2b2320',soft:'#6d625a',accent:'#c2416b',good:'#14543a',btn:'#2b2320',btnText:'#ffffff',font:'Trebuchet',headSize:34,nameSize:21,textSize:15,pic:488,radius:18,btnShape:'round',align:'center',logo:'yes'},
+  blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
 };
 const FONTS={Trebuchet:"'Trebuchet MS',Helvetica,Arial,sans-serif",Arial:'Arial,Helvetica,sans-serif',Verdana:'Verdana,Geneva,sans-serif',Georgia:"Georgia,'Times New Roman',serif",Palatino:"Palatino,'Palatino Linotype','Book Antiqua',serif",Times:"'Times New Roman',Times,serif",Courier:"'Courier New',Courier,monospace"};
 /* a line she has emptied stays empty, so it drops out of the email */
 const wd=k=>{const w=DES.words||{};return k in w?w[k]:STD.words[k];};
 const lk=()=>Object.assign({},STD.look,DES.look||{});
-const blocks=()=>{const b=(DES.blocks||[]).slice();STD.blocks.forEach((s,i)=>{if(!b.some(x=>x.type===s.type))b.splice(Math.min(i,b.length),0,Object.assign({},s));});return b;};
+const blocks=()=>{const b=(DES.blocks||[]).slice();STD.blocks.forEach(s=>{if(!b.some(x=>x.type===s.type))b.push(Object.assign({},s));});return b;};
 const fill=(t,vars)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in vars?vars[k]:m).replace(/[ \t]{2,}/g,' ').trim();
 
 /* ── the email ── */
@@ -240,83 +237,38 @@ const inOrder=v=>included(v).sort((a,b)=>rankOf(a.c)-rankOf(b.c));
 const rankOf=c=>(isPz(c)?0:2)+(c.mode==='inc'?0:1);
 const blockSrc=(b,srcFor)=>b.url?E(b.url):b.poster?srcFor(b.poster):'';
 function emailHtml(v,token,srcFor,sample){
-  const W=words(v),list=sample||inOrder(v),L=lk(),vars={venue:v.name,month:monthWord()};
+  const W=words(v),list=sample||inOrder(v),L=lk();
   const link=q=>PAGE+'?v='+token+(q||'');
-  const F='font-family:'+(FONTS[L.font]||FONTS.Trebuchet)+';',H='font-family:'+(FONTS[L.headFont]||FONTS.Georgia)+';';
-  const word=k=>fill(wd(k),vars);
-  const txt=(t,size,color,extra,fam)=>t?'<div style="'+(fam||F)+'font-size:'+size+'px;line-height:1.6;color:'+color+';'+(extra||'')+'">'+br(t)+'</div>':'';
-  const kick=(t,color)=>txt(t,12,color,'font-weight:bold;letter-spacing:3px;text-transform:uppercase');
-  const table=(body,style,attr)=>'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '+(attr||'')+' style="border-collapse:separate;'+(style||'')+'">'+body+'</table>';
-  const row=(body,style,attr)=>'<tr><td '+(attr||'')+' style="'+(style||'')+'">'+body+'</td></tr>';
-  const stripe=table('<tr>'+[L.pop,L.accent,L.alt,L.good,L.pop,L.accent,L.alt,L.good].map(c=>'<td height="8" bgcolor="'+c+'" style="background:'+c+';font-size:0;line-height:0">&nbsp;</td>').join('')+'</tr>');
-  const tone=c=>isPz(c)?L.good:L.alt;
+  const F='font-family:'+(FONTS[L.font]||FONTS.Trebuchet)+';';
+  const txt=(t,size,color,extra)=>t?'<div style="'+F+'font-size:'+size+'px;line-height:1.6;color:'+color+';'+(extra||'')+'">'+br(t)+'</div>':'';
+  const img=(it,w)=>{const s=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it));return s?'<img src="'+s+'" width="'+w+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+w+'px;height:auto;margin:0 auto 12px;border-radius:12px;border:0">':'';};
   const when=c=>day(c.date)+(clock(c.time)?' \u00b7 '+clock(c.time):'');
-  /* the short price label shown big on each event and in the at-a-glance list */
-  const tag=c=>fill(wd(c.mode==='inc'?(c.type==='pizazz'?'tagIncl':'tagBooked'):c.mode==='free'?'tagFree':c.extra&&!c.once?'tagMore':'tagPrice'),lineVars(c));
-  const poster=it=>{const s=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it));return s?'<img src="'+s+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;margin:0 auto;border:0;border-radius:'+Math.max(0,L.radius-6)+'px">':'';};
-  const button=(it,c)=>{
-    const r=L.btnShape==='round'?40:L.btnShape==='soft'?10:0;
-    return (wd('button')?table('<tr><td align="center" bgcolor="'+L.btn+'" style="background:'+L.btn+';border-radius:'+r+'px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:block;padding:16px 20px;font-size:16px;font-weight:bold;letter-spacing:1px;color:'+L.btnText+';text-decoration:none">'+E(word('button'))+' &rarr;</a></td></tr>','margin-top:18px'):'')+
-      (wd('no')?'<div style="text-align:center;margin-top:12px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:'+L.soft+';text-decoration:underline">'+E(word('no'))+'</a></div>':'');
-  };
-  const priceBox=(c,color)=>{
-    const t=tag(c),line=c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'';
-    if(!t&&!line)return '';
-    return table(row(
-      txt(t,t.length>9?24:36,color,'font-weight:bold;line-height:1.2',H)+
-      txt(line,L.textSize-1,L.text,'margin-top:6px')+
-      txt(fullLine(c),13,L.soft,'margin-top:8px;padding-top:8px;border-top:1px dashed '+color),
-      'padding:18px 18px;text-align:center;border:2px solid '+color+';border-radius:'+Math.max(0,L.radius-6)+'px'),'margin-top:18px');
-  };
-  const event=({it,c})=>{
-    const color=tone(c),dated=c.mode==='inc'&&c.date;
-    const pill=dated?'<div style="text-align:'+L.align+';margin-bottom:10px"><span style="'+F+'display:inline-block;background:'+color+';color:#ffffff;font-size:13px;font-weight:bold;letter-spacing:1px;padding:7px 16px;border-radius:30px">'+E(when(c))+'</span></div>':'';
-    return table(
-      row('',  'height:8px;font-size:0;line-height:0;background:'+color+';border-radius:'+L.radius+'px '+L.radius+'px 0 0','bgcolor="'+color+'"')+
-      row(poster(it),'padding:'+(urlOf(it)||posterOf(it)?'16px 16px 0':'0'))+
-      row(pill+
-        txt((it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.text,'font-weight:bold;line-height:1.25;text-align:'+L.align,H)+
-        txt(lib(it).blurb,L.textSize,L.text,'margin-top:10px;text-align:'+L.align)+
-        priceBox(c,color)+
-        (c.mode!=='inc'?button(it,c):''),'padding:20px 22px 24px'),
-      'background:'+L.card+';border:1px solid '+L.border+';border-radius:'+L.radius+'px;margin:0 0 26px');
-  };
-  const section=(head,kicker,color,some)=>some.length?
-    '<div style="text-align:center;padding:22px 0 20px">'+kick(kicker,color)+txt(head,32,L.text,'font-weight:bold;line-height:1.2;margin-top:4px',H)+
-      '<div style="width:56px;height:4px;background:'+color+';margin:12px auto 0;font-size:0;line-height:0">&nbsp;</div></div>'+some.map(event).join(''):'';
-  const pz=list.filter(x=>isPz(x.c)),ev=list.filter(x=>!isPz(x.c));
-  const glance=()=>{
-    const all=pz.concat(ev);if(all.length<2)return '';
-    return table(row(kick(word('glanceHead'),L.accent),'padding:18px 20px 6px;text-align:center')+row(table(all.map(({it,c},i)=>
-      '<tr><td width="6" bgcolor="'+tone(c)+'" style="background:'+tone(c)+';font-size:0">&nbsp;</td>'+
-      '<td style="padding:12px 10px 12px 12px;'+(i?'border-top:1px solid '+L.border:'')+'">'+txt(it.name,16,L.text,'font-weight:bold;line-height:1.3')+txt(c.mode==='inc'&&c.date?shortDay(c.date):word('pickDate'),12,L.soft,'line-height:1.4')+'</td>'+
-      '<td align="right" valign="middle" style="padding:12px 0;'+(i?'border-top:1px solid '+L.border:'')+'">'+txt(tag(c),14,tone(c),'font-weight:bold;line-height:1.3;text-align:right')+'</td></tr>').join('')),'padding:0 18px 12px'),
-      'background:'+L.card+';border:1px solid '+L.border+';border-radius:'+L.radius+'px;margin:0 0 10px');
-  };
-  let h='';
+  const card=body=>'<div style="background:'+L.card+';border:1px solid '+L.border+';border-radius:'+L.radius+'px;padding:16px;margin:0 0 16px;text-align:'+L.align+'">'+body+'</div>';
+  const name=it=>'<div style="'+F+'font-size:'+L.nameSize+'px;font-weight:bold;color:'+L.text+';line-height:1.3">'+(it.pizazz?'&#9733; ':'')+E(it.name)+'</div>';
+  const about=it=>txt(lib(it).blurb,L.textSize,L.text,'margin-top:8px');
+  const heading=t=>txt(t,23,L.text,'font-weight:bold;text-align:'+L.align+';margin:26px 0 14px;line-height:1.3');
+  const offer=(it,c)=>txt(addLine(c),L.textSize,L.text,'margin-top:8px')+txt(fullLine(c),13,L.soft,'margin-top:4px')+
+    (wd('button')?'<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:'+L.btn+';color:'+L.btnText+';font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:'+(L.btnShape==='round'?30:L.btnShape==='soft'?10:0)+'px">'+E(wd('button'))+'</a></div>':'')+
+    (wd('no')?'<div style="margin-top:10px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'');
+  const event=({it,c})=>card(img(it,L.pic)+name(it)+(c.mode==='inc'?txt(when(c),14,L.soft,'margin-top:4px'):'')+about(it)+(c.mode!=='inc'?offer(it,c):c.type==='pizazz'
+    ?txt(inclLine(c),16,L.good,'font-weight:bold;margin-top:8px')
+    :wd('booked')?'<div style="margin-top:10px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:13px;font-weight:bold;padding:6px 16px;border-radius:20px">'+E(wd('booked'))+'</span></div>':''));
+  const section=(t,some)=>some.length?heading(t)+some.map(event).join(''):'';
+  let h='<div style="background:'+L.bg+';padding:24px 12px"><div style="max-width:520px;margin:0 auto">';
   blocks().forEach(b=>{
     if(b.off)return;
-    if(b.type==='top')h+=table(row(
-        kick(W.hello,'#ffffff')+
-        txt(W.headline,L.headSize,'#ffffff','font-weight:bold;line-height:1.1;margin-top:14px',H)+
-        txt(W.note,L.textSize,'#ffffff','margin-top:16px'),
-        'padding:38px 24px 40px;text-align:'+L.align+';background:'+L.accent+';border-radius:'+L.radius+'px','bgcolor="'+L.accent+'"'),'margin:0 0 18px');
-    else if(b.type==='glance')h+=glance();
-    else if(b.type==='pizazz')h+=section(word('pzHead'),word('pzKick'),L.good,pz);
-    else if(b.type==='events')h+=section(word('evHead'),word('evKick'),L.alt,ev);
-    else if(b.type==='closing')h+=W.closing?table(row(txt(W.closing,24,L.text,'font-weight:bold;line-height:1.35',H),'padding:28px 24px;text-align:center;background:'+L.pop+';border-radius:'+L.radius+'px','bgcolor="'+L.pop+'"'),'margin:6px 0 22px'):'';
-    else if(b.type==='text')h+=txt(fill(b.text,vars),b.big?26:L.textSize,L.text,'margin:18px 4px;text-align:'+L.align+(b.big?';font-weight:bold':''),b.big?H:F);
-    else if(b.type==='image'){const s=blockSrc(b,srcFor);if(s)h+='<img src="'+s+'" width="568" alt="" style="display:block;width:100%;max-width:568px;height:auto;margin:18px auto;border:0;border-radius:'+L.radius+'px">';}
+    if(b.type==='top')h+='<div style="text-align:'+L.align+';margin-bottom:20px">'+txt(W.hello,15,L.accent)+txt(W.headline,L.headSize,L.text,'font-weight:bold;line-height:1.2;margin-top:8px')+txt(W.note,L.textSize,L.text,'margin-top:12px')+'</div>';
+    else if(b.type==='pizazz')h+=section(wd('pzHead'),list.filter(x=>isPz(x.c)));
+    else if(b.type==='events')h+=section(wd('evHead'),list.filter(x=>!isPz(x.c)));
+    else if(b.type==='closing')h+=txt(W.closing,L.textSize,L.text,'margin:22px 0 16px;text-align:'+L.align);
+    else if(b.type==='text')h+=txt(fill(b.text,{venue:v.name,month:monthWord()}),b.big?22:L.textSize,L.text,'margin:16px 0;text-align:'+L.align+(b.big?';font-weight:bold':''));
+    else if(b.type==='image'){const s=blockSrc(b,srcFor);if(s)h+='<img src="'+s+'" width="496" alt="" style="display:block;width:100%;max-width:496px;height:auto;margin:16px auto;border-radius:12px;border:0">';}
     else if(b.type==='sign'){
       const web=wd('web'),href='https://'+E(web.replace(/^https?:\/\//,''));
-      h+='<div style="text-align:'+L.align+';padding:6px 4px 22px">'+txt(word('sign'),15,L.text)+
-        (L.logo==='yes'?'<a href="https://www.belladonnanights.com"><img src="'+LOGO+'" width="72" alt="Belladonna" style="display:block;margin:12px '+(L.align==='center'?'auto':'0')+';border-radius:14px;border:0"></a>':'')+
-        (web?'<div style="'+F+'font-size:14px;margin-top:6px"><a href="'+href+'" style="color:'+L.accent+';font-weight:bold">'+E(web)+'</a></div>':'')+'</div>';
+      h+='<div style="text-align:'+L.align+'">'+txt(wd('sign'),14,L.soft,'margin-top:16px')+(L.logo==='yes'?'<a href="https://www.belladonnanights.com"><img src="'+LOGO+'" width="54" alt="Belladonna" style="display:block;margin:8px '+(L.align==='center'?'auto':'0')+';border-radius:10px;border:0"></a>':'')+(web?'<div style="'+F+'font-size:14px"><a href="'+href+'" style="color:'+L.accent+'">'+E(web)+'</a></div>':'')+'</div>';
     }
   });
-  const pre=word('preview');
-  return (pre?'<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;color:'+L.bg+'">'+E(pre)+'</div>':'')+
-    table(row(table(row(stripe)+row(h,'padding:18px 10px 0')+row(stripe),'max-width:600px;margin:0 auto'),'padding:0','align="center"'),'background:'+L.bg,'bgcolor="'+L.bg+'"');
+  return h+'</div></div>';
 }
 function emailText(v,token){
   const W=words(v);
@@ -325,13 +277,12 @@ function emailText(v,token){
 }
 
 /* ── the design screen ── */
-const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1],['preview','Preview Text In Their Inbox'],['glanceHead','At A Glance Heading'],['pickDate','When They Pick The Date']]],
-  ['Big Price Labels',[['tagIncl','Included'],['tagBooked','Already Booked'],['tagPrice','Full Price'],['tagMore','Extra Amount'],['tagFree','No Cost']]],
-  ['Pizazz Gigs',[['pzKick','Small Line Above The Heading'],['pzHead','Section Heading'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
-  ['Stand-Alone Events',[['evKick','Small Line Above The Heading'],['evHead','Section Heading'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1]]],
+const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
+  ['Pizazz Gigs',[['pzHead','Section Heading'],['included','They Already Run This Gig',1],['once','One-Time Gig With A Price',1],['onceFree','One-Time Gig At No Cost',1]]],
+  ['Stand-Alone Events',[['evHead','Section Heading'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['Buttons And Ending',[['button','Yes Button'],['no','No Link'],['closing','Last Line',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
-const COLORS=[['bg','Background'],['card','Event Boxes'],['border','Box Edges'],['text','Main Text'],['soft','Small Text'],['accent','Top Banner And Website'],['good','Pizazz Color'],['alt','Stand-Alone Color'],['pop','Last Line Banner'],['btn','Button'],['btnText','Button Text']];
+const COLORS=[['bg','Background'],['card','Event Boxes'],['border','Box Edges'],['text','Main Text'],['soft','Small Text'],['accent','Greeting And Website'],['good','Included Text'],['btn','Button'],['btnText','Button Text']];
 function saveDes(){clearTimeout(desT);desT=setTimeout(flushDes,600);}
 function flushDes(){if(!desT)return;clearTimeout(desT);desT=0;writeHq('lineup-design',DES);}
 /* the venue shown in the preview; before any events are picked, sample ones stand in */
@@ -368,10 +319,10 @@ function dzControls(){
     const pick=(k,label,opts)=>'<label>'+label+'<select class="form-input" data-l="'+k+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(L[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
     const range=(k,label,min,max)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+L[k]+'" data-l="'+k+'"></label>';
     h+='<div class="lu-sec">Colors</div><div class="dz-grid">'+COLORS.map(c=>'<label>'+c[1]+'<input type="color" data-l="'+c[0]+'" value="'+L[c[0]]+'"></label>').join('')+'</div>'+
-      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('headFont','Heading Font',Object.keys(FONTS).map(f=>[f,f]))+pick('font','Body Font',Object.keys(FONTS).map(f=>[f,f]))+pick('align','Text Lines Up',[['center','Centered'],['left','Left']])+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+pick('logo','Logo In Sign-Off',[['yes','Show'],['no','Hide']])+'</div>'+
-      '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Headline',28,60)+range('nameSize','Event Names',18,38)+range('textSize','Body Text',13,20)+range('pic','Event Pictures',220,550)+range('radius','Box Corners',0,32)+'</div>';
+      '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('font','Font',Object.keys(FONTS).map(f=>[f,f]))+pick('align','Text Lines Up',[['center','Centered'],['left','Left']])+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+pick('logo','Logo In Sign-Off',[['yes','Show'],['no','Hide']])+'</div>'+
+      '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Headline',22,52)+range('nameSize','Event Names',16,34)+range('textSize','Body Text',12,20)+range('pic','Event Pictures',180,488)+range('radius','Box Corners',0,32)+'</div>';
   }else{
-    const B=blocks(),names={top:'Top Banner',glance:'At A Glance List',pizazz:'Pizazz Gigs',events:'Stand-Alone Events',closing:'Last Line',sign:'Sign-Off',text:'Your Text',image:'Your Picture'};
+    const B=blocks(),names={top:'Greeting And Headline',pizazz:'Pizazz Gigs',events:'Stand-Alone Events',closing:'Last Line',sign:'Sign-Off',text:'Your Text',image:'Your Picture'};
     h+=B.map((b,i)=>'<div class="lu-card" data-b="'+b.id+'"><div class="dz-row"><b>'+names[b.type]+'</b><button class="btn-sm" data-dz="up"'+(i?'':' disabled')+'>\u2191</button><button class="btn-sm" data-dz="down"'+(i<B.length-1?'':' disabled')+'>\u2193</button>'+
       (b.type==='text'||b.type==='image'?'<button class="btn-sm" data-dz="del">Delete</button>':'<button class="btn-sm" data-dz="off">'+(b.off?'Show':'Hide')+'</button>')+'</div>'+
       (b.type==='text'?'<textarea class="form-textarea" rows="4" data-bt="text">'+E(b.text||'')+'</textarea><label class="lu-chk"><input type="checkbox" data-bt="big"'+(b.big?' checked':'')+'>Big And Bold</label>':'')+
@@ -461,7 +412,7 @@ async function sendOne(v,test){
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
-    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('tagBooked'),headFont:FONTS[lk().headFont]||FONTS.Georgia,no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().font]||FONTS.Trebuchet},
+    style:{look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),no:wd('no'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().font]||FONTS.Trebuchet},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
