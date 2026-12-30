@@ -80,6 +80,7 @@ function restyle(S){
     '.yes{background:'+c(L.btn,'#4a0f24')+';border-color:'+c(L.btn,'#4a0f24')+';color:'+c(L.btnText,'#ffffff')+'}.foot{background:'+c(L.dark,'#11100f')+'}';
 }
 function draw(){
+  const sent=(D.details||{}).picks||{},added=k=>!dirty&&!!(D.details||{}).submitted&&sent[k]==='yes';
   const add=D.items.filter(i=>i.mode!=='inc'||i.type==='pizazz'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
   const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div>'+(i.date&&(!incl(i)||i.set)?'<div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>':'')+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'');
   const S=D.style||{};
@@ -109,13 +110,13 @@ function draw(){
       return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
         '<div class="act">'+(done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+range+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
-        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, Add It')+'</button>')+'</div></div>';
+        '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p!=='yes'?'Yes, Add It':added(i.key)?'✓ Added':'✓ Selected')+'</button>'+(p==='yes'&&!added(i.key)?'<div class="when">Press Submit below to send it.</div>':''))+'</div></div>';
     };
   [[S.pzHead==null?'Pizazz Gigs':S.pzHead,D.items.filter(isPz)],[S.evHead==null?'Stand-Alone Events':S.evHead,D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
     if(L.length)h+='<h2>'+E(t)+'</h2><div class="grid">'+L.map(i=>incl(i)?gig(i):i.mode==='inc'?booked(i):card(i)).join('')+'</div>';
   });
   if(add.length){
-    h+='<div class="reply"><label for="n">Anything We Should Know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send My Answers</button>';
+    h+='<div class="reply"><label for="n">Anything We Should Know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send">Submit</button>';
     h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div></div>';
   }
   h+='<div class="more"><div>'+(D.out?'See more themed nights.':'Want more? Browse your Venue Menu.')+'</div><div class="links"><a href="'+SITE+(D.out?'seasonal.html':'venue.html')+'" target="_blank" rel="noopener">'+(D.out?'Seasonal Nights':'Venue Menu')+'</a></div></div>';
@@ -128,11 +129,9 @@ root.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a;
   if(a==='send'){
-    const open=D.items.find(i=>i.mode!=='inc'&&i.mode!=='up'&&!incl(i)&&picks[i.key]==='yes'&&!dates[i.key]&&!(D.confirmed||{})[i.key]);
-    if(open){document.getElementById('msg').textContent='Please choose a date for '+open.name+'.';return;}
     b.disabled=true;
-    /* a free gig they did not opt out of is a yes: we choose the date if they did not */
-    D.items.forEach(i=>{if(i.mode==='free'&&incl(i)&&!picks[i.key])picks[i.key]='yes';});
+    /* submitting keeps every included gig they did not opt out of, with or without a date */
+    D.items.forEach(i=>{if(incl(i)&&!picks[i.key])picks[i.key]='yes';});
     try{
       const det={submitted:true,picks,dates,note:note.trim()};
       await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -152,11 +151,11 @@ root.addEventListener('click',async e=>{
     if(!s.exists){root.innerHTML=gone;return;}
     D=s.data();
     picks=Object.assign({},(D.details||{}).picks);dates=Object.assign({},(D.details||{}).dates);note=(D.details||{}).note||'';
-    /* a button pressed in the email arrives already chosen; nothing is saved until Send is pressed */
-    [['yes',Q.get('yes')],['no',Q.get('no')]].forEach(([v,k])=>{if(k&&D.items.some(i=>i.key===k&&i.mode!=='inc')&&picks[k]!==v){picks[k]=v;dirty=true;}});
     draw();
     await Promise.all([...new Set(D.items.map(i=>i.poster).concat((D.style||{}).head).filter(Boolean))].map(async id=>{try{const p=await db.collection('eventPortal').doc(id).get();if(p.exists)imgs[id]=p.data().img;}catch(e){}}));
     draw();
+    /* a picture pressed in the email just brings them to that card */
+    const at=Q.get('yes'),el=at&&[...root.querySelectorAll('[data-k]')].find(c=>c.dataset.k===at);if(el)el.scrollIntoView({block:'center'});
   }catch(e){root.innerHTML=gone;}
 })();
 })();
