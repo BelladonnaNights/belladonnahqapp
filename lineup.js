@@ -337,7 +337,7 @@ function dzOpen(){
   let ov=document.getElementById('luDz');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='luDz';
   const all=venueList();DZ.venue=venueKey(dzVenue());DZ.show='edit';
-  ov.innerHTML='<div class="dz-bar"><b class="logo">Design <span class="logo-accent">Email</span></b><label>Previewing<select class="form-input" data-dzv>'+all.map(v=>'<option value="'+E(venueKey(v))+'"'+(venueKey(v)===DZ.venue?' selected':'')+'>'+E(v.name)+'</option>').join('')+'</select></label><button class="btn-sm dz-toggle" data-dz="toggle">Show Preview</button><button class="btn-sm btn-gold" data-dz="done">Done</button></div>'+
+  ov.innerHTML='<div class="dz-bar"><b class="logo">Design <span class="logo-accent">Email</span></b><label>Previewing<select class="form-input" data-dzv>'+all.map(v=>'<option value="'+E(venueKey(v))+'"'+(venueKey(v)===DZ.venue?' selected':'')+'>'+E(v.name)+'</option>').join('')+'</select></label><button class="btn-sm dz-toggle" data-dz="toggle">Show Preview</button><button class="btn-sm" data-dz="png">Download PNG</button><button class="btn-sm btn-gold" data-dz="done">Done</button></div>'+
     '<div class="dz-main" data-show="edit"><div class="dz-ctl"></div><div class="dz-view"><div class="dz-subj"></div><div class="dz-sample"></div><iframe title="Email preview"></iframe></div></div>';
   document.body.appendChild(ov);
   dzControls();dzPreview();
@@ -350,6 +350,7 @@ function dzClick(e){
   const b=e.target.closest('[data-dz]');if(!b)return;
   const a=b.dataset.dz,row=b.closest('[data-b]'),id=row&&row.dataset.b,ov=document.getElementById('luDz');
   if(a==='done'){flushDes();ov.remove();draw();}
+  else if(a==='png'){const v=dzVenue();savePng(v,included(v).length?null:dzSample());}
   else if(a==='tab'){DZ.tab=b.dataset.t;DZ.last=null;dzControls();}
   else if(a==='toggle'){DZ.show=DZ.show==='edit'?'view':'edit';ov.querySelector('.dz-main').dataset.show=DZ.show;b.textContent=DZ.show==='edit'?'Show Preview':'Show Editor';}
   else if(a==='fill'){
@@ -453,6 +454,49 @@ async function preview(vk){
   o.innerHTML='<div class="lu-pvbox"><div class="lu-bar"><b>'+E(words(v).subject)+'</b><button class="btn-sm" data-lu="pvclose">Close</button></div><iframe title="Email preview"></iframe></div>';
   document.body.appendChild(o);
   o.querySelector('iframe').srcdoc='<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#fff6ea">'+emailHtml(v,'preview',id=>POSTERS[id]||'').replace(/href="[^"]*"/g,'');
+}
+
+/* ── the whole email as one long picture ── */
+let h2c=null;
+function loadH2C(){
+  if(window.html2canvas)return Promise.resolve();
+  return h2c||(h2c=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=ok;s.onerror=()=>{h2c=null;s.remove();no(new Error('check your internet and try again'));};document.head.appendChild(s);}));
+}
+const asData=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('missing');const b=await r.blob();return new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b);});};
+async function savePng(v,sample){
+  let frame=null;
+  try{
+    toast('Making your picture\u2026');
+    await loadPosters((sample||included(v)).map(x=>posterOf(x.it)).concat(blocks().map(b=>b.poster)));
+    await loadH2C();
+    frame=document.createElement('iframe');
+    frame.style.cssText='position:fixed;left:-10000px;top:0;width:600px;height:800px;border:0';
+    document.body.appendChild(frame);
+    const d=frame.contentDocument;
+    d.open();d.write('<!DOCTYPE html><meta charset="utf-8"><body style="margin:0">'+emailHtml(v,'preview',id=>POSTERS[id]||'',sample)+'</body>');d.close();
+    const missed=[];
+    await Promise.all([...d.images].map(async im=>{
+      try{const src=im.getAttribute('src');if(src.indexOf('data:')!==0)im.src=await asData(src);await im.decode();}
+      catch(e){missed.push(im.alt||'a picture');im.remove();}
+    }));
+    const body=d.body.firstElementChild,tall=body.scrollHeight;
+    frame.style.height=tall+'px';
+    /* phones refuse very large pictures, so long emails are drawn a little smaller */
+    const canvas=await html2canvas(body,{scale:Math.min(2,Math.sqrt(16000000/(600*tall))),windowWidth:600,windowHeight:tall,backgroundColor:lk().bg});
+    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));
+    if(!blob)throw new Error('the email is too long for this device');
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=(String(v.name).replace(/[^\w ]+/g,'').trim()+' '+monthName(month)+' Lineup.png').trim();
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    if(missed.length)alert('Saved, but these pictures could not be copied from their links:\n'+missed.join('\n')+'\n\nAdd them with + Poster instead and download again.');
+    else toast('Picture downloaded.');
+  }catch(e){toast('Picture not made: '+e.message,true);}
+  if(frame)frame.remove();
+}
+function downloadPng(vk){
+  const v=venueList().find(x=>venueKey(x)===vk);if(!v)return;
+  if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
+  savePng(v);
 }
 
 /* ── answers ── */
@@ -616,7 +660,7 @@ function venuesHtml(list){
           (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">'+(c.once?'One-Time Pizazz Gig':'Stand-Alone Event')+' \u00b7 '+(c.mode==='free'?'Free':c.extra?E(money(c.extra))+' More \u00b7 Full Price '+E(money(c.rate))+' + '+E(money(c.extra))+' = '+E(money(c.price)):E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
             :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
-      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="test">Send Me A Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
+      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="png">Download PNG</button><button class="btn-sm" data-lu="test">Send Me A Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
     }
     return h+'</div>';
   }).join('');
@@ -685,6 +729,7 @@ document.addEventListener('click',function(ev){
   else if(a==='preview')preview(vk);
   else if(a==='send')send(vk);
   else if(a==='test')sendTest(vk);
+  else if(a==='png')downloadPng(vk);
   else if(a==='design')dzOpen();
   else if(a==='settings'){OPEN.set=true;draw();}
   else if(a==='setclose'){OPEN.set=false;draw();}
