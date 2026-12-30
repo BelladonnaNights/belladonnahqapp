@@ -210,7 +210,7 @@ const STD={
     kicker:'The',headline:'Entertainment Menu',edition:'Venue Partner Edition',hello:'Hey {name}!',
     note:'Here\u2019s a look at what\u2019s coming up for {month}. This includes our featured Pizazz Gigs, stand-alone events, and add-on opportunities you can bring to your venue.\n\nLet us know what you\u2019d like to book, add to your existing nights, or learn more about. We\u2019re happy to customize details for your space, crowd and schedule.',
     noteHead:'A Note For Your Venue',
-    pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'Included in your weekly {gig} gigs',
+    pzHead:'This Month\u2019s Featured Events',pzTag:'Pizazz Gig',included:'Included in your weekly {gig} gigs',inclTag:'Included',
     runOne:'Want to run one as a one-time gig? Tap Add To My Venue to choose your date.',
     optOut:'If you\u2019d like to opt out of any of these, just reply to this email and let us know.',
     once:'Would you want to run this as a one-time gig? It is {price}. If you want it, choose a date here.',
@@ -311,12 +311,13 @@ function emailHtml(v,token,srcFor,sample){
     const body=head('fName',(it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B('fName')+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
-      (open?(pz?(c.mode!=='paid'?txt('This one is included, at no extra cost.',13,L.good,'font-weight:bold;margin-top:7px'):txt(money(c.price),16,L.text,'font-weight:bold;margin-top:7px')):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))+bookBtn(it,pz)
-        :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
+      (open?(pz?(c.mode!=='paid'?txt('This one is included, at no extra cost.',13,L.good,'font-weight:bold;margin-top:7px'):txt(money(c.price),16,L.text,'font-weight:bold;margin-top:7px')):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))
+        :c.type==='pizazz'?''
         :wd('booked')?'<div style="margin-top:9px"><span style="'+fam('fBtn')+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
-    /* two to a row, dropping to one on a narrow phone */
-    if(two)return img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div>';
-    return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr>')+'</div>';
+    /* the button sits apart from the words, so two side by side line up; a gig they already run says so just above it */
+    const foot=open?bookBtn(it,pz):c.type==='pizazz'?txt(wd('inclTag'),12,L.good,'font-style:italic;margin-top:9px')+bookBtn(it,true).replace('margin-top:11px','margin-top:4px'):'';
+    if(two)return [img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div>',foot.replace(/text-align:left/g,'text-align:center')];
+    return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+foot+'</td></tr>')+'</div>';
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
     wide(art('head')||ART+'head.jpg','Belladonna Entertainment','https://www.belladonnanights.com',L.sz_head);
@@ -342,9 +343,12 @@ function emailHtml(v,token,srcFor,sample){
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+
       (()=>{
       if(some.length===3)return some.map((x,i)=>row(x,i,some)).join('');
-      const cell=(x,i,solo)=>'<td width="50%" align="center"'+(solo?' colspan="2"':'')+' style="width:50%;vertical-align:top;padding:14px '+(solo?'25%':'9px')+' 18px;text-align:center">'+row(x,i,some,true)+'</td>';
+      const cell=(html,solo,pad,valign)=>'<td width="50%" align="center"'+(solo?' colspan="2"':'')+' style="width:50%;vertical-align:'+valign+';padding:'+pad[0]+'px '+(solo?'25%':'9px')+' '+pad[1]+'px;text-align:center">'+html+'</td>';
       const grid=(a,from)=>{let rows='';
-        for(let i=0;i<a.length;i+=2)rows+='<tr>'+(i+1<a.length?cell(a[i],from+i)+cell(a[i+1],from+i+1):cell(a[i],from+i,true))+'</tr>';
+        for(let i=0;i<a.length;i+=2){
+          const solo=i+1>=a.length,pair=a.slice(i,i+2).map((x,j)=>row(x,from+i+j,some,true));
+          rows+='<tr>'+pair.map(p=>cell(p[0],solo,[14,0],'top')).join('')+'</tr><tr>'+pair.map(p=>cell(p[1],solo,[0,18],'bottom')).join('')+'</tr>';
+        }
         return tbl(rows,'table-layout:fixed');};
       const mid=between?list.filter(x=>!isPz(x.c)).map(bannerHtml).join(''):'';
       if(!mid)return grid(some,0);
@@ -417,7 +421,7 @@ const YOURS=['subject','hello','note','closing','sign'];
 const MONTH_KEYS=[['subject','Subject Line'],['headline','Headline'],['note','A Note Under The Headline',1],['closing','Last Line',1]];
 const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting',1],['headline','Headline'],['note','A Note Under The Headline',1]]],
   ['Title And Greeting',[['kicker','Small Word Above The Title'],['edition','Line Under The Month'],['noteHead','Venue Note Heading']]],
-  ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['included','They Already Run This Gig',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
+  ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['inclTag','Word Above The Button'],['included','They Already Run This Gig, On Their Reply Page',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
   ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
   ['Pricing And Venue Notes',[['priceEvents','Price List: Events Label'],['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
