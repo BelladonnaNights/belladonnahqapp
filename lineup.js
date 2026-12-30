@@ -337,15 +337,16 @@ function emailHtml(v,token,srcFor,sample){
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
     else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+
-      /* said once for the whole section, not on every card */
-      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px 0;text-align:center')).join('')+(()=>{
+      (()=>{
       if(some.length===3)return some.map((x,i)=>row(x,i,some)).join('');
       const grid=(a,from)=>'<div style="text-align:center;font-size:0">'+a.map((x,i)=>row(x,from+i,some,true)).join('')+'</div>';
       const mid=between?list.filter(x=>!isPz(x.c)).map(bannerHtml).join(''):'';
       if(!mid)return grid(some,0);
       const cut=2*Math.floor(some.length/4);
       return grid(some.slice(0,cut),0)+mid+grid(some.slice(cut),cut);
-    })();}
+    })()+
+      /* said once for the whole section, not on every card */
+      [some.some(x=>x.c.mode!=='inc')?say('runOne'):'',v.outreach?'':say('optOut')].map((t,i)=>txt(t,i?12:L.textSize,i?L.soft:L.text,'padding:'+(i?4:14)+'px 24px '+(i?14:0)+'px;text-align:center')).join('');}
     else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
       /* an event with its own banner shows as that banner; the rest follow as usual */
       const rest=[];let shown=false;
