@@ -15163,7 +15163,7 @@ document.addEventListener('click',function(e){
 window.ogRefresh=refresh;
 
 /* ── people rows (add as many as needed) ── */
-function vcRow(p){p=p||{};var f=function(k,l){return '<label class="ph-l vc-'+k+'"><span>'+l+'</span><input class="form-input" data-pp="'+k+'" value="'+q(p[k])+'"></label>';};return '<div class="pp-row vc-row">'+f('role','Title')+f('name','Name')+f('phone','Phone')+f('email','Email')+'<button type="button" class="btn-sm vc-x" data-ppact="del" aria-label="Remove contact" title="Remove">✕</button></div>';}
+function vcRow(p){p=p||{};var f=function(k,l){return '<label class="ph-l vc-'+k+'"><span>'+l+'</span><input class="form-input" data-pp="'+k+'" value="'+q(p[k])+'"></label>';};return '<div class="pp-row vc-row">'+f('name','Name')+f('role','Title')+f('phone','Phone')+f('email','Email')+'<button type="button" class="btn-sm vc-x" data-ppact="del" aria-label="Remove contact" title="Remove">✕</button></div>';}
 /* Owner and Manager rows are stored in their own fields so the rest of HQ keeps seeing them */
 const VC_MAIN=[['owner','Owner'],['manager','Manager']];
 function vcRows(box,people){
@@ -15223,7 +15223,7 @@ window.pfBlockHtml=function(o){
       '<div class="vm-grid" style="margin-top:.6rem">'+inp('website','Website','')+'</div>';
   }
   return h('Business contact')+grid(inp('phone','Business phone','','tel')+inp('email','Business email','','email')+inp('contactName','Main contact','Who we deal with'))+
-    h('Owner and manager')+grid(inp('owner','Owner','Name')+inp('ownerPhone','Owner phone','','tel')+inp('ownerEmail','Owner email','','email')+inp('manager','Manager','Name')+inp('managerPhone','Manager phone','','tel')+inp('managerEmail','Manager email','','email'))+
+    h('Owner and manager')+[['owner','Owner'],['manager','Manager']].map(function(p){return '<div class="pf-person">'+inp(p[0],p[1],'')+inp(p[0]+'Phone',p[1]+' phone','','tel')+inp(p[0]+'Email',p[1]+' email','','email')+'</div>';}).join('')+
     h('Other people (add as many as you need)')+window.ppBox(I.people,V.people,o.peopleFn,o.peopleArg)+
     '<div class="form-group" style="margin-top:.6rem"><label class="form-label">Other contacts (notes)</label><textarea class="form-textarea" id="'+I.otherContacts+'" style="min-height:3rem;resize:vertical"'+A('otherContacts')+'>'+q(V.otherContacts)+'</textarea></div>'+
     h('Online')+grid(soc('instagram','igFollowers','igHeart','Instagram','@handle or link')+soc('facebook','fbFollowers','fbHeart','Facebook','Page link or name'),340)+
@@ -17322,8 +17322,12 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 })();
 </script>
 <style id="venue-contacts-css">
-.vc-box .vc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr) 2.4rem;gap:.5rem;align-items:end;margin-bottom:.45rem}
+.vc-box .vc-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) 2.4rem;gap:.5rem;align-items:end;margin-bottom:.45rem}
 .vc-box .vc-row .form-input{width:100%;box-sizing:border-box;height:2.4rem}
+.pf-person{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);gap:.7rem;margin-bottom:.6rem}
+.pf-person .form-group{margin-bottom:0;min-width:0}
+.pf-person .form-input{width:100%;box-sizing:border-box;height:2.4rem}
+@media(max-width:600px){.pf-person{grid-template-columns:minmax(0,1fr)}}
 .vc-box .vc-row:not(:first-child) .ph-l>span{display:none}
 .vc-box .vc-x{width:2.4rem;height:2.4rem;padding:0;justify-self:end}
 @media(max-width:700px){
@@ -17459,6 +17463,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=33"></script>
-<script src="crm.js?v=7"></script>
+<script src="crm.js?v=8"></script>
 </body>
 </html>

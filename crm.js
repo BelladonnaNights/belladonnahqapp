@@ -168,7 +168,7 @@ function page(){
       (t==='prospect'?'<button class="btn-sm btn-gold" data-cr="tolead">Move To Leads</button>':'<button class="btn-sm btn-gold" data-cr="tovenue">Transfer To Our Venues</button>'+(r.stage==='signed'||r.stage==='active'?'':'<button class="btn-sm" data-cr="toprospect">Move Back To Prospects</button>'))+'</div>');
   }
   h+=block('Main Contact',fld(r,'contactName','Name')+fld(r,'email','Email','email')+fld(r,'phone','Phone','tel'));
-  h+=block('Owner And Manager','<div class="cr-two">'+fld(r,'owner','Owner')+fld(r,'manager','Manager')+fld(r,'ownerEmail','Owner Email','email')+fld(r,'managerEmail','Manager Email','email')+fld(r,'ownerPhone','Owner Phone','tel')+fld(r,'managerPhone','Manager Phone','tel')+'</div>');
+  h+=block('Owner And Manager',[['owner','Owner'],['manager','Manager']].map(p=>'<div class="cr-two">'+fld(r,p[0],p[1])+fld(r,p[0]+'Phone',p[1]+' Phone','tel')+fld(r,p[0]+'Email',p[1]+' Email','email')+'</div>').join(''));
   const ppl=Array.isArray(r.people)?r.people.filter(p=>p&&(p.name||p.email||p.phone)):[];
   if(ppl.length)h+=block('More Contacts',ppl.map(p=>'<div class="cr-row"><span><b>'+E(p.name||p.email||p.phone)+'</b><small>'+E([p.role||p.title,p.email,p.phone].filter(Boolean).join(' \u00b7 '))+'</small></span></div>').join(''));
   h+=block('The Place',fld(r,'city','City')+fld(r,'address','Address')+fld(r,'hours','Hours','area')+fld(r,'website','Website')+fld(r,'instagram','Instagram')+fld(r,'facebook','Facebook'));
