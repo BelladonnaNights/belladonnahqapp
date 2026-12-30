@@ -799,13 +799,14 @@ async function sendOne(v,test){
   if(test)return;
   M.sent=M.sent||{};M.sent[venueKey(v)]={at:Date.now(),to};save();
 }
-/* a test goes only to Ahnna: its own reply page, never counted as the venue's answer and never marked sent */
+/* a test goes only to the address in Send Test To: its own reply page, never counted as the venue's answer and never marked sent */
 const TEST_TO='ahnna@belladonnanights.com';
+const testTo=()=>MAIL.testTo||TEST_TO;
 async function sendTest(vk){
   const v=findV(vk);if(!v)return;
   if(!MAIL.url){OPEN.set=true;draw();toast('Set up sending first, in Settings.',true);return;}
   if(!included(v).length){toast('Pick at least one event for '+v.name+'.',true);return;}
-  try{toast('Sending a test to you\u2026');await sendOne(v,TEST_TO);toast('Test sent to '+TEST_TO+'.');}
+  try{const who=testTo();toast('Sending a test to '+who+'\u2026');await sendOne(v,who);toast('Test sent to '+who+'.');}
   catch(e){toast('Not sent: '+e.message,true);}
 }
 async function send(vk){
@@ -1044,7 +1045,8 @@ function venuesHtml(list,who){
           (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">'+(c.once?'One-Time Pizazz Gig':'Stand-Alone Event')+' \u00b7 '+(c.mode==='free'?'Free':c.extra?E(money(c.extra))+' More \u00b7 Full Price '+E(money(c.rate))+' + '+E(money(c.extra))+' = '+E(money(c.price)):E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
             :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
-      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="png">Download PNG</button><button class="btn-sm" data-lu="test">Send Me A Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
+      h+='<div class="lu-sec">Send Test To</div><input class="form-input" type="email" data-f="testto" value="'+E(testTo())+'">';
+      h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="png">Download PNG</button><button class="btn-sm" data-lu="test">Send Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
     }
     return h+'</div>';
   }).join('');
@@ -1140,6 +1142,11 @@ document.addEventListener('change',function(ev){
     const u=el.value.trim();
     if(u&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){toast('That should start with https://script.google.com and end in /exec',true);return;}
     MAIL.url=u;writeHq('lineup-mail',MAIL);draw();toast('Saved.');
+  }
+  else if(f==='testto'){
+    const to=el.value.trim();
+    if(to&&!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(to)){toast('That does not look like an email address.',true);el.value=testTo();return;}
+    MAIL.testTo=to;writeHq('lineup-mail',MAIL);el.value=testTo();
   }
   else if(f==='poster'){if(el.files&&el.files[0])addPoster(key,el.files[0]);}
   else if(f==='banner'){if(el.files&&el.files[0])addBanner(key,el.files[0]).then(draw);}
