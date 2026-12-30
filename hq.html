@@ -16770,7 +16770,11 @@ function invoiceHelper(byM,cur,t){
 /* QuickBooks matching runs quietly. Only a payment with no match shows, next to the person or venue it belongs to. */
 function qbOpen(dir){return qb().list.filter(function(p){return !p.units&&!p.done&&(dir==='in')===(p.dir==='in');}).sort(function(a,b){return String(b.d||'').localeCompare(String(a.d||''));});}
 function qbRow(p){
-  return '<div class="mn-line"><span class="mn-date">'+E(day(p.d))+'</span><span><b>'+(p.dir==='in'?E(p.who)+' paid you':'Sent in QuickBooks')+'</b><br><span class="mn-mut">No matching night found</span></span><span class="mn-end">'+money(p.amt)+'</span><div class="mn-row mn-full">'+btn('qbadd',p.id,p.dir==='in'?'Add as other income':'Add to host pay')+btn('qbskip',p.id,'Set aside')+'</div></div>';
+  /* a host payment is listed by the night written in its memo, not by the day the money goes out */
+  var night=p.dir==='out'?memoDates(p.memo,p.d)[0]:'';
+  var title=p.dir==='in'?E(p.who)+' paid you':night?E(p.memo):'Sent in QuickBooks';
+  var sub=night?'No night on '+E(day(night))+' for them in HQ. QuickBooks payment dated '+E(day(p.d))+'.':'No matching night found';
+  return '<div class="mn-line"><span class="mn-date">'+E(day(night||p.d))+'</span><span><b>'+title+'</b><br><span class="mn-mut">'+sub+'</span></span><span class="mn-end">'+money(p.amt)+'</span><div class="mn-row mn-full">'+btn('qbadd',p.id,p.dir==='in'?'Add as other income':'Add to host pay')+btn('qbskip',p.id,'Set aside')+'</div></div>';
 }
 var lastFound=null;
 function qbSetup(){
@@ -17198,7 +17202,7 @@ function act(a,k,el){
     var qp=qb().list.find(function(p){return p.id===k;});if(!qp)return;
     if(a!=='qbadd')qp.done='skip';
     else if(qp.dir==='in'){M.other.push({id:uid(),date:qp.d,desc:qp.who,amt:qp.amt,sent:qp.d,paid:qp.d,method:'QuickBooks',check:qp.no});qp.done='added';}
-    else{var hn=(typeof roster!=='undefined'?roster:[]).find(function(h){return firstName(h.name)===firstName(qp.who);});M.hist.push({id:uid(),d:qp.d,v:'',t:'Other pay',h:hn?hn.name:qp.who,fee:0,pay:qp.amt,vp:null,hp:true,hpd:qp.d,hm:'QuickBooks',n:''});qp.done='added';}
+    else{var hn=(typeof roster!=='undefined'?roster:[]).find(function(h){return firstName(h.name)===firstName(qp.who);});var nd=memoDates(qp.memo,qp.d)[0];M.hist.push({id:uid(),d:nd||qp.d,v:'',t:nd?String(qp.memo):'Other pay',h:hn?hn.name:qp.who,fee:0,pay:qp.amt,vp:null,hp:true,hpd:qp.d,hm:'QuickBooks',n:''});qp.done='added';}
     saveM();render();return;
   }
   if(a==='goto'){var gp=k.split(':');k=gp[0];view=k==='hosts'||gp[1]==='hno'?'pay':({sum:'months',records:'records',bills:'bills'})[k]||'money';if(view==='records'&&gp[1])FLT={m:'',v:'',h:'',s:gp[1]};render();window.scrollTo(0,0);return;}
