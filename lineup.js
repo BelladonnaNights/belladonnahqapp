@@ -229,7 +229,7 @@ const STD={
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
-  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#160c0d',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:240,radius:8,btnShape:'soft'},
+  look:{bg:'#fbf4e6',card:'#fffaf0',border:'#e3d3b4',text:'#221a17',soft:'#6b5d52',accent:'#4a0f24',good:'#14543a',btn:'#4a0f24',btnText:'#ffffff',gold:'#e8cd92',dark:'#160c0d',font:'Trebuchet',headFont:'Georgia',sz_head:100,sz_title:100,sz_pz:100,sz_ev:100,sz_price:100,sz_notes:100,sz_footer:100,sz_btnPz:190,sz_btnEv:190,sz_btnBook:190,sz_seal:56,btnSize:13,headSize:50,nameSize:19,textSize:14,pic:200,radius:8,btnShape:'soft'},
   blocks:[{id:'top',type:'top'},{id:'pizazz',type:'pizazz'},{id:'events',type:'events'},{id:'prices',type:'prices'},{id:'vnotes',type:'vnotes'},{id:'closing',type:'closing'},{id:'sign',type:'sign'}]
 };
 /* her brand fonts: live in the preview and the picture; headings go out as pictures so every inbox shows them */
@@ -292,10 +292,11 @@ function emailHtml(v,token,srcFor,sample){
   const tab=t=>t?'<div style="padding:16px 20px 4px;text-align:center"><div'+bf+' style="'+S+'display:inline-block;background:'+L.gold+';color:'+L.text+';font-size:15px;'+B+'letter-spacing:2px;text-transform:uppercase;padding:6px 22px;border-radius:4px">'+E(t)+'</div></div>':'';
   const btn=(t,href,bg,color,edge)=>t?'<a href="'+href+'" style="'+F+'display:inline-block;background:'+bg+';border:1px solid '+edge+';color:'+color+';font-size:'+L.btnSize+'px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:'+Math.round(L.btnSize*.85)+'px '+Math.round(L.btnSize*1.4)+'px;border-radius:'+radius+'px">'+E(t)+'</a>':'';
   const when=c=>day(c.date)+(clock(c.time)?' \u00b7 '+clock(c.time):'');
-  const row=({it,c},i,some)=>{
+  const row=({it,c},i,some,two)=>{
     const src=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it)),pz=isPz(c),open=c.mode!=='inc';
     /* posters are 4:5 */
-    const pic=src?'<td width="42%" style="width:42%;vertical-align:top;padding:0 14px 0 0"><img src="'+src+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;border-radius:'+L.radius+'px;border:0"></td>':'';
+    const img=src?'<img src="'+src+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;margin:0 auto;border-radius:'+L.radius+'px;border:0">':'';
+    const pic=src?'<td width="'+(L.pic+14)+'" style="width:'+Math.round((L.pic+14)/6)+'%;vertical-align:top;padding:0 14px 0 0">'+img+'</td>':'';
     const body=head((it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B+'text-transform:uppercase;line-height:1.25')+
       (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
@@ -305,6 +306,8 @@ function emailHtml(v,token,srcFor,sample){
           (wd('no')?'<div style="margin-top:7px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:11px;color:'+L.soft+';text-decoration:underline">'+E(wd('no'))+'</a></div>':'')
         :c.type==='pizazz'?txt(inclLine(c),13,L.good,'font-weight:bold;margin-top:7px')
         :wd('booked')?'<div style="margin-top:9px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:'+L.good+';font-size:12px;font-weight:bold;padding:5px 12px;border-radius:20px">'+E(wd('booked'))+'</span></div>':'');
+    /* two to a row, dropping to one on a narrow phone */
+    if(two)return '<div style="display:inline-block;width:100%;max-width:300px;vertical-align:top;box-sizing:border-box;padding:14px 14px 18px;text-align:center">'+img+'<div style="margin-top:'+(img?10:0)+'px">'+body.replace(/text-align:left/g,'text-align:center')+'</div></div>';
     return '<div style="padding:14px 20px;'+(i<some.length-1?'border-bottom:1px solid '+L.border:'')+'">'+tbl('<tr>'+pic+'<td style="vertical-align:top;text-align:left">'+body+'</td></tr>')+'</div>';
   };
   let h='<div style="background:'+L.bg+';max-width:600px;margin:0 auto">'+
@@ -321,8 +324,15 @@ function emailHtml(v,token,srcFor,sample){
         head(monthWord(),20,L.accent,B+'letter-spacing:6px;text-transform:uppercase')+flanked(W.edition,14,L.accent,3)+'</div>'+
         '<div style="padding:14px 24px 18px">'+tbl('<tr><td '+(card?'width="54%" ':'')+'style="vertical-align:top;text-align:left'+(card?';width:54%;padding-right:14px;border-right:1px solid '+L.border:'')+'">'+hi+'</td>'+(card?'<td style="vertical-align:top;padding-left:14px;text-align:left">'+card+'</td>':'')+'</tr>')+'</div>';
     }
-    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+some.map(row).join('');}
-    else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(some.length)h+=(art('ev')?wide(art('ev'),say('evHead'),'',L.sz_ev):tab(say('evHead')))+some.map(row).join('');}
+    else if(b.type==='pizazz'){const some=list.filter(x=>isPz(x.c));if(some.length)h+=(art('pz')?wide(art('pz'),say('pzHead'),'',L.sz_pz):band(say('pzHead')))+'<div style="text-align:center;font-size:0">'+some.map((x,i)=>row(x,i,some,true)).join('')+'</div>';}
+    else if(b.type==='events'){const some=list.filter(x=>!isPz(x.c));if(!some.length)return;
+      /* her own banner already shows its event, so that one is not repeated underneath */
+      const star=art('ev')?(DES.evFor?some.find(x=>x.it.key===DES.evFor):some[0]):null,covers=star&&star.c.mode!=='inc';
+      const rest=covers?some.filter(x=>x!==star):some;
+      if(covers)h+=wide(art('ev'),star.it.name+' \u00b7 '+priceWord(star.c),link('&amp;yes='+encodeURIComponent(star.it.key)),L.sz_ev);
+      else h+=tab(say('evHead'));
+      h+=rest.map((x,i)=>row(x,i,rest)).join('');
+    }
     else if(b.type==='prices'){
       if(list.length)h+=(art('price')?wide(art('price'),say('priceHead'),'',L.sz_price):tab(say('priceHead')))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
         '<tr><td style="'+F+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+F+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
@@ -445,6 +455,11 @@ function dzPoint(e){
 }
 /* how big each picture shows: buttons and the seal in pixels, wide pieces as a share of the email */
 const SIZES={btnPz:[90,340],btnEv:[90,340],btnBook:[90,340],seal:[30,170]};
+const standAlone=()=>items().filter(it=>{const l=lib(it);return !l.pz||gameOf(it)==='sep';});
+function bannerFor(){
+  const list=standAlone();if(!list.length)return '';
+  return '<label class="lu-l">This Banner Is For</label><select class="form-input" data-evfor>'+list.map(it=>'<option value="'+E(it.key)+'"'+((DES.evFor||list[0].key)===it.key?' selected':'')+'>'+E(it.name)+'</option>').join('')+'</select>';
+}
 function sizeRow(k){const r=SIZES[k]||[30,100],v=lk()['sz_'+k];return '<label class="lu-l">Size</label><input type="range" min="'+r[0]+'" max="'+r[1]+'" value="'+v+'" data-l="sz_'+k+'" style="width:100%">';}
 function dzControls(){
   const box=document.querySelector('#luDz .dz-ctl');if(!box)return;
@@ -452,7 +467,7 @@ function dzControls(){
   let h='<div class="dz-tabs">'+[['art','Pictures'],['words','Words'],['look','Look'],['layout','Layout']].map(t=>'<button class="btn-sm'+(DZ.tab===t[0]?' btn-gold':'')+'" data-dz="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
   if(DZ.tab==='art'){
     h+=ARTS.map(([k,label,size])=>{const d=POSTERS[artId(k)];return '<div class="lu-card"><div class="dz-row"><b>'+label+'</b><small>'+size+'</small></div>'+(d?'<img class="dz-pic" src="'+d+'" alt="">':'')+
-      '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div>'+(artId(k)||k==='head'?sizeRow(k):'')+'</div>';}).join('');
+      '<div class="lu-btns"><label class="btn-sm lu-up">'+(artId(k)?'Change Picture':'Upload A PNG')+'<input type="file" accept="image/*" data-art="'+k+'"></label>'+(artId(k)?'<button class="btn-sm" data-dz="artdel" data-k="'+k+'">Remove</button>':'')+'</div>'+(k==='ev'&&artId(k)?bannerFor():'')+(artId(k)||k==='head'?sizeRow(k):'')+'</div>';}).join('');
   }else if(DZ.tab==='words'){
     const own=['subject','headline','note','closing'].filter(k=>M[k]);
     if(own.length)h+='<div class="lu-none">'+E(monthName(month))+' has its own words in Settings, and those show instead.</div>';
@@ -463,7 +478,7 @@ function dzControls(){
     const range=(k,label,min,max)=>'<label>'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+L[k]+'" data-l="'+k+'"></label>';
     h+='<div class="lu-sec">Colors</div><div class="dz-grid">'+COLORS.map(c=>'<label>'+c[1]+'<input type="color" data-l="'+c[0]+'" value="'+L[c[0]]+'"></label>').join('')+'</div>'+
       '<div class="lu-sec">Style</div><div class="dz-grid">'+pick('headFont','Heading Font',Object.keys(FONTS).map(f=>[f,f]))+pick('font','Body Font',Object.keys(FONTS).map(f=>[f,f]))+pick('btnShape','Button Shape',[['round','Round'],['soft','Soft Corners'],['square','Square']])+'</div>'+
-      '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Title',30,64)+range('nameSize','Event Names',16,34)+range('textSize','Body Text',12,20)+range('pic','Poster Size',180,260)+range('radius','Box Corners',0,32)+range('btnSize','Typed Button Size',10,20)+'</div>';
+      '<div class="lu-sec">Sizes</div><div class="dz-grid">'+range('headSize','Title',30,64)+range('nameSize','Event Names',16,34)+range('textSize','Body Text',12,20)+range('pic','Poster Size',140,260)+range('radius','Box Corners',0,32)+range('btnSize','Typed Button Size',10,20)+'</div>';
   }else{
     const B=blocks(),names={top:'Title And Greeting',prices:'Pricing At A Glance',vnotes:'Venue Notes',pizazz:'Pizazz Gigs',events:'Stand-Alone Events',closing:'Last Line',sign:'Sign-Off',text:'Your Text',image:'Your Picture'};
     h+=B.map((b,i)=>'<div class="lu-card" data-b="'+b.id+'"><div class="dz-row"><b>'+names[b.type]+'</b><button class="btn-sm" data-dz="up"'+(i?'':' disabled')+'>\u2191</button><button class="btn-sm" data-dz="down"'+(i<B.length-1?'':' disabled')+'>\u2193</button>'+
@@ -520,13 +535,14 @@ function dzInput(e){
 }
 async function dzChange(e){
   const el=e.target,d=el.dataset;
+  if('evfor' in d){DES.evFor=el.value;saveDes();dzPreview();return;}
   if('dzv' in d){DZ.venue=el.value;await loadPosters(items().map(posterOf));dzPreview();return;}
   if(d.art){
     if(!el.files||!el.files[0])return;
     try{
       toast('Adding picture\u2026');
       const k=d.art,size=ARTS.find(a=>a[0]===k)[2],raw=await artData(el.files[0],parseInt(size,10)),data=TRIM.includes(k)?await trimPic(raw):raw,pid='lp_'+rand(20);
-      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});saveDes();dzControls();dzPreview();toast('Picture added.');
+      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});if(k==='ev'){const first=standAlone()[0];DES.evFor=first?first.key:'';}saveDes();dzControls();dzPreview();toast('Picture added.');
     }catch(err){toast('Picture not saved: '+err.message,true);}
     return;
   }
