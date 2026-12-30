@@ -51,22 +51,23 @@ const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m
 const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
 let D=null,picks={},dates={},note='',dirty=false,imgs={};
 function draw(){
-  const inc=D.items.filter(i=>i.mode==='inc'),add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{};
+  const add=D.items.filter(i=>i.mode!=='inc'),done=D.confirmed||{},isPz=i=>i.once||i.type==='pizazz';
   const head=i=>((i.url||imgs[i.poster])?'<img src="'+E(i.url||imgs[i.poster])+'" alt="'+E(i.name)+'">':'')+'<div class="name">'+(i.pizazz?'★ ':'')+E(i.name)+'</div><div class="when">'+E(day(i.date))+(clock(i.time)?' · '+clock(i.time):'')+'</div>'+(i.blurb?'<div class="blurb">'+E(i.blurb)+'</div>':'')+(i.type==='pizazz'&&i.mode==='inc'?'<div class="price" style="color:#14543a">This is included in your weekly '+(/bingo|karaoke|trivia/i.test(i.night||'')?E(i.night.match(/bingo|karaoke|trivia/i)[0].toLowerCase())+' ':'')+'gigs!</div>':'');
   let h='<div class="hello">'+E(D.hello)+'</div><h1>'+E(D.headline)+'</h1>';
-  h+=inc.map(i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">You’re booked</div>')+'</div>').join('');
-  if(add.length){
+  const booked=i=>'<div class="card">'+head(i)+(i.type==='pizazz'?'':'<div class="chip">You’re booked</div>')+'</div>';
     const card=i=>{
       const p=picks[i.key];
       const m=D.month||'',last=m?new Date(+m.slice(0,4),+m.slice(5,7),0).getDate():31;
       const up=i.mode==='up',game=(/bingo|karaoke|trivia/i.exec(i.night||'')||[''])[0].toLowerCase();
-      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
+      return '<div class="card" data-k="'+E(i.key)+'">'+head(i)+(i.line?'<div class="when">'+E(i.line)+'</div>'+(i.full?'<div class="full">'+E(i.full)+'</div>':''):up?'<div class="when">Add this to your weekly '+(game?E(game)+' ':'')+'gig for just <b>'+E(i.price)+'</b> more.</div><div class="full">The full cost is '+E(i.full)+'.</div>':'<div class="when">This is an add-on event '+(i.mode==='paid'?'for <b>'+E(i.price)+'</b>':'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.</div>')+
         (done[i.key]||up?'':'<label>Date<input type="date" data-date'+(dates[i.key]?'':' class="d-empty"')+(m?' min="'+m+'-01" max="'+m+'-'+last+'"':'')+' value="'+E(dates[i.key]||'')+'"></label>')+
         (done[i.key]==='yes'?'<div class="chip">Confirmed</div>':done[i.key]==='no'?'<div class="when">We could not book this one. We will be in touch.</div>':
         '<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p==='yes'?'✓ Added':'Yes, add it')+'</button><button class="no'+(p==='no'?' on':'')+'" data-a="no">'+(p==='no'?'✓ not for us':'not for us')+'</button>')+'</div>';
     };
-    h+='<h2>Want to add more?</h2>';
-    h+=add.map(card).join('');
+  [['Pizazz Gigs',D.items.filter(isPz)],['Stand-Alone Events',D.items.filter(i=>!isPz(i))]].forEach(([t,L])=>{
+    if(L.length)h+='<h2>'+t+'</h2>'+L.map(i=>i.mode==='inc'?booked(i):card(i)).join('');
+  });
+  if(add.length){
     h+='<label for="n">Anything we should know?</label><textarea id="n">'+E(note)+'</textarea><button class="send" data-a="send"'+(dirty?'':' disabled')+'>Send my answers</button>';
     h+='<div class="msg" id="msg">'+(!dirty&&(D.details||{}).submitted?'Got it, thank you! We will confirm any add-ons before they are booked.':'')+'</div>';
   }

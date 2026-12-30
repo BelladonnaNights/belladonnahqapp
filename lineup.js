@@ -99,18 +99,20 @@ function nights(v){
 const nearest=(list,date)=>{const t=new Date((date||month+'-01')+'T12:00:00');return list.slice().sort((a,b)=>Math.abs(new Date(a.date+'T12:00:00')-t)-Math.abs(new Date(b.date+'T12:00:00')-t))[0];};
 const ownNight=(it,v)=>it.on.find(s=>sameVenue(v,s.venue,s.venueId))||null;
 const matching=(v,game)=>game==='sep'?[]:nights(v).filter(n=>game==='any'||plannerKindKey(n.kind)===game);
-/* The two boxes on the event decide who hears about it: Pizazz Gig = venues that already run that game
-   (on that night, included); Add-On Event = everyone else (their own day, at the add-on price).
-   Unticking a venue in its own list leaves it off. */
+/* The two boxes on the event decide who hears about it: Pizazz Gig = included for venues that already run
+   that game (on that night), offered to the rest as a one-time gig at the Price; Add-On Event = a stand-alone
+   event, showing how much more than their usual rate it is. Unticking a venue in its own list leaves it off. */
 const priceNum=v=>Number(String(v||'').replace(/[^0-9.]/g,''))||0;
 const rateNum=v=>Number((/\d+(\.\d+)?/.exec(String(v||'').replace(/,/g,''))||[0])[0]);
 function choice(v,it){
   const c=((M.picks||{})[venueKey(v)]||{})[it.key]||{},own=ownNight(it,v),game=gameOf(it),l=lib(it);
-  const runs=matching(v,game).length>0,applies=!!(own||(runs&&l.pz)||l.ao),on=c.on!=null?c.on:applies;
+  const pz=!!l.pz&&game!=='sep';
+  const runs=matching(v,game).length>0,applies=!!(own||pz||l.ao),on=c.on!=null?c.on:applies;
   let date=c.date||(own?own.date:it.date)||'',time=c.time||(own?own.time:it.time)||'',night='',type;
   /* a night already on this venue's schedule stays what it is there */
   if(own)type=isEvKind(own.gkind)?'event':'pizazz';
-  else type=runs&&(l.pz||!l.ao)?'pizazz':'event';
+  else type=runs&&(pz||!l.ao)?'pizazz':'event';
+  const once=!own&&!runs&&pz;
   if(type==='pizazz'){
     const L=matching(v,game);
     let n=c.date?nights(v).find(x=>x.date===c.date&&(!c.night||x.kind===c.night)):null;
@@ -119,21 +121,21 @@ function choice(v,it){
   }
   const price=l.price||'';
   let mode='',extra=0,rate=0,needRate='';
-  if(type==='pizazz'){
-    /* on their own gig night they only pay what is above their usual rate for that night */
-    const k=plannerKindKey(night);rate=k?rateNum((v.payAmounts||{})[k]):0;
-    if(priceNum(price)&&k){if(!rate)needRate=k;else extra=Math.max(0,priceNum(price)-rate);}
+  if(on)mode=type==='pizazz'||own?'inc':(String(price).trim()&&!priceNum(price)?'free':'paid');
+  /* a stand-alone event shows how much more it is than their usual rate */
+  if(mode==='paid'&&!once&&priceNum(price)){
+    const L=nights(v),n=L.find(x=>plannerKindKey(x.kind)===game)||L[0],k=n?plannerKindKey(n.kind):'';
+    if(k){rate=rateNum((v.payAmounts||{})[k]);if(!rate)needRate=k;else if(priceNum(price)>rate)extra=priceNum(price)-rate;}
   }
-  if(on)mode=type==='pizazz'?(extra?'up':'inc'):own?'inc':(String(price).trim()&&!priceNum(price)?'free':'paid');
   /* an add-on they have not booked has no date yet: the venue picks it */
   if(!own&&type==='event'){date='';time='';}
-  return {mode,date,time,type,night,game,price,extra,needRate,own:!!own,on};
+  return {mode,date,time,type,night,game,price,extra,needRate,once,own:!!own,on};
 }
 const included=v=>items().map(it=>({it,c:choice(v,it)})).filter(x=>x.c.mode);
 function problems(v){
   const out=[];
   included(v).forEach(({it,c})=>{
-    if((c.mode==='inc'||c.mode==='up')&&!c.date)out.push(it.name+' has no date');
+    if(c.mode==='inc'&&!c.date)out.push(it.name+' has no date');
     if(c.needRate)out.push(it.name+': type their '+c.needRate+' rate in the box beside it');
     if(c.mode==='paid'&&!priceNum(c.price))out.push(it.name+' has no price (type 0 if it is free)');
   });
@@ -202,9 +204,15 @@ function words(v){
 const br=s=>E(s).replace(/\n/g,'<br>');
 const gameWords=c=>{const k=plannerKindKey(c.night);return isGame(k)?k.toLowerCase()+' ':'';};
 const inclLine=c=>'This is included in your weekly '+gameWords(c)+'gigs!';
-const addLine=c=>c.mode==='up'?'Add this to your weekly '+gameWords(c)+'gig for just '+money(c.extra)+' more.':'This is an add-on event '+(c.mode==='paid'?'for '+money(c.price):'at no extra cost')+', on a day separate from your regular weekly gigs. If you want it, choose a date here.';
+const isPz=c=>c.once||c.type==='pizazz';
+const addLine=c=>c.once?'Would you want to run this as a one-time gig? It is '+(c.mode==='paid'?money(c.price):'no extra cost')+'. If you want it, choose a date here.'
+  :'This is a stand-alone event, on a day separate from your regular weekly gigs. '+(c.mode!=='paid'?'There is no extra cost.':c.extra?'It is '+money(c.extra)+' more than your usual gig.':'It is '+money(c.price)+'.')+' If you want it, choose a date here.';
+const fullLine=c=>!c.once&&c.extra?'The full cost is '+money(c.price)+'.':'';
+/* pizazz gigs first (included, then one-time), then stand-alone events (booked, then offered) */
+const inOrder=v=>included(v).sort((a,b)=>rankOf(a.c)-rankOf(b.c));
+const rankOf=c=>(isPz(c)?0:2)+(c.mode==='inc'?0:1);
 function emailHtml(v,token,srcFor){
-  const W=words(v),list=included(v),inc=list.filter(x=>x.c.mode==='inc'),add=list.filter(x=>x.c.mode!=='inc');
+  const W=words(v),list=inOrder(v);
   const link=q=>PAGE+'?v='+token+(q||'');
   const F="font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;";
   const img=(it,w)=>{const s=urlOf(it)?E(urlOf(it)):posterOf(it)&&srcFor(posterOf(it));return s?'<img src="'+s+'" width="'+w+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+w+'px;height:auto;margin:0 auto 12px;border-radius:12px;border:0">':'';};
@@ -216,27 +224,26 @@ function emailHtml(v,token,srcFor){
   let h='<div style="background:#fff6ea;padding:24px 12px"><div style="max-width:520px;margin:0 auto">';
   h+='<div style="text-align:center;margin-bottom:20px"><div style="'+F+'font-size:15px;color:#c2416b">'+E(W.hello)+'</div><div style="'+F+'font-size:34px;font-weight:bold;color:#2b2320;line-height:1.2;margin-top:8px">'+E(W.headline)+'</div>'+
     (W.note?'<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:12px">'+br(W.note)+'</div>':'')+'</div>';
-  inc.forEach(({it,c})=>{h+=card(img(it,488)+name(it)+sub(when(c))+about(it)+(c.type==='pizazz'
-    ?'<div style="'+F+'font-size:16px;font-weight:bold;color:#14543a;margin-top:8px">'+E(inclLine(c))+'</div>'
-    :'<div style="margin-top:10px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:#14543a;font-size:13px;font-weight:bold;padding:6px 16px;border-radius:20px">You\u2019re booked</span></div>'));});
-  if(add.length){
-    h+='<div style="'+F+'font-size:23px;font-weight:bold;color:#2b2320;text-align:center;margin:26px 0 14px">Want to add more?</div>';
-    add.forEach(({it,c})=>{
-      h+=card(img(it,488)+name(it)+about(it)+
-        (c.mode==='up'?sub(when(c)):'')+
-        '<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:8px">'+E(addLine(c))+'</div>'+
-        (c.mode==='up'?'<div style="'+F+'font-size:11px;color:#8a7f76;margin-top:4px">The full cost is '+E(money(c.price))+'.</div>':'')+
-        '<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:#2b2320;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:30px">'+(c.mode==='up'?'Yes, add it':'Choose a date')+'</a></div>'+
-        '<div style="margin-top:10px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:#8a7f76;text-decoration:underline">not for us</a></div>');
-    });
-  }
+  const heading=t=>'<div style="'+F+'font-size:23px;font-weight:bold;color:#2b2320;text-align:center;margin:26px 0 14px">'+t+'</div>';
+  const offer=(it,c)=>'<div style="'+F+'font-size:15px;line-height:1.6;color:#2b2320;margin-top:8px">'+E(addLine(c))+'</div>'+
+    (fullLine(c)?'<div style="'+F+'font-size:11px;color:#8a7f76;margin-top:4px">'+E(fullLine(c))+'</div>':'')+
+    '<div style="margin-top:12px"><a href="'+link('&amp;yes='+encodeURIComponent(it.key))+'" style="'+F+'display:inline-block;background:#2b2320;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 30px;border-radius:30px">Choose a date</a></div>'+
+    '<div style="margin-top:10px"><a href="'+link('&amp;no='+encodeURIComponent(it.key))+'" style="'+F+'font-size:12px;color:#8a7f76;text-decoration:underline">not for us</a></div>';
+  let section='';
+  list.forEach(({it,c})=>{
+    const s=isPz(c)?'Pizazz Gigs':'Stand-Alone Events';
+    if(s!==section){section=s;h+=heading(s);}
+    h+=card(img(it,488)+name(it)+(c.mode==='inc'?sub(when(c)):'')+about(it)+(c.mode!=='inc'?offer(it,c):c.type==='pizazz'
+      ?'<div style="'+F+'font-size:16px;font-weight:bold;color:#14543a;margin-top:8px">'+E(inclLine(c))+'</div>'
+      :'<div style="margin-top:10px"><span style="'+F+'display:inline-block;background:#e2f3ea;color:#14543a;font-size:13px;font-weight:bold;padding:6px 16px;border-radius:20px">You\u2019re booked</span></div>'));
+  });
   h+='<div style="'+F+'font-size:15px;line-height:1.7;color:#2b2320;margin:22px 0 16px">'+br(W.closing)+'</div>';
   h+='<div style="'+F+'font-size:14px;line-height:1.6;color:#6d625a">Ahnna<br>Belladonna Entertainment<br><a href="https://www.belladonnanights.com"><img src="'+LOGO+'" width="54" alt="Belladonna" style="display:block;margin:8px 0;border-radius:10px;border:0"></a><a href="https://www.belladonnanights.com" style="color:#c2416b">www.belladonnanights.com</a></div>';
   return h+'</div></div>';
 }
 function emailText(v,token){
   const W=words(v);
-  return W.hello+'\n'+W.headline+'\n\n'+included(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c)+(c.mode==='up'?' The full cost is '+money(c.price)+'.':''):c.type==='pizazz'?inclLine(c):'booked')+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
+  return W.hello+'\n'+W.headline+'\n\n'+inOrder(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c)+(fullLine(c)?' '+fullLine(c):''):c.type==='pizazz'?inclLine(c):'booked')+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
     '\n\nSee it all here: '+PAGE+'?v='+token+'\n\n'+W.closing+'\n\nAhnna\nBelladonna Entertainment\nwww.belladonnanights.com';
 }
 async function loadPosters(ids){
@@ -251,14 +258,14 @@ function tokenFor(v){
 }
 const recipients=v=>{const to=((M.picks||{})[venueKey(v)]||{})._to,list=contacts(v).map(c=>c.email);return to?to.filter(e=>list.includes(e)):[];};
 async function sendOne(v,test){
-  const list=included(v),to=test?[test]:recipients(v),W=words(v);
+  const list=inOrder(v),to=test?[test]:recipients(v),W=words(v);
   let token;
   if(test){M.testTokens=M.testTokens||{};const vk=venueKey(v);if(!M.testTokens[vk]){M.testTokens[vk]='ln_'+rand(24);save();}token=M.testTokens[vk];}
   else token=tokenFor(v);
   const ids=[...new Set(list.map(x=>posterOf(x.it)).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',venueName:v.name,month,headline:W.headline,hello:W.hello,
-    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):c.mode==='up'?money(c.extra):'',full:c.mode==='up'?money(c.price):'',poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
+    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||''})),
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
   const links={};list.forEach((x,i)=>{const u=urlOf(x.it);if(u)links['u'+i]={url:u,inHtml:E(u)};});
@@ -459,8 +466,7 @@ function venuesHtml(list){
         const c=choice(v,it);
         return '<div class="lu-pick" data-k="'+E(it.key)+'"><label class="lu-chk lu-name"><input type="checkbox" data-f="on"'+(c.mode?' checked':'')+'>'+E(it.name)+'</label>'+
           (c.needRate?'<label>Their '+E(c.needRate)+' Rate ($)<input class="form-input lu-price" inputmode="decimal" data-f="rate" data-kind="'+E(c.needRate)+'"></label>':'')+
-          (c.mode==='up'?'<small class="lu-none">'+E(money(c.extra))+' Extra \u00b7 Full Cost '+E(money(c.price))+'</small>':'')+
-          (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">Add-On Event \u00b7 '+(c.mode==='free'?'Free':E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
+          (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">'+(c.once?'One-Time Pizazz Gig':'Stand-Alone Event')+' \u00b7 '+(c.mode==='free'?'Free':c.extra?E(money(c.extra))+' More \u00b7 Full Cost '+E(money(c.price)):E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
             :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
       h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="test">Send Me A Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
