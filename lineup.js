@@ -7,7 +7,7 @@
 'use strict';
 const PAGE='https://belladonnanights.github.io/belladonnahqapp/lineup.html';
 const LOGO='https://belladonnanights.github.io/belladonnahqapp/logo.png';
-let month='',M=null,LIB={},MAIL={},REPLIES={},POSTERS={},OPEN={},ready=false,unsub=null,saveT=null;
+let month='',M=null,LIB={},MAIL={},REPLIES={},POSTERS={},OPEN={},CUT={},ready=false,unsub=null,saveT=null;
 
 const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const nk=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -228,7 +228,7 @@ const STD={
     aloneOut:'This is a full themed event we can bring to your venue. It is {price}. If you want it, choose a date here.',
     freeOut:'We would love to bring this to your venue at no cost. If you want it, choose a date here.',
     vnOut:'Events can be booked as a one-time night.\nWeekly karaoke, trivia and music bingo nights are available too.\nNeed something custom? Let us build it for your crowd.',
-    priceHead:'Pricing At A Glance',
+    priceGigs:'Pizazz Gigs',priceEvents:'Stand-Alone Events',priceHead:'Pricing At A Glance',
     vnHead:'Venue Notes',vn:'Events can be added to your existing weekly lineup.\nPizazz Gigs are enhancements (themed versions of karaoke, bingo or trivia).\nStand-alone events are larger, fully themed experiences.\nNeed something custom? Let us build it for your crowd.',
     closing:'Ready To Add An Event?',book:'Let\u2019s Book It',reply:'Questions? Just reply to this email\nor reach out directly.',
     sign:'Ahnna\nBelladonna Entertainment',web:'www.belladonnanights.com'},
@@ -358,8 +358,14 @@ function emailHtml(v,token,srcFor,sample){
       if(rest.length)h+=tab(say(shown?'evMore':'evHead'))+rest.map((x,i)=>row(x,i,rest)).join('');
     }
     else if(b.type==='prices'){
-      if(list.length)h+=(art('price')?wide(art('price'),say('priceHead'),'',L.sz_price):tab(say('priceHead')))+'<div style="margin:6px 24px 10px;border:1px solid '+L.accent+';border-radius:8px;padding:8px 14px">'+tbl(list.map(({it,c})=>
-        '<tr><td style="'+fam('fPrice')+'font-size:13px;color:'+L.text+';padding:4px 0;text-align:left;vertical-align:bottom">'+E(it.name)+'</td><td width="30%" style="vertical-align:bottom;padding:0 6px 7px"><div style="border-bottom:2px dotted '+L.soft+';height:0;font-size:0">&nbsp;</div></td><td style="'+fam('fPrice')+'font-size:13px;font-weight:bold;color:'+L.text+';text-align:right;white-space:nowrap;vertical-align:bottom;padding:4px 0">'+E(priceWord(c))+'</td></tr>').join(''))+'</div>';
+      /* a menu card: gigs and events listed apart, one ruled line each */
+      const line=({it,c},i)=>{const p=priceWord(c),inc=c.mode==='inc';
+        return '<tr><td style="'+fam('fName')+'font-size:15px;line-height:1.35;color:'+L.text+';padding:11px 8px 11px 0;text-align:left;vertical-align:middle'+(i?';border-top:1px solid '+L.border:'')+'">'+E(it.name)+'</td>'+
+          '<td style="'+fam('fPrice')+(inc?'font-size:12px;font-style:italic;color:'+L.good:'font-size:18px;font-weight:bold;color:'+L.accent)+';text-align:right;white-space:nowrap;vertical-align:middle;padding:11px 0'+(i?';border-top:1px solid '+L.border:'')+'">'+E(p||'\u2014')+'</td></tr>';};
+      const group=(label,a)=>a.length?'<div style="'+fam('fHead')+'font-size:11px;letter-spacing:3px;text-transform:uppercase;text-align:center;color:'+L.accent+';background:'+L.gold+';padding:5px 8px;border-radius:3px;margin:10px 0 2px">'+E(label)+'</div>'+tbl(a.map(line).join('')):'';
+      if(list.length)h+=(art('price')?'<div style="padding:8px 0 0">'+wide(art('price'),say('priceHead'),'',L.sz_price*(CUT[artId('price')]||1))+'</div>':tab(say('priceHead')))+
+        '<div style="margin:10px 24px 14px;border:2px solid '+L.accent+';border-radius:10px;padding:4px;background:'+L.card+'"><div style="border:1px solid '+L.gold+';border-radius:6px;padding:2px 16px 6px">'+
+        group(say('priceGigs'),list.filter(x=>isPz(x.c)))+group(say('priceEvents'),list.filter(x=>!isPz(x.c)))+'</div></div>';
     }
     else if(b.type==='vnotes'){
       const lines=String(wd(v.outreach?'vnOut':'vn')).split('\n').map(x=>fill(x,vars)).filter(Boolean);
@@ -399,7 +405,7 @@ const FIELDS=[['Top Of The Email',[['subject','Subject Line'],['hello','Greeting
   ['Pizazz Gigs',[['pzHead','Section Heading'],['runOne','Line Above The Gigs',1],['optOut','Opt Out Line',1],['included','They Already Run This Gig',1],['once','One-Time Gig, On Their Reply Page',1],['onceFree','No Cost Gig, On Their Reply Page',1]]],
   ['Stand-Alone Events',[['evHead','Section Heading'],['evMore','Heading Under A Banner'],['evButton','Yes Button'],['more','Costs More Than Their Usual Gig',1],['moreFull','The Math Under It',1],['alone','Full Price Only',1],['free','No Extra Cost',1],['booked','Already Booked Label']]],
   ['For Prospects And Leads',[['edOut','Line Under The Month'],['noteOut','Greeting Message',1],['onceOut','Pizazz Gig With A Price',1],['aloneOut','Stand-Alone Event With A Price',1],['freeOut','No Cost',1],['vnOut','Notes, One Per Line',1]]],
-  ['Pricing And Venue Notes',[['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
+  ['Pricing And Venue Notes',[['priceGigs','Price List: Gigs Label'],['priceEvents','Price List: Events Label'],['priceHead','Pricing Heading'],['vnHead','Venue Notes Heading'],['vn','Venue Notes, One Per Line',1]]],
   ['Buttons And Ending',[['button','Pizazz Yes Button'],['closing','Last Line',1],['book','Bottom Button'],['reply','Under The Bottom Button',1],['sign','Sign-Off',1],['web','Website']]]];
 const FILLS=[['venue','Venue Name'],['name','First Name'],['month','Month'],['price','Full Price'],['more','Extra Amount'],['usual','Usual Price'],['gig','Gig Type']];
 const COLORS=[['bg','Background'],['card','Note Box'],['border','Divider Lines'],['text','Main Text'],['soft','Small Text'],['accent','Headings And Bands'],['good','Included Text'],['btn','Button'],['btnText','Button Text'],['gold','Gold Accents'],['dark','Bottom Background']];
@@ -624,7 +630,7 @@ async function dzChange(e){
     try{
       toast('Adding picture\u2026');
       const k=d.art,size=ARTS.find(a=>a[0]===k)[2],raw=await artData(el.files[0],parseInt(size,10)),data=TRIM.includes(k)?await trimPic(raw):raw,pid='lp_'+rand(20);
-      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=data;DES.art=Object.assign({},DES.art||{},{[k]:pid});saveDes();dzControls();dzPreview();toast('Picture added.');
+      await portal(pid).set({type:'lineupPoster',img:data});POSTERS[pid]=k==='price'?await cutHead(pid,data):data;DES.art=Object.assign({},DES.art||{},{[k]:pid});saveDes();dzControls();dzPreview();toast('Picture added.');
     }catch(err){toast('Picture not saved: '+err.message,true);}
     return;
   }
@@ -676,19 +682,27 @@ async function asJpeg(data,behind){
   return c.toDataURL('image/jpeg',.92);
 }
 const TRIM=['btnPz','btnEv','btnBook','seal'];
-async function trimPic(data){
+async function trimPic(data,flat){
   try{
     const i=await readPic(data),c=document.createElement('canvas');c.width=i.width;c.height=i.height;
     const g=c.getContext('2d');g.drawImage(i,0,0);const p=g.getImageData(0,0,c.width,c.height).data;
     let l=c.width,t=c.height,r=-1,b=-1;
-    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>12){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;}
+    /* flat: a plain one-colour surround counts as empty too */
+    const same=n=>flat&&p[3]>250&&Math.abs(p[n]-p[0])+Math.abs(p[n+1]-p[1])+Math.abs(p[n+2]-p[2])<24;
+    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>12&&!same((y*c.width+x)*4)){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;}
     if(r<0||(l===0&&t===0&&r===c.width-1&&b===c.height-1))return data;
     const o=document.createElement('canvas');o.width=r-l+1;o.height=b-t+1;o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);
     return o.toDataURL('image/png');
   }catch(e){return data;}
 }
+/* the price heading picture loses its empty border but keeps the size it showed at */
+async function cutHead(id,data){
+  const t=await trimPic(data,true);
+  if(t!==data){const a=await readPic(data),b=await readPic(t);CUT[id]=b.width/a.width;}
+  return t;
+}
 async function loadPosters(ids){
-  await Promise.all(ids.filter(id=>id&&!POSTERS[id]).map(async id=>{try{const s=await portal(id).get();if(s.exists){const img=s.data().img;POSTERS[id]=TRIM.some(k=>artId(k)===id)?await trimPic(img):img;}}catch(e){}}));
+  await Promise.all(ids.filter(id=>id&&!POSTERS[id]).map(async id=>{try{const s=await portal(id).get();if(s.exists){const img=s.data().img;POSTERS[id]=artId('price')===id?await cutHead(id,img):TRIM.some(k=>artId(k)===id)?await trimPic(img):img;}}catch(e){}}));
 }
 
 /* ── send ── */
