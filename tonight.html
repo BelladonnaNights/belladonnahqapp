@@ -746,7 +746,8 @@
     const k=ev.karaoke;
     let h=`<div class="ev-block"><div class="ev-title">${ev.pizazz?'★ Pizazz Gig':'Venue Event'}${ev.name?' · '+evEsc(ev.name):''}</div>`;
     const own=(seg.roundList||[]).length?seg.kind:'';
-    h+=ev.rounds.filter(r=>r.picked||r.game!==own).map(r=>row(r.label,r.name)).join('');
+    const shown=own?seg.roundList.map(n=>String(n).trim().toLowerCase()):[];
+    h+=ev.rounds.filter(r=>r.game!==own||(r.picked&&!shown.includes(r.name.trim().toLowerCase()))).map(r=>row(r.label,r.name)).join('');
     if(k)h+=row('Karaoke',k.name);
     if(ev.prizes)h+=row('Prizes',ev.prizes);
     if(k&&k.themeId&&k.themeId!==seg.karaokeThemeId){
