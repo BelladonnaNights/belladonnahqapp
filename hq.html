@@ -2120,7 +2120,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" id="rmNotes" style="min-height:70px;"></textarea></div>
     </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 6h11l3 2.500-3 2.500H5zM19 14H8l-3 2.500L8 19h11z"/></svg>Belladonna account link</div><div class="vm-grid vm-g2">
-    <div class="form-group"><label class="form-label">Host ID </label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="rmHostId" readonly style="color:var(--text3);" onblur="lockRmHostId()"><button type="button" class="hq-btn-ghost" style="padding:0.45rem 0.8rem;" onclick="unlockRmHostId()">Edit</button><button type="button" class="hq-btn-ghost" id="rmHostIdNext" style="padding:0.45rem 0.8rem;white-space:nowrap;" onclick="assignRmNextHostId()">Assign next</button></div><div class="vm-hint">matched against the Host ID set on their Gateway account in Accounts — takes priority over the email below if both are set</div></div>
+    <div class="form-group"><label class="form-label">Host ID </label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="rmHostId" readonly style="color:var(--text3);" onblur="lockRmHostId()"><button type="button" class="hq-btn-ghost" style="padding:0.45rem 0.8rem;" onclick="unlockRmHostId()">Edit</button><button type="button" class="hq-btn-ghost" id="rmHostIdNext" style="padding:0.45rem 0.8rem;white-space:nowrap;" onclick="assignRmNextHostId()">Assign next</button></div><div class="vm-hint">filled in automatically from the sign-in account that uses the Gateway email</div></div>
     <div class="form-group"><label class="form-label">Gateway Account Email </label><input type="text" class="form-input" id="rmGatewayEmail"><div class="vm-hint">fallback link to their Belladonna account if no Host ID is set on either side</div></div>
     </div>
     <div class="form-group" id="rmHostSetupWrap" style="display:none;">
@@ -2622,6 +2622,7 @@ function loadRoster(){
     }
     rosterLoadedFromServer=true;
     renderRoster();filterRoster();renderVenueManage();populateRosterFilters();
+    syncRosterHostIds();
     // Keep the Planner app's host picker current even on sessions where nobody
     // edits the roster — mirror whatever we just pulled, not just what we save.
     if(rtdb){try{const mirror={};roster.forEach(h=>{if(h&&h.id)mirror[h.id]={name:h.name||'',retired:!!h.retired};});rtdb.ref('hosts/roster').set(mirror);}catch(e){}}
@@ -7571,6 +7572,24 @@ function viewHostSetupAnswers(uid){
 // ── HOST SETUP — linked from a Host Roster record to a Gateway account. Host
 // ID is matched first (set on both sides in Accounts / this modal); gateway
 // email is only the fallback when no Host ID is set on either side. ──────
+// The Host ID on the sign-in account is the real one. A host record with the same
+// Gateway email takes it automatically, so the two can never disagree.
+function syncRosterHostIds(){
+  if(!rosterLoadedFromServer||!(accounts||[]).length)return;
+  const changed=[];
+  roster.forEach(h=>{
+    const email=String(h&&h.gatewayEmail||'').trim().toLowerCase();if(!email)return;
+    const found=accounts.filter(a=>String(a.email||'').trim().toLowerCase()===email&&String(a.hostId||'').trim());
+    if(found.length!==1)return;
+    const id=String(found[0].hostId).trim();
+    if(String(h.hostId||'').trim()===id)return;
+    h.hostId=id;changed.push(h.id);
+    if(typeof editRosterId!=='undefined'&&editRosterId===h.id){const i=document.getElementById('rmHostId');if(i)i.value=id;}
+  });
+  if(!changed.length)return;
+  persist('host-roster',roster,'rosterSave');
+  renderRoster();filterRoster();syncTipHosts(changed);
+}
 function matchGatewayAccount(hostIdVal,emailVal){
   const hid=(hostIdVal||'').trim().toLowerCase();
   if(hid){
@@ -7947,6 +7966,7 @@ function assignRmNextHostId(){
 function lockRmHostId(){setTimeout(()=>{const i=document.getElementById('rmHostId');if(i){i.readOnly=true;i.style.color='var(--text3)';}},150);}
 function openRosterModal(id=null){
   editRosterId=id;const host=id?roster.find(h=>h.id===id):null;
+  if(db&&!(accounts||[]).length)loadAccounts(); // so the Host ID can fill in from their sign-in account
   document.getElementById('rosterModalTitle').textContent=id?'Edit Host':'Add Host';
   document.getElementById('rmName').value=host?host.name:'';
   document.getElementById('rmLastName').value=host?host.lastName||'':'';
@@ -8799,6 +8819,7 @@ function loadAccounts(){
   db.collection('users').get().then(snap=>{
     accounts=snap.docs.map(d=>({uid:d.id,...d.data()}));
     renderAccounts();
+    syncRosterHostIds();
   }).catch(e=>{
     document.getElementById('accountsGrid').innerHTML='<div class="empty-state">Couldn\'t load accounts. '+e.message+'</div>';
   });
@@ -9090,6 +9111,7 @@ function setAcctHostId(uid,val){
   acct.hostId=val.trim()||null;
   renderAccounts();
   db.collection('users').doc(uid).set({hostId:acct.hostId},{merge:true}).then(()=>{
+    syncRosterHostIds();
     // Keep "type your Host ID to sign in" working: point the new ID at this account's email.
     try{
       if(prev&&prev.trim().toLowerCase()!==(acct.hostId||'').toLowerCase())db.collection('loginLookup').doc(prev.trim().toLowerCase()).delete().catch(()=>{});
