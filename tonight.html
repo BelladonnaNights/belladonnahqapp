@@ -377,7 +377,8 @@
 
   function venueById(id){return venues.find(v=>v.id===id);}
   // A night record belongs to this venue if it carries the venue's ID, or (older records) has the same name.
-  function isThisVenue(rec,venue){ if(!rec)return false; if(venue.id&&rec.venueId&&String(rec.venueId)===String(venue.id))return true; return normVenueName(rec.name)===normVenueName(venue.name); }
+  function isThisVenue(rec,venue){ if(!rec)return false; if(venue.id&&rec.venueId&&String(rec.venueId)===String(venue.id))return true; return !!venueKey(venue.name)&&venueKey(rec.name)===venueKey(venue.name); }
+  function venueKey(x){return String(x||'').replace(/ · [^·]+$/,'').toLowerCase().replace(/&/g,' and ').replace(/\band\b/g,'').replace(/[^a-z0-9]/g,'');}
 
   // ── TRIVIA ROUND AUTO-LAUNCH ──────────────────────────────────────────
   // Mirrors admin.html's own launchTrivia(): each category record under
@@ -461,7 +462,7 @@
     let hqGigs=[];
     try{
       const snap=await db.collection('gig_schedule').where('date','==',dk).get();
-      hqGigs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>normVenueName(g.venue)===vName);
+      hqGigs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.venueId&&String(g.venueId)===String(venue.id))||venueKey(g.venue)===venueKey(venue.name));
     }catch(e){}
 
     // Every scheduled thing tonight is one item in a flat list — not capped
@@ -488,7 +489,10 @@
     try{
       const pvSnap=await rtdb.ref('trivia/planner/venues').once('value');
       const pv=pvSnap.val()||{};
-      const match=Object.entries(pv).find(([id,v])=>isThisVenue(v,venue));
+      const all=Object.entries(pv).filter(([id,v])=>isThisVenue(v,venue));
+      let match=null;
+      for(const m of all){ if((await rtdb.ref('trivia/planner/gigs/'+m[0]+'/'+dk).once('value')).val()){match=m;break;} }
+      match=match||all.find(([id,v])=>PLANNER_DAY_MAP[v.day]===dow)||all[0];
       if(match){
         const [venueId,v]=match;
         const gSnap=await rtdb.ref('trivia/planner/gigs/'+venueId+'/'+dk).once('value');
@@ -559,19 +563,20 @@
     try{
       const bvSnap=await rtdb.ref('bingo/landing/venues').once('value');
       const bv=bvSnap.val()||{};
-      const match=Object.entries(bv).find(([id,v])=>isThisVenue(v,venue));
-      if(match){
-        const [venueId]=match;
+      const mine=Object.entries(bv).filter(([id,v])=>isThisVenue(v,venue)).map(([id])=>id);
+      if(mine.length){
         const schedSnap=await rtdb.ref('bingo/landing/schedule').once('value');
-        const schedList=Object.entries(schedSnap.val()||{}).map(([id,e])=>({id,...e}));
-        const entry=schedList.find(e=>e.venueId===venueId&&e.date===dk);
+        const todays=Object.entries(schedSnap.val()||{}).map(([id,e])=>({id,...e})).filter(e=>mine.includes(e.venueId)&&e.date===dk);
+        const roundsOf=e=>Object.values(e.rounds||e.categoryIds||{}).filter(Boolean);
+        const entry=todays.find(e=>roundsOf(e).length)||todays[0];
         if(entry){
+          const venueId=entry.venueId;
           let roundNames=[];
-          const catIds=entry.rounds||entry.categoryIds||[];
+          const catIds=roundsOf(entry);
           if(catIds.length){
             const catSnap=await rtdb.ref('bingo/landing/categories').once('value');
             const cats=catSnap.val()||{};
-            roundNames=catIds.map(cid=>cats[cid]?cats[cid].title:null).filter(Boolean);
+            roundNames=catIds.map(cid=>cats[cid]?(cats[cid].title||cats[cid].name):null).filter(Boolean);
           }
           const hqBingoItems=items.filter(it=>it.kind==='Bingo');
           if(!hqBingoItems.length){
@@ -579,7 +584,8 @@
               kind:'Bingo',
               source:'Bingo App',
               cancelled:false,
-              theme:roundNames.length?roundNames.join(', '):(entry.notes||''),
+              theme:roundNames.length?'':(entry.notes||''),
+              roundList:roundNames,
               host:entry.host||'Unassigned',
               bingoEntryId:entry.id,
               bingoVenueId:venueId,
@@ -588,6 +594,7 @@
             });
           }else{
             hqBingoItems.forEach(it=>{
+              it.roundList=roundNames;
               it.venueNote=entry.venueNote||it.venueNote||'';
               it.bingoEntryId=entry.id;
               it.bingoVenueId=venueId;
@@ -679,7 +686,7 @@
     for(const [kind,need,col,label] of [['bingo','needBingo','bingoLists','Bingo'],['trivia','needTrivia','triviaCategories','Trivia']]){
       const picks=src[kind+'Picks']||[];
       const n=src[need]?Math.max(1,src[kind+'Rounds']||1,picks.length):picks.length;
-      for(let i=0;i<n;i++)ev.rounds.push({label:label+' '+(i+1),name:(await pickName(col,picks[i]))||'Not picked yet'});
+      for(let i=0;i<n;i++)ev.rounds.push({game:label,label:label+' '+(i+1),name:(await pickName(col,picks[i]))||'Not picked yet',id:(picks[i]&&picks[i].id)||null,picked:!!(picks[i]&&picks[i].id)});
     }
     const k=src.karaokePick;
     if(src.needKaraoke||(k&&k.id)){
@@ -702,7 +709,7 @@
     const live=hqGigs.filter(g=>g.status!=='cancelled'&&evOn(g));
     for(const g of live){
       const it=items.find(x=>x.gigId===g.id);
-      if(it)it.event=await buildEvent(g,!evKindIs(g.kind));
+      if(it){it.event=await buildEvent(g,!evKindIs(g.kind));await evTriviaLink(it);}
     }
     if(live.length)return;
     // Events that live only on the Venue Events tab (no gig on the schedule).
@@ -714,21 +721,41 @@
       if(p.type!=='big'||!m||tok(m[1])!==tok(venue.name))continue;
       const ev=await buildEvent(p,false);
       if(!ev.name)ev.name=String(p.title).replace(/^(Venue|Big) (Event|Night):\s*/i,'').replace(/\s+at\s+[^]+$/,'');
-      items.push({kind:'Venue Event',source:'Venue Events',cancelled:false,theme:'',host:'Unassigned',event:ev});
+      const it={kind:'Venue Event',source:'Venue Events',cancelled:false,theme:'',host:'Unassigned',event:ev};
+      await evTriviaLink(it);
+      items.push(it);
     }
+  }
+  // A Trivia launch link for an event's picked categories (cards that aren't already the Trivia card).
+  async function evTriviaLink(it){
+    if(it.kind==='Trivia'||!it.event)return;
+    const picks=it.event.rounds.filter(r=>r.game==='Trivia'&&r.picked);
+    if(!picks.length)return;
+    const cats=await getTriviaCategories();
+    const ids=picks.map(r=>{
+      if(cats[r.id])return r.id;
+      const low=r.name.trim().toLowerCase();
+      return (Object.entries(cats).find(([id,c])=>c&&(c.vaultCatId===r.id||String(c.name||'').trim().toLowerCase()===low))||[])[0];
+    }).filter(Boolean);
+    const q=new URLSearchParams({tonight:'1',date:dateToKey(currentDate),cats:ids.join(',')});
+    it.event.triviaUrl='https://belladonnanights.github.io/belladonnatrivia/admin.html?'+q.toString();
   }
   function eventHtml(seg){
     const ev=seg.event;if(!ev)return '';
     const row=(l,v)=>`<div class="rnd"><span class="rnd-n">${evEsc(l)}</span><span class="rnd-name">${evEsc(v)}</span></div>`;
     const k=ev.karaoke;
     let h=`<div class="ev-block"><div class="ev-title">${ev.pizazz?'★ Pizazz Gig':'Venue Event'}${ev.name?' · '+evEsc(ev.name):''}</div>`;
-    h+=ev.rounds.map(r=>row(r.label,r.name)).join('');
+    const own=(seg.roundList||[]).length?seg.kind:'';
+    h+=ev.rounds.filter(r=>r.picked||r.game!==own).map(r=>row(r.label,r.name)).join('');
     if(k)h+=row('Karaoke',k.name);
     if(ev.prizes)h+=row('Prizes',ev.prizes);
     if(k&&k.themeId&&k.themeId!==seg.karaokeThemeId){
       if(k.songs.length)h+=songListHtml(k.songs);
       h+=karaokeShareHtml({karaokeThemeId:k.themeId,theme:k.name});
     }
+    const has=g=>ev.rounds.some(r=>r.game===g);
+    if(!seg.cancelled&&seg.kind!=='Bingo'&&has('Bingo'))h+=`<a href="${BINGO_WEB_URL}" target="_blank" rel="noopener" class="seg-btn" style="margin-top:.6rem">Open Bingo</a>`;
+    if(!seg.cancelled&&seg.kind!=='Trivia'&&has('Trivia'))h+=`<a href="${ev.triviaUrl||'https://belladonnanights.github.io/belladonnatrivia/admin.html'}" target="_blank" rel="noopener" class="seg-btn" style="margin-top:.6rem">Open Trivia</a>`;
     return h+'</div>';
   }
   function songListHtml(songs){
@@ -854,6 +881,7 @@
     return `<div class="seg-card${active?'':' empty'}">
       <div class="seg-head"><div class="seg-name">Bingo</div>${statusPill(seg)}</div>
       ${seg.theme?`<div class="seg-detail">${seg.theme}</div>`:''}
+      ${(seg.roundList||[]).map((n,i)=>`<div class="rnd"><span class="rnd-n">Round ${i+1}</span><span class="rnd-name">${evEsc(n)}</span></div>`).join('')}
       ${eventHtml(seg)}
       ${subLine(seg)}
       ${btn}
