@@ -2120,7 +2120,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" id="rmNotes" style="min-height:70px;"></textarea></div>
     </div>
     <div class="vm-sec"><div class="vm-sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 6h11l3 2.500-3 2.500H5zM19 14H8l-3 2.500L8 19h11z"/></svg>Belladonna account link</div><div class="vm-grid vm-g2">
-    <div class="form-group"><label class="form-label">Host ID </label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="rmHostId" readonly style="color:var(--text3);" onblur="lockRmHostId()"><button type="button" class="hq-btn-ghost" style="padding:0.45rem 0.8rem;" onclick="unlockRmHostId()">Edit</button><button type="button" class="hq-btn-ghost" id="rmHostIdNext" style="padding:0.45rem 0.8rem;white-space:nowrap;" onclick="assignRmNextHostId()">Assign next</button></div><div class="vm-hint">filled in automatically from the sign-in account that uses the Gateway email</div></div>
+    <div class="form-group"><label class="form-label">Host ID </label><div style="display:flex;gap:0.4rem;align-items:center;"><input type="text" class="form-input" id="rmHostId" autocomplete="off"><button type="button" class="hq-btn-ghost" id="rmHostIdNext" style="padding:0.45rem 0.8rem;white-space:nowrap;" onclick="assignRmNextHostId()">Assign next</button></div><div class="vm-hint">filled in automatically from the sign-in account that uses the Gateway email</div></div>
     <div class="form-group"><label class="form-label">Gateway Account Email </label><input type="text" class="form-input" id="rmGatewayEmail"><div class="vm-hint">fallback link to their Belladonna account if no Host ID is set on either side</div></div>
     </div>
     <div class="form-group" id="rmHostSetupWrap" style="display:none;">
@@ -7947,7 +7947,6 @@ function hostDrop(e,el){
 function hostDragEnd(){document.querySelectorAll('.roster-card').forEach(el=>{el.classList.remove('dragging','drag-over-host');});}
 function unlockVmVenueId(){const i=document.getElementById('vmVenueId');i.readOnly=false;i.style.color='';i.focus();i.select();}
 function lockVmVenueId(){setTimeout(()=>{const i=document.getElementById('vmVenueId');if(i){i.readOnly=true;i.style.color='var(--text3)';}},150);}
-function unlockRmHostId(){const i=document.getElementById('rmHostId');i.readOnly=false;i.style.color='';i.focus();i.select();}
 // Next free Host ID: looks at every Host ID already on the roster and on Gateway accounts (BD-005, BD-006 ...) and takes the next number in the same style.
 function nextHostIdValue(){
   const ids=[];roster.forEach(h=>{if(h&&h.hostId)ids.push(String(h.hostId).trim());});(typeof accounts!=='undefined'?accounts:[]).forEach(a=>{if(a&&a.hostId)ids.push(String(a.hostId).trim());});
@@ -7960,10 +7959,9 @@ function nextHostIdValue(){
 function assignRmNextHostId(){
   const inp=document.getElementById('rmHostId'),b=document.getElementById('rmHostIdNext');if(!inp)return;
   if(inp.value.trim()){if(!confirm('This host already has the ID '+inp.value.trim()+'. Replace it with the next one?'))return;}
-  const id=nextHostIdValue();inp.value=id;inp.style.color='var(--text)';
+  const id=nextHostIdValue();inp.value=id;
   if(b){b.textContent='Assigned '+id+' (press Save)';}
 }
-function lockRmHostId(){setTimeout(()=>{const i=document.getElementById('rmHostId');if(i){i.readOnly=true;i.style.color='var(--text3)';}},150);}
 function openRosterModal(id=null){
   editRosterId=id;const host=id?roster.find(h=>h.id===id):null;
   if(db&&!(accounts||[]).length)loadAccounts(); // so the Host ID can fill in from their sign-in account
@@ -7971,7 +7969,6 @@ function openRosterModal(id=null){
   document.getElementById('rmName').value=host?host.name:'';
   document.getElementById('rmLastName').value=host?host.lastName||'':'';
   document.getElementById('rmHostId').value=host?host.hostId||'':'';
-  lockRmHostId();
   {const pp=(host&&host.pay)||{};['Karaoke','Bingo','Trivia','Events'].forEach(k=>{const el=document.getElementById('rmPay'+k);if(el)el.value=pp[k]==null?'':pp[k];});}
   // No Host ID on this roster entry yet but its Gateway account has one (matched by email)? Pre-fill it — it only saves when you press Save.
   if(host&&!host.hostId&&host.gatewayEmail){const m=matchGatewayAccount('',host.gatewayEmail);if(m&&m.hostId)document.getElementById('rmHostId').value=m.hostId;}
@@ -8004,8 +8001,19 @@ function saveRoster(){
   if(!rosterLoadedFromServer){alert('Still loading the host list from the cloud — give it a second and try Save again so nothing gets overwritten.');return;}
   const name=document.getElementById('rmName').value.trim();if(!name)return;
   const lastName=document.getElementById('rmLastName').value.trim();
-  const hostId=document.getElementById('rmHostId').value.trim();
-  const gatewayEmail=document.getElementById('rmGatewayEmail').value.trim().toLowerCase();
+  const hostId=document.getElementById('rmHostId').value.trim().toUpperCase();
+  let gatewayEmail=document.getElementById('rmGatewayEmail').value.trim().toLowerCase();
+  if(hostId){
+    const same=x=>String(x.hostId||'').trim().toUpperCase()===hostId;
+    const other=roster.find(x=>x.id!==editRosterId&&same(x));
+    if(other){alert(other.name+' already has '+hostId+'.');return;}
+    const list=accounts||[];
+    const holder=list.find(same);
+    const mine=gatewayEmail?list.find(a=>String(a.email||'').toLowerCase()===gatewayEmail):null;
+    if(holder&&mine&&holder.uid!==mine.uid){alert((holder.name||holder.email)+' already has '+hostId+' on their account.');return;}
+    if(mine&&!same(mine))setAcctHostId(mine.uid,hostId,true);
+    if(holder&&!gatewayEmail)gatewayEmail=String(holder.email||'').toLowerCase();
+  }
   const prof={};[['rmEmail','email'],['rmPhone','phone'],['rmDress','dress'],['rmInstagram','instagram'],['rmFacebook','facebook'],['rmTikTok','tiktok'],['rmNotes','notes']].forEach(([i,k])=>{const el=document.getElementById(i);prof[k]=el?el.value.trim():'';});
   {const pay={};['Karaoke','Bingo','Trivia','Events'].forEach(k=>{const el=document.getElementById('rmPay'+k);const n=el?String(el.value).replace(/[^0-9.]/g,''):'';if(n!=='')pay[k]=Number(n);});prof.pay=pay;}
   const locationId=document.getElementById('rmLocation').value;
@@ -9082,20 +9090,12 @@ function setAcctLocation(uid,code){
 // accident, so they sit greyed out and read-only until the small Edit button is pressed.
 function acctHostIdField(a){
   const v=(a.hostId||'').replace(/"/g,'&quot;');
-  const box='width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text3);padding:0.3rem 0.5rem;font-size:0.72rem;';
+  const box='width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem 0.5rem;font-size:0.72rem;';
   const btn='background:none;border:1px solid var(--border);color:var(--text3);border-radius:6px;padding:0.28rem 0.6rem;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;white-space:nowrap;';
   return `<div style="display:flex;gap:0.4rem;align-items:center;">
-    <input type="text" value="${v}" readonly onchange="setAcctHostId('${a.uid}',this.value)" onblur="lockHostIdInput(this)" style="${box}">
-    ${a.hostId?`<button type="button" style="${btn}" onclick="unlockHostIdInput(this)">Edit</button>`
-      :`<button type="button" style="${btn}" onclick="assignAcctHostId('${a.uid}',this)">Assign next</button>`}
+    <input type="text" value="${v}" autocomplete="off" onchange="setAcctHostId('${a.uid}',this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="${box}">
+    ${a.hostId?'':`<button type="button" style="${btn}" onclick="assignAcctHostId('${a.uid}',this)">Assign next</button>`}
   </div>`;
-}
-function unlockHostIdInput(btn){
-  const inp=btn.parentElement.querySelector('input');
-  inp.readOnly=false;inp.style.color='var(--text)';inp.style.borderColor='var(--border-gold)';inp.focus();inp.select();
-}
-function lockHostIdInput(inp){
-  setTimeout(()=>{inp.readOnly=true;inp.style.color='var(--text3)';inp.style.borderColor='var(--border)';},150);
 }
 async function assignAcctHostId(uid,btn){
   btn.disabled=true;btn.textContent='…';
@@ -9105,13 +9105,16 @@ async function assignAcctHostId(uid,btn){
     renderAccounts();
   }catch(e){btn.disabled=false;btn.textContent='Assign next';alert('Could not assign a Host ID: '+(e&&e.message||e));}
 }
-function setAcctHostId(uid,val){
+function setAcctHostId(uid,val,fromRoster){
   const acct=accounts.find(a=>a.uid===uid);if(!acct)return;
   const prev=acct.hostId;
-  acct.hostId=val.trim()||null;
+  const next=val.trim().toUpperCase()||null;
+  const holder=next&&accounts.find(a=>a.uid!==uid&&String(a.hostId||'').trim().toUpperCase()===next);
+  if(holder){alert((holder.name||holder.email)+' already has '+next+'.');renderAccounts();return;}
+  acct.hostId=next;
   renderAccounts();
   db.collection('users').doc(uid).set({hostId:acct.hostId},{merge:true}).then(()=>{
-    syncRosterHostIds();
+    if(!fromRoster)syncRosterHostIds();
     // Keep "type your Host ID to sign in" working: point the new ID at this account's email.
     try{
       if(prev&&prev.trim().toLowerCase()!==(acct.hostId||'').toLowerCase())db.collection('loginLookup').doc(prev.trim().toLowerCase()).delete().catch(()=>{});
