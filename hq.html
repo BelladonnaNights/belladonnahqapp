@@ -8954,7 +8954,7 @@ function loadAccessRequests(){
   if(!db){grid.innerHTML='<div class="empty-state">Firebase not connected.</div>';return;}
   grid.innerHTML='<div class="empty-state">Loading…</div>';
   db.collection('accessRequests').where('status','==','pending').get().then(snap=>{
-    accessRequests=snap.docs.map(d=>({id:d.id,...d.data()}));
+    accessRequests=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=='admin'); // hosts request apps, never admin access
     renderAccessRequests();
   }).catch(e=>{
     grid.innerHTML='<div class="empty-state">Couldn\'t load access requests. '+e.message+'</div>';
