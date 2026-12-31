@@ -64,6 +64,19 @@ const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 const day=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):'';
 const clock=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return '';const h=+m[1];return ((h%12)||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' AM':' PM');};
 const SITE='https://belladonnanights.github.io/venuemenu/';
+/* activity is only counted for real sends, whose links carry the person's code */
+const rid=/^[a-z0-9]{6,16}$/i.test(Q.get('r')||'')?Q.get('r'):'';
+let deepest=0,watching=false;
+function track(e,x){
+  if(!rid||!D)return;
+  try{navigator.sendBeacon('https://us-central1-belladonna-hq.cloudfunctions.net/lineupTrack',JSON.stringify(Object.assign({t:token,r:rid,e},x)));}catch(err){}
+}
+function depth(){
+  if(!watching)return;
+  const h=document.documentElement,pct=Math.floor(Math.min(1,(window.scrollY+window.innerHeight)/h.scrollHeight)*4)*25;
+  if(pct>deepest){deepest=pct;track('scroll',{d:pct});}
+}
+window.addEventListener('scroll',depth,{passive:true});
 /* a Pizazz Gig that costs them nothing: the weekly one, or one we are giving them */
 const incl=i=>i.type==='pizazz'&&(i.mode==='inc'||i.mode==='free');
 const gone='<p>We could not open this page. Please reply to our email and we will take care of it.</p>';
@@ -126,8 +139,9 @@ function draw(){
   root.innerHTML=h;
 }
 root.addEventListener('input',e=>{if(e.target.id==='n'){note=e.target.value;dirty=true;const b=root.querySelector('.send');if(b)b.disabled=false;}});
-root.addEventListener('change',e=>{if(!e.target.hasAttribute('data-date'))return;const k=e.target.closest('[data-k]').dataset.k;dates[k]=e.target.value;if(e.target.value)picks[k]='yes';else delete picks[k];dirty=true;draw();});
+root.addEventListener('change',e=>{if(!e.target.hasAttribute('data-date'))return;const k=e.target.closest('[data-k]').dataset.k;if(e.target.value)track('click',{a:'date',k});dates[k]=e.target.value;if(e.target.value)picks[k]='yes';else delete picks[k];dirty=true;draw();});
 root.addEventListener('click',async e=>{
+  if(e.target.closest('.more a'))track('click',{a:'menu'});
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a;
   if(a==='send'){
@@ -135,11 +149,12 @@ root.addEventListener('click',async e=>{
     try{
       const det={submitted:true,picks,dates,note:note.trim()};
       await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
-      D.details=det;dirty=false;draw();
+      D.details=det;dirty=false;draw();track('submit');
     }catch(err){b.disabled=false;document.getElementById('msg').textContent='That did not save. Please try again, or reply to our email.';}
     return;
   }
   const k=b.closest('[data-k]').dataset.k;
+  track('click',{a,k});
   if(picks[k]===a)delete picks[k];else picks[k]=a;
   if(picks[k]!=='yes')delete dates[k];
   dirty=true;draw();
@@ -152,10 +167,13 @@ root.addEventListener('click',async e=>{
     D=s.data();
     picks=Object.assign({},(D.details||{}).picks);dates=Object.assign({},(D.details||{}).dates);note=(D.details||{}).note||'';
     draw();
+    track('view',{k:Q.get('yes')||''});
     await Promise.all([...new Set(D.items.map(i=>i.poster).concat((D.style||{}).head).filter(Boolean))].map(async id=>{try{const p=await db.collection('eventPortal').doc(id).get();if(p.exists)imgs[id]=p.data().img;}catch(e){}}));
     draw();
     /* a picture pressed in the email just brings them to that card */
     const at=Q.get('yes'),el=at&&[...root.querySelectorAll('[data-k]')].find(c=>c.dataset.k===at);if(el)el.scrollIntoView({block:'center'});
+    /* measured once the pictures are in, so a short half-loaded page does not count as read */
+    setTimeout(()=>{watching=true;depth();},1500);
   }catch(e){root.innerHTML=gone;}
 })();
 })();

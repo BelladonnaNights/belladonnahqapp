@@ -284,7 +284,7 @@ const venueNote=v=>String(((M.picks||{})[venueKey(v)]||{})._note||'').trim();
 const priceWord=c=>c.mode==='inc'?(c.type==='pizazz'?'Included':wd('booked')):c.mode==='free'?'No Extra Cost':!c.once&&c.extra?'+'+money(c.extra):money(c.price);
 function emailHtml(v,token,srcFor,sample){
   const W=words(v),list=sample||inOrder(v),L=lk();
-  const link=q=>PAGE+'?v='+token+(q||'');
+  const link=q=>PAGE+'?v='+token+(TRACK?'&amp;r='+TRACK:'')+(q||'');
   const fam=k=>'font-family:'+(FONTS[L[k]]||FONTS.Georgia)+';',B=k=>'font-weight:'+(L[k]==='Bebas Neue'?'normal':'bold')+';',pics=k=>BRAND[L[k]]?' data-bf="1"':'';
   const F=fam('fText');
   const vars={venue:v.name,month:monthWord()},say=k=>fill(wd(k),vars);
@@ -420,7 +420,7 @@ function emailHtml(v,token,srcFor,sample){
 function emailText(v,token){
   const W=words(v);
   return W.hello+'\n'+W.headline+' - '+monthWord()+'\n\n'+W.note+(venueNote(v)?'\n\n'+venueNote(v):'')+'\n\n'+inOrder(v).map(({it,c})=>it.name+(c.date?' - '+day(c.date):'')+' - '+(c.mode!=='inc'?addLine(c)+(fullLine(c)?' '+fullLine(c):''):c.type==='pizazz'?inclLine(c):wd('booked'))+(lib(it).blurb?'\n'+lib(it).blurb+'\n':'')).join('\n')+
-    '\n\nSee it all here: '+PAGE+'?v='+token+'\n\n'+W.closing+'\n\n'+wd('sign')+'\n'+wd('web');
+    '\n\nSee it all here: '+PAGE+'?v='+token+(TRACK?'&r='+TRACK:'')+'\n\n'+W.closing+'\n\n'+wd('sign')+'\n'+wd('web');
 }
 
 /* ── the design screen ── */
@@ -819,6 +819,14 @@ async function sizePictures(html,images){
     return d.body.innerHTML;
   }finally{frame.remove();}
 }
+/* opens and clicks: each contact gets their own copy, so we can tell who did what */
+const TRACK_URL='https://us-central1-belladonna-hq.cloudfunctions.net/lineupTrack';
+let TRACK='';
+function ridsFor(v,to){
+  const vk=venueKey(v);M.rids=M.rids||{};const r=M.rids[vk]||(M.rids[vk]={});
+  to.forEach(e=>{if(!r[e])r[e]=rand(10).toLowerCase().replace(/[^a-z0-9]/g,'x');});
+  save();return r;
+}
 async function sendOne(v,test){
   const sentMonth=month,sentData=M;
   const list=inOrder(v),to=test?[test]:recipients(v),W=words(v);
@@ -828,19 +836,39 @@ async function sendOne(v,test){
   const extras=blocks().filter(b=>b.type==='image'&&!b.off);
   const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster),artIds()).filter(Boolean))];
   await loadPosters(ids);
+  const rids=test?null:ridsFor(v,to);
   const page={type:'lineup',out:!!v.outreach,venueName:v.name,month,headline:W.headline,hello:W.hello,
     items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||'',set:!!c.own&&!c.tbd,nights:c.type==='pizazz'&&c.mode==='inc'&&(!c.own||c.tbd)?[...new Set(matching(v,c.game).map(n=>n.date))]:[]})),
     style:{head:artId('head')||'',look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
+  if(rids)page.rids=Object.values(rids);
   await portal(token).set(page,{merge:true});
   const links={};list.map(x=>urlOf(x.it)).concat(extras.map(b=>b.url)).filter(Boolean).forEach((u,i)=>{links['u'+i]={url:u,inHtml:E(u)};});
-  const images={},used=[];let html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});
+  const images={},used=[];TRACK=rids?'__RID__':'';
+  let html,text;
+  try{html=emailHtml(v,token,id=>{if(!POSTERS[id])return '';used.push(id);return 'cid:'+id;});text=emailText(v,token)+'';}finally{TRACK='';}
   for(const id of used){const slot=Object.keys(DES.art||{}).find(k=>DES.art[k]===id),behind=slot==='footer'||slot==='btnBook'?lk().dark:slot==='btnPz'||slot==='btnEv'||slot==='seal'?(slot==='seal'?lk().card:lk().bg):lk().bg;images[id]=(await asJpeg(POSTERS[id],behind)).split(',')[1];}
   if(html.includes('data-bf="1"'))html=await headingPictures(html,images);
   html=await sizePictures(html,images);
-  const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:to.join(','),subject:(test?'[Test] ':'')+W.subject,html,text:emailText(v,token),images,links})});
-  let out=null;try{out=await r.json();}catch(e){}
-  if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
+  const mail=async(who,h,t)=>{
+    const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:MAIL.key,to:who,subject:(test?'[Test] ':'')+W.subject,html:h,text:t,images,links})});
+    let out=null;try{out=await r.json();}catch(e){}
+    if(!out||!out.ok)throw new Error((out&&out.error)||'the mail script did not answer');
+  };
+  if(test)await mail(to.join(','),html,text);
+  else{
+    const done=[];
+    try{
+      for(const e of to){
+        const rid=rids[e],pixel='<img src="'+TRACK_URL+'?t='+token+'&amp;r='+rid+'" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">';
+        await mail(e,html.split('__RID__').join(rid)+pixel,text.split('__RID__').join(rid));done.push(e);
+      }
+    }catch(err){
+      if(!done.length)throw err;
+      sentData.sent=sentData.sent||{};sentData.sent[venueKey(v)]={at:Date.now(),to:done};writeHq('lineup-'+sentMonth,sentData);
+      throw new Error('it only reached '+done.join(', ')+' ('+err.message+')');
+    }
+  }
   if(test)return;
   sentData.sent=sentData.sent||{};sentData.sent[venueKey(v)]={at:Date.now(),to};
   if(sentData===M)save();else writeHq('lineup-'+sentMonth,sentData);
@@ -1134,13 +1162,41 @@ function outsHtml(list){
     return '<div class="lu-group"><div class="lu-card"><div class="lu-head" data-lu="tog" data-k="o'+k+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+label+'</b><em>'+all.length+'</em></div>'+(open?'<label class="lu-l">Search</label><input class="form-input" data-find>':'')+'</div>'+(open?venuesHtml(list,all):'')+'</div>';
   }).join('');
 }
+const shortAt=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function personTrack(vk,email){
+  const d=REPLIES[(M.tokens||{})[vk]],rid=((M.rids||{})[vk]||{})[email];return (d&&d.track&&d.track[rid])||null;
+}
+function activityHtml(v){
+  const vk=venueKey(v),r=(M.rids||{})[vk];if(!r||!(M.sent||{})[vk])return '';
+  const d=REPLIES[(M.tokens||{})[vk]]||{},name=k=>((d.items||[]).find(i=>i.key===k)||{}).name||'';
+  const word={yes:'Yes, Add It',no:'Opt Out / Keep',date:'Picked A Date',menu:'Venue Menu'};
+  return '<div class="lu-sec">Email Activity</div>'+M.sent[vk].to.map(e=>{
+    const t=personTrack(vk,e)||{},who=(contacts(v).find(c=>c.email===e)||{}).name||e,bits=[];
+    if(t.open)bits.push('Opened '+shortAt(t.open.first));
+    if(t.view){
+      const from=Object.keys(t.from||{}).map(k=>k==='main'?'Main Button':name(k)).filter(Boolean);
+      bits.push('Clicked: '+from.join(', '),'Viewed The Page '+shortAt(t.view.last)+(t.view.n>1?' ('+t.view.n+' times)':''),'Scrolled '+(t.scroll||0)+'%');
+    }
+    const pressed=Object.keys(t.clicks||{}).map(k=>{const a=k.split('|');return word[a[0]]+(name(a[1])?' ('+name(a[1])+')':'');});
+    if(pressed.length)bits.push('Pressed: '+pressed.join(', '));
+    if(t.view||t.submit)bits.push(t.submit?'Submitted '+shortAt(t.submit):'Not Submitted');
+    return '<div class="lu-ans"><span><b>'+E(who)+'</b> \u00b7 '+E(bits.join(' \u00b7 ')||'No Activity Yet')+'</span></div>';
+  }).join('');
+}
+function totalsHtml(who){
+  let sent=0,opened=0,clicked=0,done=0;
+  who.forEach(v=>{const vk=venueKey(v);if(!(M.rids||{})[vk]||!(M.sent||{})[vk])return;
+    M.sent[vk].to.forEach(e=>{const t=personTrack(vk,e)||{};sent++;if(t.open||t.view)opened++;if(t.view)clicked++;if(t.submit)done++;});});
+  return sent?'<div class="lu-note">People Emailed: '+sent+' \u00b7 Opened: '+opened+' \u00b7 Clicked: '+clicked+' \u00b7 Submitted: '+done+'</div>':'';
+}
 function venuesHtml(list,who){
-  return (who||venueList()).map(v=>{
+  return totalsHtml(who||venueList())+(who||venueList()).map(v=>{
     const vk=venueKey(v),open=OPEN['v'+vk],n=included(v).length,sent=(M.sent||{})[vk],ans=answersFor(vk);
     const wait=ans.filter(a=>a.answer==='yes'&&!a.done).length;
     const state=wait?wait+' to confirm':ans.length?'Answered':sent?'':'Not Sent';
     let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b>'+(sent?'<span class="lu-sent">\u2713 Sent '+E(new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>':'')+'<em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+(state?' \u00b7 '+E(state):'')+'</em></div>';
     if(open){
+      h+=activityHtml(v);
       if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(!a.answer?'Included, No Answer':a.answer!=='yes'?'Opted Out':a.item.mode==='inc'&&a.item.picked?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
         (a.answer==='no'?(a.done?'<em>Noted</em>':'<button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Got It</button>'):a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
         (((REPLIES[(M.tokens||{})[vk]]||{}).details||{}).note?'<div class="lu-note">'+br(REPLIES[M.tokens[vk]].details.note)+'</div>':'');
