@@ -947,8 +947,10 @@ function downloadPng(vk){
 
 /* ── answers ── */
 function answersFor(vk){
-  const token=(M.tokens||{})[vk],d=token&&REPLIES[token];if(!d||!d.details||!d.details.picks)return [];
-  return (d.items||[]).filter(i=>d.details.picks[i.key]&&(i.mode!=='inc'||i.type==='pizazz')).map(i=>({item:Object.assign({},i,{date:(d.details.dates||{})[i.key]||i.date,picked:!!(d.details.dates||{})[i.key]}),answer:d.details.picks[i.key],done:(d.confirmed||{})[i.key]||''}));
+  const token=(M.tokens||{})[vk],d=token&&REPLIES[token];if(!d||!d.details)return [];
+  const picks=d.details.picks||{};
+  /* included gigs they neither added nor opted out of are listed too, as No Answer */
+  return (d.items||[]).filter(i=>picks[i.key]?(i.mode!=='inc'||i.type==='pizazz'):d.details.submitted&&i.type==='pizazz'&&(i.mode==='inc'||i.mode==='free')).map(i=>({item:Object.assign({},i,{date:(d.details.dates||{})[i.key]||i.date,picked:!!(d.details.dates||{})[i.key]}),answer:picks[i.key]||'',done:(d.confirmed||{})[i.key]||''}));
 }
 const waiting=()=>Object.values(REPLIES).reduce((n,d)=>n+(d.items||[]).filter(i=>(i.mode!=='inc'||i.type==='pizazz')&&((d.details||{}).picks||{})[i.key]==='yes'&&!(d.confirmed||{})[i.key]).length,0);
 function badge(){
@@ -1139,8 +1141,8 @@ function venuesHtml(list,who){
     const state=wait?wait+' to confirm':ans.length?'Answered':sent?'':'Not Sent';
     let h='<div class="lu-card" data-v="'+E(vk)+'"><div class="lu-head" data-lu="tog" data-k="v'+E(vk)+'"><span>'+(open?'\u25be':'\u25b8')+'</span><b>'+E(v.name)+'</b>'+(sent?'<span class="lu-sent">\u2713 Sent '+E(new Date(sent.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>':'')+'<em'+(wait?' class="hot"':'')+'>'+n+' event'+(n===1?'':'s')+(state?' \u00b7 '+E(state):'')+'</em></div>';
     if(open){
-      if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(a.answer!=='yes'?'Opted Out':a.item.mode==='inc'&&a.item.picked?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
-        (a.answer!=='yes'?(a.done?'<em>Noted</em>':'<button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Got It</button>'):a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
+      if(ans.length)h+='<div class="lu-sec">Their answers</div>'+ans.map(a=>'<div class="lu-ans"><span><b>'+(!a.answer?'Included, No Answer':a.answer!=='yes'?'Opted Out':a.item.mode==='inc'&&a.item.picked?'Date Picked':'Yes')+'</b> \u00b7 '+E(a.item.name)+(a.item.date?' \u00b7 '+E(day(a.item.date)):' \u00b7 No Date Picked')+(a.item.price?' \u00b7 '+E(a.item.price):'')+'</span>'+
+        (a.answer==='no'?(a.done?'<em>Noted</em>':'<button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Got It</button>'):a.done?'<em>'+(a.done==='yes'?'Booked':'Not booked')+'</em>':(a.item.date?'':'<input type="date" class="form-input" data-ad="'+E(a.item.key)+'">')+'<button class="btn-sm btn-gold" data-lu="confirm" data-i="'+E(a.item.key)+'">Confirm and book</button><button class="btn-sm" data-lu="deny" data-i="'+E(a.item.key)+'">Don\u2019t book</button>')+'</div>').join('')+
         (((REPLIES[(M.tokens||{})[vk]]||{}).details||{}).note?'<div class="lu-note">'+br(REPLIES[M.tokens[vk]].details.note)+'</div>':'');
       const people=contacts(v),to=recipients(v);
       h+='<div class="lu-sec">A Note For This Venue</div><textarea class="form-textarea" rows="3" data-f="vnote">'+E(((M.picks||{})[vk]||{})._note||'')+'</textarea>';

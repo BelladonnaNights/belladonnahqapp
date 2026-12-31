@@ -97,6 +97,8 @@ function draw(){
         (i.nights&&i.nights.length?'<select data-date><option value=""></option>'+i.nights.map(d=>'<option value="'+E(d)+'"'+(d===v?' selected':'')+'>'+E(day(d))+'</option>').join('')+'</select>'
           :'<input type="date" data-date'+(v?'':' class="d-empty"')+range+' value="'+E(v)+'">')+'</label>';
     }
+    const p=picks[i.key];
+    h+='<button class="yes'+(p==='yes'?' on':'')+'" data-a="yes">'+(p!=='yes'?'Yes, Add It':added(i.key)?'✓ Added':'✓ Selected')+'</button>'+(p==='yes'&&!added(i.key)?'<div class="when">Press Submit below to send it.</div>':'');
     return h+'<button class="opt" data-a="no">Opt Out Of This Gig</button></div></div>';
   };
   const mon=/^\d{4}-\d{2}/.test(D.month||'')?new Date(D.month.slice(0,7)+'-15T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}):'';
@@ -130,8 +132,6 @@ root.addEventListener('click',async e=>{
   const a=b.dataset.a;
   if(a==='send'){
     b.disabled=true;
-    /* submitting keeps every included gig they did not opt out of, with or without a date */
-    D.items.forEach(i=>{if(incl(i)&&!picks[i.key])picks[i.key]='yes';});
     try{
       const det={submitted:true,picks,dates,note:note.trim()};
       await db.collection('eventPortal').doc(token).update({details:det,detailsAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -141,7 +141,7 @@ root.addEventListener('click',async e=>{
   }
   const k=b.closest('[data-k]').dataset.k;
   if(picks[k]===a)delete picks[k];else picks[k]=a;
-  if(picks[k]==='no')delete dates[k];
+  if(picks[k]!=='yes')delete dates[k];
   dirty=true;draw();
 });
 (async function(){
