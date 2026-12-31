@@ -128,7 +128,10 @@ function choice(v,it){
   if(own)type=isEvKind(own.gkind)?'event':'pizazz';
   else type=runs&&(pz||!l.ao)?'pizazz':'event';
   const once=!own&&!runs&&pz;
-  if(type==='pizazz'){
+  /* 'Open Date': a Pizazz Gig we have not put on a night yet */
+  const tbd=type==='pizazz'&&c.night==='open';
+  if(tbd){date='';time='';}
+  else if(type==='pizazz'){
     const L=matching(v,game);
     let n=c.date?nights(v).find(x=>x.date===c.date&&(!c.night||x.kind===c.night)):null;
     if(!n&&own&&!c.date)night=own.gkind;
@@ -144,13 +147,13 @@ function choice(v,it){
   }
   /* an add-on they have not booked has no date yet: the venue picks it */
   if(!own&&type==='event'){date='';time='';}
-  return {mode,date,time,type,night,game,price,extra,rate,needRate,once,own:!!own,on,out:!!v.outreach};
+  return {mode,date,time,type,night,game,price,extra,rate,needRate,once,tbd,own:!!own,on,out:!!v.outreach};
 }
 const included=v=>items().map(it=>({it,c:choice(v,it)})).filter(x=>x.c.mode);
 function problems(v){
   const out=[];
   included(v).forEach(({it,c})=>{
-    if(c.mode==='inc'&&!c.date)out.push(it.name+' has no date');
+    if(c.mode==='inc'&&!c.date&&!c.tbd)out.push(it.name+' has no date');
     if(c.needRate)out.push(it.name+': type their '+c.needRate+' rate in the box beside it');
     if(c.mode==='paid'&&!priceNum(c.price))out.push(it.name+' has no price (type 0 if it is free)');
   });
@@ -309,7 +312,7 @@ function emailHtml(v,token,srcFor,sample){
     const img=src?'<img src="'+src+'" width="'+L.pic+'" alt="'+E(it.name)+'" style="display:block;width:100%;max-width:'+L.pic+'px;height:auto;margin:0 auto;border-radius:'+L.radius+'px;border:0">':'';
     const pic=src?'<td width="'+(L.pic+14)+'" style="width:'+Math.round((L.pic+14)/6)+'%;vertical-align:top;padding:0 14px 0 0">'+img+'</td>':'';
     const body=head('fName',(it.pizazz?'\u2605 ':'')+it.name,L.nameSize,L.accent,B('fName')+'text-transform:uppercase;line-height:1.25')+
-      (open?'':txt(when(c),13,L.soft,'margin-top:4px'))+
+      (open||c.tbd?'':txt(when(c),13,L.soft,'margin-top:4px'))+
       txt(lib(it).blurb,L.textSize,L.text,'margin-top:7px')+
       (open?(pz?(c.mode!=='paid'?txt('This one is included, at no extra cost.',13,L.good,'font-weight:bold;margin-top:7px'):txt(money(c.price),16,L.text,'font-weight:bold;margin-top:7px')):txt(addLine(c),13,L.text,'margin-top:7px')+txt(fullLine(c),12,L.soft,'margin-top:3px'))
         :c.type==='pizazz'?''
@@ -826,7 +829,7 @@ async function sendOne(v,test){
   const ids=[...new Set(list.map(x=>posterOf(x.it)).concat(extras.map(b=>b.url?'':b.poster),artIds()).filter(Boolean))];
   await loadPosters(ids);
   const page={type:'lineup',out:!!v.outreach,venueName:v.name,month,headline:W.headline,hello:W.hello,
-    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||'',set:!!c.own,nights:c.type==='pizazz'&&c.mode==='inc'&&!c.own?[...new Set(matching(v,c.game).map(n=>n.date))]:[]})),
+    items:list.map(({it,c})=>({key:it.key,name:it.name,date:c.date,time:c.time,type:c.type,night:c.night,url:urlOf(it),mode:c.mode,price:c.mode==='paid'?money(c.price):'',more:c.extra?money(c.extra):'',once:c.once,line:c.mode!=='inc'?addLine(c):c.type==='pizazz'?inclLine(c):'',full:fullLine(c),poster:posterOf(it),pizazz:!!it.pizazz,blurb:lib(it).blurb||'',set:!!c.own&&!c.tbd,nights:c.type==='pizazz'&&c.mode==='inc'&&(!c.own||c.tbd)?[...new Set(matching(v,c.game).map(n=>n.date))]:[]})),
     style:{head:artId('head')||'',look:lk(),pzHead:wd('pzHead'),evHead:wd('evHead'),booked:wd('booked'),sign:wd('sign'),web:wd('web'),font:FONTS[lk().fText]||FONTS.Trebuchet,headFont:FONTS[lk().fTitle]||FONTS.Georgia},
     sentAt:Date.now(),test:!!test};
   await portal(token).set(page,{merge:true});
@@ -1115,9 +1118,10 @@ function picHtml(list){
 function whenBoxes(v,c){
   if(c.type==='pizazz'){
     const L=matching(v,c.game).slice();
-    if(c.night&&!L.some(n=>n.date===c.date&&n.kind===c.night))L.unshift({date:c.date,time:c.time,kind:c.night});
+    if(c.night&&!c.tbd&&!L.some(n=>n.date===c.date&&n.kind===c.night))L.unshift({date:c.date,time:c.time,kind:c.night});
     if(L.length)return '<label>Pizazz Gig on<select class="form-input" data-f="night">'+
-      L.map(n=>'<option value="'+n.date+'|'+n.time+'|'+E(n.kind)+'"'+(n.date===c.date&&n.kind===c.night?' selected':'')+'>'+E(shortDay(n.date)+' \u00b7 '+n.kind)+'</option>').join('')+'</select></label>';
+      '<option value="open"'+(c.tbd?' selected':'')+'>Open Date</option>'+
+      L.map(n=>'<option value="'+n.date+'|'+n.time+'|'+E(n.kind)+'"'+(!c.tbd&&n.date===c.date&&n.kind===c.night?' selected':'')+'>'+E(shortDay(n.date)+' \u00b7 '+n.kind)+'</option>').join('')+'</select></label>';
   }
   return '<small class="lu-none">'+(c.type==='pizazz'?'Pizazz Gig':'Its own event')+'</small>'+
     '<label>Date<input type="date" class="form-input" data-f="date" value="'+E(c.date)+'"></label><label>Time<input type="time" class="form-input" data-f="time" value="'+E(c.time)+'"></label>';
@@ -1146,7 +1150,7 @@ function venuesHtml(list,who){
         return '<div class="lu-pick" data-k="'+E(it.key)+'"><label class="lu-chk lu-name"><input type="checkbox" data-f="on"'+(c.mode?' checked':'')+'>'+E(it.name)+'</label>'+
           (c.needRate?'<label>Their '+E(c.needRate)+' Rate ($)<input class="form-input lu-price" inputmode="decimal" data-f="rate" data-kind="'+E(c.needRate)+'"></label>':'')+
           (!c.mode?'':c.mode==='paid'||c.mode==='free'?'<small class="lu-none">'+(c.once?'One-Time Pizazz Gig':'Stand-Alone Event')+' \u00b7 '+(c.mode==='free'?'Free':c.extra?E(money(c.extra))+' More \u00b7 Full Price '+E(money(c.rate))+' + '+E(money(c.extra))+' = '+E(money(c.price)):E(money(c.price)||'No Price Yet'))+' \u00b7 They Pick The Date</small>'
-            :c.type==='pizazz'&&!(c.own&&!c.night)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
+            :c.type==='pizazz'&&!(c.own&&!c.night&&!c.tbd)?whenBoxes(v,c):'<small class="lu-none">Booked \u00b7 '+E(shortDay(c.date))+'</small>')+'</div>';
       }).join('');
       h+='<div class="lu-sec">Send Test To</div><input class="form-input" type="email" data-f="testto" value="'+E(testTo())+'">';
       h+='<div class="lu-btns"><button class="btn-sm" data-lu="preview">Preview</button><button class="btn-sm" data-lu="png">Download PNG</button><button class="btn-sm" data-lu="test">Send Test</button><button class="btn-sm btn-gold" data-lu="send">Send</button></div>';
@@ -1255,7 +1259,7 @@ document.addEventListener('change',function(ev){
   else if(f==='banner'){if(el.files&&el.files[0])addBanner(key,el.files[0]).then(draw);}
   else if(f==='url')setUrl(key,el.value);
   else if(f==='game'){setLib(key,{game:el.value,type:''});draw();}
-  else if(f==='night'){if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
+  else if(f==='night'){if(el.value==='open'){setPick(vk,key,{date:'',time:'',night:'open'});draw();}else if(el.value){const a=el.value.split('|');setPick(vk,key,{date:a[0],time:a[1],night:a[2]});draw();}}
   else if(f==='blurb'){setLib(key,{blurb:el.value.trim()});}
   else if(f==='rate'){
     const z=findV(vk);
