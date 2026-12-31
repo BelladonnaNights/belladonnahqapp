@@ -172,6 +172,7 @@ function page(){
   const ppl=Array.isArray(r.people)?r.people.filter(p=>p&&(p.name||p.email||p.phone)):[];
   if(ppl.length)h+=block('More Contacts',ppl.map(p=>'<div class="cr-row"><span><b>'+E(p.name||p.email||p.phone)+'</b><small>'+E([p.role||p.title,p.email,p.phone].filter(Boolean).join(' \u00b7 '))+'</small></span></div>').join(''));
   h+=block('The Place',fld(r,'city','City')+fld(r,'address','Address')+fld(r,'hours','Hours','area')+fld(r,'website','Website')+fld(r,'instagram','Instagram')+fld(r,'facebook','Facebook'));
+  if(t==='venue')h+=block('Categories','<label class="cr-row" style="cursor:pointer"><span><b>Family Friendly</b></span><input type="checkbox" data-crfam '+(window.hqVenueFamily&&window.hqVenueFamily(r)?'checked':'')+'></label>');
   if(t==='prospect'&&(r.evidence||r.pitch))h+=block('Why Them',fld(r,'evidence','What We Know','area')+fld(r,'pitch','The Pitch','area'));
   if(t==='lead'&&Array.isArray(r.interests)&&r.interests.length)h+=block('What They Want',r.interests.map(i=>'<div class="cr-row"><span><b>'+E(formatLeadInterest(i))+'</b></span></div>').join(''));
   if(t==='venue'){const pa=r.payAmounts||{};h+=block('What They Pay',['Karaoke','Bingo','Trivia','Events'].filter(k=>pa[k]).map(k=>'<div class="cr-row"><span><b>'+k+'</b></span><em>$'+E(String(pa[k]).replace(/^\$/,''))+'</em></div>').join('')||'<div class="cr-none">No rates saved.</div>');}
@@ -223,6 +224,7 @@ document.addEventListener('change',async e=>{
   if(x.id==='crmMonth'||x.id==='crmYear'){MONTH=document.getElementById('crmYear').value+'-'+document.getElementById('crmMonth').value;dashboard();}
   else if(x.id==='crmStage'){const r=rec();if(!r)return;if(CUR.t==='lead')setLeadStage(r.id,x.value);else{r.stage=x.value;try{await B().col('agent_venues').doc(r.id).update({stage:x.value,goneCold:false});hqToast('Saved.');}catch(er){hqToast('Not saved: '+er.message,true);}}x.blur();window.crmRefresh();}
   else if(x.dataset&&x.dataset.crf&&x.closest('#crmPage'))save(x.dataset.crf,x.value);
+  else if(x.dataset&&x.dataset.crfam!==undefined&&x.closest('#crmPage')){const r=rec();if(!r)return;r.familyFriendly=x.checked;persist('venues-list',venues,'venuesSave');await window.hqSetFamily(r,x.checked);hqToast('Saved.');}
 });
 /* keep the open view current as records load or change */
 let sig='';

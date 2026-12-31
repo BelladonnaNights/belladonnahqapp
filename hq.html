@@ -2213,7 +2213,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
       <div class="form-group" id="gigBigNameRow" style="margin-bottom:0.8rem;"><label class="form-label">Event name</label><input type="text" class="form-input" id="gigBigName"></div>
       <div class="vm-grid vm-g3">
         <div class="form-group"><label class="form-label">Gig type</label><select class="form-input" id="gigKindSel" onchange="onGigKind(this.value)"></select></div>
-        <div class="form-group"><label class="form-label">Venue</label><select class="form-input" id="gigVenueSel" onchange="onGigVenue(this.value)"></select></div>
+        <div class="form-group"><label class="form-label">Venue</label><select class="form-input" id="gigVenueSel" onchange="onGigVenue(this.value);gigPicksRender()"></select></div>
         <div class="form-group"><label class="form-label">Host</label><select class="form-input" id="gigHostSel" onchange="onGigHost(this.value)"></select></div>
       </div>
       <div id="gigOutRow" style="display:none;margin-top:.6rem">
@@ -2308,6 +2308,7 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Location</label><select class="form-input" id="vmLocation"></select></div>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.500-6 4 12 2.500-6H21"/></svg>Status</label><select class="form-input" id="vmStatus" onchange="vmTrialToggle()"><option value="active">Active</option><option value="recurring">Active (recurring gig)</option><option value="trial">Trial</option><option value="norecurring">One-off only</option><option value="inactive">Inactive</option></select></div>
         <div class="form-group"><label class="form-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="1.500"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Start Date</label><input type="date" class="form-input" id="vmStartDate"></div>
+        <div class="form-group"><label class="form-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer"><input type="checkbox" id="vmFamily" style="width:auto;margin:0;accent-color:var(--gold)"> Family Friendly</label></div>
         <div class="form-group" id="vmEndDateWrap" style="display:none"><label class="form-label">Trial end date</label><input type="date" class="form-input" id="vmEndDate"></div>
       </div>
     </div>
@@ -2933,20 +2934,36 @@ function veNameBox(p){
   const g=veGigOf(p),cur=(g&&g.bigName)||(g?'':veName(p));
   return '<div style="margin:.7rem 0 0;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()"><label class="form-label" style="margin:0">Event name</label><input type="text" class="form-input" style="flex:1;min-width:220px" value="'+escAttr(cur)+'" onchange="veRename(\''+escAttr(p.id)+'\',this.value)"></div>'+veNeedsLine(p,g);
 }
-let hqPickO=null,hqPickP=null;
+let hqPickO=null,hqPickP=null,hqExplicit=null;
+// the master venue record is the truth (the Planner can change it too)
+function hqVenueFamily(v){if(!v)return false;const m=vmxMasterFor(v);return m&&typeof m.familyFriendly==='boolean'?m.familyFriendly:!!v.familyFriendly;}
+function hqPickFor(kind,venueName){
+  const items=(hqPickO||{})[kind]||[],v=(venues||[]).find(x=>x&&vmxKey(x.name)===vmxKey(venueName));
+  if(!venueName||!hqExplicit||!hqExplicit[kind]||!(v?hqVenueFamily(v):false))return items;
+  return items.filter(x=>!hqExplicit[kind].ids.has(x.id)&&!hqExplicit[kind].names.has(vmxKey(x.name)));
+}
+function hqSetFamily(v,on){if(window.__vmxMaster&&v.venueId&&window.__vmxMaster[v.venueId])window.__vmxMaster[v.venueId].familyFriendly=on;return vmxSetFamily(v.name,v.venueId,on);}
+async function hqLoadExplicit(){
+  const out={};
+  for(const [kind,path,link,nameOf] of [['bingo','bingo/landing/categories','vaultListId',c=>c.title],['trivia','trivia/categories','vaultCatId',c=>c.name]]){
+    try{const all=Object.values((await rtdb.ref(path).once('value')).val()||{}).filter(c=>c&&c.rating==='explicit');out[kind]={ids:new Set(all.map(c=>c[link]).filter(Boolean)),names:new Set(all.map(c=>vmxKey(nameOf(c))))};}catch(e){}
+  }
+  hqExplicit=out;
+}
 function hqLoadPicks(){
   if(hqPickP)return hqPickP;
   const nm=(a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base',numeric:true});
   const rd=async n=>{try{return (await db.collection(n).get()).docs.map(d=>({id:d.id,name:d.data().name||'',a:!!d.data().archived})).filter(x=>x.name&&!x.a).sort(nm);}catch(e){return [];}};
   hqPickP=(async()=>{
     let k=[];try{if(rtdb){const v=(await rtdb.ref('trivia/categories').once('value')).val()||{};k=Object.entries(v).filter(([id,c])=>c&&c.plannerTier==='karaoke'&&!c.archived).map(([id,c])=>({id,name:c.name||c.title||''})).filter(x=>x.name).sort(nm);}}catch(e){}
+    if(rtdb)await hqLoadExplicit();
     hqPickO={trivia:await rd('triviaCategories'),bingo:await rd('bingoLists'),karaoke:k};
     try{renderScheduleAll();}catch(e){}try{veRender();}catch(e){}
     return hqPickO;})();
   return hqPickP;
 }
 function hqPickName(kind,p){if(!p)return '';const it=((hqPickO||{})[kind]||[]).find(x=>x.id===p.id);return it?it.name:(p.name||'');}
-function hqPickOptHtml(kind,cur){const items=(hqPickO||{})[kind]||[],has=cur&&cur.id&&items.some(x=>x.id===cur.id);
+function hqPickOptHtml(kind,cur,venueName){const items=hqPickFor(kind,venueName),has=cur&&cur.id&&items.some(x=>x.id===cur.id);
   return '<option value="">Not picked yet</option>'+(cur&&cur.id&&!has?'<option value="'+escAttr(cur.id)+'" selected>'+esc(cur.name||cur.id)+'</option>':'')+items.map(x=>'<option value="'+escAttr(x.id)+'"'+(cur&&cur.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');}
 function gigPicksTxt(s){const pz=s.needPrizes?'Prizes'+(s.prizes?': '+s.prizes:''):'';const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));if(pz)o.push(pz);return o.join(' · ');}
 function veTime(p){const g=veGigOf(p);return time24((g&&g.time)||p.evTime||'')||'';}
@@ -2955,7 +2972,7 @@ function veNeedsLine(p,g){
   hqLoadPicks();
   const s=g||p,id=escAttr(p.id);
   const head=(k,label,on,r)=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.4rem"><label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'')+'</div>';
-  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0 0 1.4rem"><span style="width:90px">'+label+' '+(i+1)+'</span><select class="form-input" style="flex:1" onchange="veNeedPick(\''+id+'\',\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
+  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0 0 1.4rem"><span style="width:90px">'+label+' '+(i+1)+'</span><select class="form-input" style="flex:1" onchange="veNeedPick(\''+id+'\',\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur,p.venue||(g&&g.venue))+'</select></div>';
   const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><div style="display:flex;gap:.6rem;align-items:center;margin-bottom:.4rem"><b style="font-weight:600">Event time</b><input type="time" class="form-input" style="width:auto" value="'+escAttr(veTime(p))+'" onchange="veTimeSet(\''+id+'\',this.value)"></div><b style="font-weight:600">Needs</b>';
   h+=head('bingo','Bingo',!!s.needBingo,s.bingoRounds||1);if(s.needBingo)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round',i,(s.bingoPicks||[])[i]||null);
   h+=head('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1);if(s.needTrivia)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round',i,(s.triviaPicks||[])[i]||null);
@@ -4737,6 +4754,17 @@ async function vmxFindOrCreate(name,venueId,locationId){
   const rec={id,name,locationId:locationId||null,active:true,host:'',slots:{},links:{},migratedAt:Date.now(),updatedAt:Date.now()};
   await db_.ref('venues/'+id).set(rec);return {id,rec};
 }
+// Family Friendly venues: the switch lives on the master venue and on every app's venue record.
+async function vmxSetFamily(name,venueId,on){
+  const db_=VMX_RTDB();if(!db_||!name)return;
+  try{
+    const m=await vmxFindOrCreate(name,venueId);
+    const upd={};upd['venues/'+m.id+'/familyFriendly']=!!on;
+    const k=vmxKey(name);
+    (await vmxReadAll()).forEach(l=>{if(l.v.venueId===m.id||vmxKey(l.v.name)===k)upd[VMX_KIND_PATH[l.kind]+'/'+l.id+'/familyFriendly']=on?true:null;});
+    await db_.ref().update(upd);
+  }catch(e){console.warn('vmxSetFamily',e);vmxNotify('Family Friendly did NOT save: '+((e&&(e.code||e.message))||e),true);}
+}
 // a person edited one Planner/Bingo venue night → master slot (and VenueID stamped on it)
 async function vmxPushLegacy(kind,legacyId,v){
   try{
@@ -4752,6 +4780,7 @@ async function vmxPushLegacy(kind,legacyId,v){
     const upd={};upd['venues/'+m.id+'/slots/'+sid]=next;upd['venues/'+m.id+'/updatedAt']=Date.now();
     if(v.name&&!m.rec.name)upd['venues/'+m.id+'/name']=v.name;
     upd[VMX_KIND_PATH[kind]+'/'+legacyId+'/venueId']=m.id;
+    if(m.rec.familyFriendly===true)upd[VMX_KIND_PATH[kind]+'/'+legacyId+'/familyFriendly']=true;
     await db_.ref().update(upd);
     return m.id;
   }catch(e){console.warn('vmxPushLegacy',e);vmxNotify('Saved here, but the venue master record did NOT update: '+((e&&(e.code||e.message))||e),true);}
@@ -4783,6 +4812,7 @@ async function vmxApplyToLegacy(masterId,master,legacyAll){
       if(hit){used.add(hit.kind+'|'+hit.id);sl.ref={kind:hit.kind,id:hit.id};slotUpd['venues/'+masterId+'/slots/'+sid+'/ref']=sl.ref;}
     });
     legacy.forEach(l=>{if(l.v.venueId!==masterId)upd[VMX_KIND_PATH[l.kind]+'/'+l.id+'/venueId']=masterId;});
+    if(typeof master.familyFriendly==='boolean')legacy.forEach(l=>{if(!!l.v.familyFriendly!==master.familyFriendly)upd[VMX_KIND_PATH[l.kind]+'/'+l.id+'/familyFriendly']=master.familyFriendly?true:null;});
     Object.entries(master.slots).forEach(([sid,sl])=>{
       if(!sl.ref)return;const l=legacy.find(x=>x.kind===sl.ref.kind&&x.id===sl.ref.id);if(!l)return;
       const base=VMX_KIND_PATH[l.kind]+'/'+l.id+'/';
@@ -5931,7 +5961,7 @@ function gigNeedsRead(){const b=document.getElementById('gigNeedBingo').checked,
 let gigPicksCtx={bingoPicks:[],triviaPicks:[],karaokePick:null};
 function gigPicksRender(){const box=document.getElementById('gigPicksBox');if(!box)return;
   const b=document.getElementById('gigNeedBingo').checked,t=document.getElementById('gigNeedTrivia').checked,k=document.getElementById('gigNeedKaraoke').checked,nb=Math.max(1,parseInt(document.getElementById('gigBingoRounds').value)||1),nt=Math.max(1,parseInt(document.getElementById('gigTriviaRounds').value)||1);
-  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem"><span style="width:100px;font-size:.8rem;color:var(--text2)">'+label+'</span><select class="form-input" style="flex:1" onchange="gigPick(\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur)+'</select></div>';
+  const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem"><span style="width:100px;font-size:.8rem;color:var(--text2)">'+label+'</span><select class="form-input" style="flex:1" onchange="gigPick(\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur,selectedGigVenue)+'</select></div>';
   let h='';if(b)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round '+(i+1),i,gigPicksCtx.bingoPicks[i]);if(t)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round '+(i+1),i,gigPicksCtx.triviaPicks[i]);if(k)h+=row('karaoke','Karaoke list',0,gigPicksCtx.karaokePick);
   box.innerHTML=h;hqLoadPicks();}
 function gigPick(kind,i,val){gigPicksCtx.changed=true;const it=((hqPickO||{})[kind]||[]).find(x=>x.id===val),pk=val?{id:val,name:it?it.name:''}:null;if(kind==='karaoke'){gigPicksCtx.karaokePick=pk;return;}const key=kind==='bingo'?'bingoPicks':'triviaPicks';const a=(gigPicksCtx[key]||[]).slice();while(a.length<=i)a.push(null);a[i]=pk;gigPicksCtx[key]=a;}
@@ -8352,6 +8382,7 @@ function openVenueModal(id=null){
   renderVenueCategoryQueueStatus(venue);
   document.getElementById('vmNotes').value=venue?venue.notes||'':'';
   document.getElementById('vmPerks').value=venue?venue.perks||'':'';
+  document.getElementById('vmFamily').checked=!!(venue&&hqVenueFamily(venue));
   try{const L=Object.assign({},(venue&&leadForVenue(venue))||{},(venue&&venue.leadInfo)||{});const sv=(i,x)=>{const e=document.getElementById(i);if(e)e.value=x||'';};
     const PI=(venue&&venue.prospectInfo)||{};
     sv('vmAddress',(venue&&venue.address)||PI.address);sv('vmHours',(venue&&venue.hours)||PI.hours||L.hours);sv('vmCity',(venue&&venue.city)||L.city);sv('vmOwner',venue&&venue.owner);sv('vmManager',venue&&venue.manager);sv('vmContactName',(venue&&venue.contactName)||L.contactName);sv('vmPhone',(venue&&venue.phone)||L.phone);sv('vmEmail',(venue&&venue.email)||L.email);sv('vmWebsite',(venue&&venue.website)||PI.website);sv('vmInstagram',(venue&&venue.instagram)||PI.instagram);sv('vmFacebook',(venue&&venue.facebook)||PI.facebook);sv('vmOtherContacts',venue&&venue.otherContacts);}catch(e){}
@@ -8520,6 +8551,8 @@ function saveVenue(){
   try{pfRead(PF_V,['people']);}catch(e){} /* writes the Owner and Manager rows into their fields first */
   const det={address:gv('vmAddress'),hours:(function(){const e=document.getElementById('vmHours');return e?e.value.trim():'';})(),city:gv('vmCity'),owner:gv('vmOwner'),manager:gv('vmManager'),contactName:gv('vmContactName'),phone:gv('vmPhone'),email:gv('vmEmail'),website:gv('vmWebsite'),instagram:gv('vmInstagram'),facebook:gv('vmFacebook'),otherContacts:gv('vmOtherContacts'),billDay:gv('vmBillFreq')?'':gv('vmBillDay'),billFreq:gv('vmBillFreq'),billAmount:gv('vmBillAmount'),billNote:gv('vmBillNote'),billStart:gv('vmBillStart')};
   try{Object.assign(det,xfRead('vmx',XF_VENUE));Object.assign(det,pfRead(PF_V,PF_V_NEW));}catch(e){}
+  const famWas=!!(editVenueId&&hqVenueFamily(venues.find(x=>x.id===editVenueId)));
+  det.familyFriendly=document.getElementById('vmFamily').checked;
   const today=new Date().toISOString().slice(0,10);
   if(editVenueId){
     const v=venues.find(x=>x.id===editVenueId);
@@ -8553,6 +8586,7 @@ function saveVenue(){
       }
     }catch(e){if(sv)sv.venueId=oldVid;persist('venues-list',venues,'venuesSave');alert('Venue ID not changed: '+(e&&e.message||e));}
     if(sv){linkVenueAccountById(sv);if(JSON.stringify(gigSlots)!==window._vmSlotSnap)await vmxSaveHQSlots(sv,gigSlots);}
+    if(sv&&!!sv.familyFriendly!==famWas)await vmxSetFamily(sv.name,sv.venueId,!!sv.familyFriendly);
   })();
   try{hqSyncProfile(name,hqPickShared(Object.assign({},det,{bizType:det.bizType})),'venue');}catch(e){}
   renderVenueManage();populateRosterFilters();closeVenueModal();
@@ -17472,6 +17506,6 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 }
 </style>
 <script src="lineup.js?v=51"></script>
-<script src="crm.js?v=9"></script>
+<script src="crm.js?v=10"></script>
 </body>
 </html>
