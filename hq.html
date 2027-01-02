@@ -992,7 +992,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   <div class="dash-head">
     <div>
       <div class="dash-title">Dashboard</div>
-      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 16</span></div>
+      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 17</span></div>
     </div>
     <div class="live-badge dash-live">
       <div class="live-dot"></div>
@@ -2870,9 +2870,9 @@ function veTkToggle(p){
 }
 function veProg(p){const L=veSetFor(p).tasks,n=L.filter(x=>(p.tasks||{})[x.k]).length;return [n,L.length];}
 function veEvents(){
-  const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date>=t);
+  const t=veToday(),hide=((_veLib.hide||{}).ids)||[],have=new Set(_veP.map(p=>p.id)),out=_veP.filter(p=>p.date&&!evOver(p.date,veTime(p),veEnd(p)));
   (typeof gigSchedule!=='undefined'?gigSchedule:[]).forEach(g=>{
-    if(!g.date||g.date<t||g.status==='cancelled'||!isVenueEv(g))return;
+    if(!g.date||evOver(g.date,g.time,g.endTime)||g.status==='cancelled'||!isVenueEv(g))return;
     const id='g_'+g.id+'_ev';if(have.has(id)||hide.includes(id)||out.some(p=>{const x=veGigOf(p);return x&&x.id===g.id;}))return;
     const nm=String(g.bigName||g.title||g.name||g.theme||g.event||g.kind||'Event').trim(),v=g.venue||'';
     out.push({id,date:g.date,time:'',type:'big',title:'Venue Event: '+nm+(v?' at '+v:''),platform:'',caption:'',imageUrl:'',notes:'From the HQ schedule'+((g.host&&g.host!=='Unassigned')?'. Host: '+g.host:''),created:false,posted:false,auto:true,hqSched:true});
@@ -2994,12 +2994,21 @@ function hqPickOptHtml(kind,cur,venueName){const items=hqPickFor(kind,venueName)
 function gigPicksTxt(s){const pz=s.needPrizes?'Prizes'+(s.prizes?': '+s.prizes:''):'';const f=(k,a)=>(a||[]).filter(x=>x&&x.id).map(x=>hqPickName(k,x)).filter(Boolean).join(', ');const o=[];if(f('bingo',s.bingoPicks))o.push('Bingo: '+f('bingo',s.bingoPicks));if(f('trivia',s.triviaPicks))o.push('Trivia: '+f('trivia',s.triviaPicks));if(s.karaokePick&&s.karaokePick.id&&hqPickName('karaoke',s.karaokePick))o.push('Karaoke: '+hqPickName('karaoke',s.karaokePick));if(pz)o.push(pz);return o.join(' · ');}
 function veTime(p){const g=veGigOf(p);return time24((g&&g.time)||p.evTime||'')||'';}
 function veTimeSet(id,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,veGigOf(p)?{time:v||''}:{evTime:v||''});}
+function veEnd(p){const g=veGigOf(p);return time24(g?g.endTime||'':p.evEndTime||'')||'';}
+function veEndSet(id,v){const p=veEvents().find(x=>x.id===id);if(!p)return;veNeedPatch(p,veGigOf(p)?{endTime:v||''}:{evEndTime:v||''});}
+/* over = the end time has passed; with no end time, the day has passed. An end at or before the start runs past midnight. */
+function evOver(date,start,end){
+  const e=time24(end||'');if(!e)return date<veToday();
+  const st=time24(start||''),d=new Date(date+'T'+e+':00');
+  if(st?e<=st:e<'06:00')d.setDate(d.getDate()+1);
+  return Date.now()>=d.getTime();
+}
 function veNeedsLine(p,g){
   hqLoadPicks();
   const s=g||p,id=escAttr(p.id);
   const head=(k,label,on,r)=>'<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.4rem"><label style="display:flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' style="accent-color:var(--gold)" onchange="veNeedSet(\''+id+'\',\''+k+'\',this.checked)"> '+label+'</label>'+(r!=null&&on?'<span style="display:inline-flex;gap:.3rem;align-items:center">rounds <input type="number" min="1" class="form-input" style="width:64px" value="'+(r||1)+'" onchange="veNeedRounds(\''+id+'\',\''+k+'\',this.value)"></span>':'')+'</div>';
   const row=(kind,label,i,cur)=>'<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0 0 1.4rem"><span style="width:90px">'+label+' '+(i+1)+'</span><select class="form-input" style="flex:1" onchange="veNeedPick(\''+id+'\',\''+kind+'\','+i+',this.value)">'+hqPickOptHtml(kind,cur,p.venue||(g&&g.venue))+'</select></div>';
-  const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><div style="display:flex;gap:.6rem;align-items:center;margin-bottom:.4rem"><b style="font-weight:600">Event time</b><input type="time" class="form-input" style="width:auto" value="'+escAttr(veTime(p))+'" onchange="veTimeSet(\''+id+'\',this.value)"></div><b style="font-weight:600">Needs</b>';
+  const nb=Math.max(1,s.bingoRounds||1),nt=Math.max(1,s.triviaRounds||1);let h='<div style="margin:.6rem 0 0;font-size:.8rem;color:var(--text2)" onclick="event.stopPropagation()"><div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.4rem"><b style="font-weight:600">Event time</b><input type="time" class="form-input" style="width:auto" value="'+escAttr(veTime(p))+'" onchange="veTimeSet(\''+id+'\',this.value)"><b style="font-weight:600">End time</b><input type="time" class="form-input" style="width:auto" value="'+escAttr(veEnd(p))+'" onchange="veEndSet(\''+id+'\',this.value)"></div><b style="font-weight:600">Needs</b>';
   h+=head('bingo','Bingo',!!s.needBingo,s.bingoRounds||1);if(s.needBingo)for(let i=0;i<nb;i++)h+=row('bingo','Bingo round',i,(s.bingoPicks||[])[i]||null);
   h+=head('trivia','Trivia',!!s.needTrivia,s.triviaRounds||1);if(s.needTrivia)for(let i=0;i<nt;i++)h+=row('trivia','Trivia round',i,(s.triviaPicks||[])[i]||null);
   h+=head('karaoke','Karaoke list',!!s.needKaraoke,null);if(s.needKaraoke)h+=row('karaoke','Karaoke list',0,s.karaokePick||null).replace(/ 1<\/span>/,'</span>');
@@ -17570,26 +17579,26 @@ function hyWrite(patch){return hyRef().set(patch,{merge:true}).catch(e=>hqToast(
 /* every event from the live records; past ones are kept permanently, upcoming ones can take marketing */
 function hySources(){
   const out={},gigs=typeof gigSchedule!=='undefined'?gigSchedule:[],hide=((_veLib.hide||{}).ids)||[];
-  const gigRow=(g,name)=>({type:isEvKind(g.kind)?'Venue Event':'Pizazz Gig',name:String(name||g.bigName||g.title||(isEvKind(g.kind)?'Venue Event':g.kind+' Night')).trim(),contact:'',venue:String(g.venue||'').trim(),venueId:g.venueId||'',date:g.date||'',time:g.time||'',host:g.host&&g.host!=='Unassigned'?g.host:'',needs:gigPicksTxt(g)||'',src:'gig',srcId:String(g.id)});
+  const gigRow=(g,name)=>({type:isEvKind(g.kind)?'Venue Event':'Pizazz Gig',name:String(name||g.bigName||g.title||(isEvKind(g.kind)?'Venue Event':g.kind+' Night')).trim(),contact:'',venue:String(g.venue||'').trim(),venueId:g.venueId||'',date:g.date||'',time:g.time||'',end:g.endTime||'',host:g.host&&g.host!=='Unassigned'?g.host:'',needs:gigPicksTxt(g)||'',src:'gig',srcId:String(g.id)});
   const used=new Set();
   _veP.forEach(p=>{
     if(!p.date)return;const m=/^g_(.+)_ev$/.exec(p.id),g=veGigOf(p);
     if(g){used.add(String(g.id));if(g.status!=='cancelled')out['gig_'+g.id]=gigRow(g,veName(p));return;}
     if(m)used.add(m[1]);
     if(hide.includes(p.id))return;
-    out[m?'gig_'+m[1]:'post_'+p.id]={type:'Venue Event',name:veName(p),contact:'',venue:veVenueOf(p),venueId:'',date:p.date,time:p.evTime||'',host:'',needs:gigPicksTxt(p)||'',src:'post',srcId:p.id};
+    out[m?'gig_'+m[1]:'post_'+p.id]={type:'Venue Event',name:veName(p),contact:'',venue:veVenueOf(p),venueId:'',date:p.date,time:p.evTime||'',end:p.evEndTime||'',host:'',needs:gigPicksTxt(p)||'',src:'post',srcId:p.id};
   });
   gigs.forEach(g=>{if(!g.date||g.status==='cancelled'||!isVenueEv(g)||used.has(String(g.id))||hide.includes('g_'+g.id+'_ev'))return;out['gig_'+g.id]=gigRow(g);});
   evPipe.forEach(p=>{
     if(!p.eventDate||!['booked','done'].includes(p.stage||'lead'))return;
-    out['priv_'+p.id]={type:'Private Event',name:p.name||p.contactName||'Private Event',contact:p.contactName&&p.contactName!==p.name?p.contactName:'',venue:p.venueName||'',venueId:'',date:p.eventDate,time:p.startTime||'',host:'',needs:'',expected:String(p.guests||''),src:'priv',srcId:p.id};
+    out['priv_'+p.id]={type:'Private Event',name:p.name||p.contactName||'Private Event',contact:p.contactName&&p.contactName!==p.name?p.contactName:'',venue:p.venueName||'',venueId:'',date:p.eventDate,time:p.startTime||'',end:p.endTime||'',host:'',needs:'',expected:String(p.guests||''),src:'priv',srcId:p.id};
   });
   return out;
 }
 const hyMain=k=>(_hy.items[k]&&_hy.items[k].mergedInto)||k;
 /* one party entered twice (a Venue Event and a Pizazz Gig, same venue, night and name) shows once, under the Pizazz Gig */
 function hyCombine(all,today){
-  const usable=r=>r.date&&r.date<today&&!r.hidden&&!r.mergedInto;
+  const usable=r=>r.date&&evOver(r.date,r.time,r.end)&&!r.hidden&&!r.mergedInto;
   Object.keys(all).forEach(k=>{
     const d=all[k];if(d.type!=='Venue Event'||!usable(d))return;
     const a=veTok(d.name),v=veTok(d.venue);if(!a||!v)return;
@@ -17608,7 +17617,7 @@ function hyEvents(){
   Object.keys(_hy.items).forEach(k=>{all[k]=Object.assign({},_hy.items[k]);});
   Object.keys(src).forEach(k=>{
     const x=src[k],old=_hy.items[k];
-    if(x.date>=t){delete all[k];return;}
+    if(!evOver(x.date,x.time,x.end)){delete all[k];return;}
     all[k]=Object.assign({},old||{},x);
     if(!old||Object.keys(x).some(f=>old[f]!==x[f]))save[k]=x;
   });
@@ -17618,7 +17627,7 @@ function hyEvents(){
     if(r.src==='priv'&&evPipe.some(p=>p.id===r.srcId))delete all[k];});
   hyCombine(all,t);
   if(_hyReady&&Object.keys(save).length){Object.keys(save).forEach(k=>{_hy.items[k]=Object.assign({},_hy.items[k]||{},save[k]);});hyWrite({items:save});}
-  return Object.entries(all).filter(([k,r])=>!r.hidden&&!r.mergedInto&&r.date&&r.date<t).map(([k,r])=>Object.assign({key:k},r)).sort((a,b)=>b.date.localeCompare(a.date));
+  return Object.entries(all).filter(([k,r])=>!r.hidden&&!r.mergedInto&&r.date&&evOver(r.date,r.time,r.end)).map(([k,r])=>Object.assign({key:k},r)).sort((a,b)=>b.date.localeCompare(a.date));
 }
 const hyMoney=n=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const HY_STATS=[['views','Views'],['reach','Reach'],['responses','Responses']];
@@ -17648,7 +17657,7 @@ function hyCard(r,mk){
   const right=[r.attendance!==undefined&&r.attendance!==''?r.attendance+' attended':'',mk.length?hyMoney(spent)+' marketing':''].filter(Boolean).join(' · ');
   let h='<div class="hy-card"><div class="hy-head" onclick="hyTog(\''+k+'\')"><span style="color:var(--gold)">'+(open?'▾':'▸')+'</span><div class="hy-main"><b>'+esc(r.name)+'</b>'+(r.contact?'<span class="hy-sub">'+esc(r.contact)+'</span>':'')+'<span class="hy-sub">'+esc(meta)+'</span></div><span style="color:var(--gold);font-size:.8rem">'+esc(right)+'</span></div>';
   if(open){
-    const info=[r.time?'Time: '+fmtGigTime(r.time):'',r.host?'Host: '+r.host:'',r.expected?'Expected guests: '+r.expected:'',r.needs].filter(Boolean).join('\n');
+    const info=[r.time?'Time: '+fmtGigTime(r.time):'',r.end?'End time: '+fmtGigTime(r.end):'',r.host?'Host: '+r.host:'',r.expected?'Expected guests: '+r.expected:'',r.needs].filter(Boolean).join('\n');
     const live=(r.src==='gig'&&(gigSchedule||[]).some(g=>String(g.id)===r.srcId))||(r.src==='priv'&&evPipe.some(p=>p.id===r.srcId));
     h+=(info?'<div style="white-space:pre-wrap;font-size:.78rem;color:var(--text2);margin-top:.6rem">'+esc(info)+'</div>':'')+
       '<div class="hy-grid"><div><label class="form-label">How Many Attended</label><input type="number" min="0" inputmode="numeric" class="form-input" value="'+escAttr(r.attendance==null?'':r.attendance)+'" onchange="hySet(\''+k+'\',\'attendance\',this.value)"></div>'+
@@ -17688,6 +17697,8 @@ function hyMkSet(id,field,v){
   if(field==='eventKey')hyRender(true);
 }
 function hyMkDel(id){if(!confirm('Delete this marketing entry?'))return;delete _hy.marketing[id];hyWrite({marketing:{[id]:firebase.firestore.FieldValue.delete()}});hyRender(true);}
+/* move events over the minute they end */
+setInterval(()=>{try{hyRender();const v=document.getElementById('panel-venevents'),a=document.activeElement;if(v&&v.classList.contains('active')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))veRender();}catch(e){}},60000);
 /* stay current when the schedule, venue events or private events change */
 (function(){['veRender','evRenderAll','renderScheduleAll'].forEach(n=>{const f=window[n];if(typeof f==='function')window[n]=function(){const r=f.apply(this,arguments);try{hyRender();}catch(e){}return r;};});})();
 </script>
