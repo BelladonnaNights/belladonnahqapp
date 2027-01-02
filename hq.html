@@ -973,6 +973,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
     <button class="tab" onclick="showTab('venues',this)">Venues</button>
     <button class="tab" onclick="showTab('venevents',this)">Venue Events</button>
     <button class="tab" onclick="showTab('events',this);evRenderAll()">Private Events<span id="evTabBadge" title="New event requests and guest feedback" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
+    <button class="tab" onclick="showTab('history',this);hyOpen()">History</button>
     <button class="tab" onclick="showTab('leadnote',this)">Leadnote<span id="lnTabBadge" title="New Leadnotes and website requests" style="display:none;margin-left:.4rem;background:var(--gold);color:#17120a;border-radius:999px;padding:0 .4rem;font-size:.6rem;font-weight:700"></span></button>
     <button class="tab" onclick="showTab('goals',this)">2027 Goals</button>
     <button class="tab" onclick="showTab('campaigns',this)">Campaigns</button>
@@ -991,7 +992,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   <div class="dash-head">
     <div>
       <div class="dash-title">Dashboard</div>
-      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 13</span></div>
+      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 14</span></div>
     </div>
     <div class="live-badge dash-live">
       <div class="live-dot"></div>
@@ -1978,6 +1979,30 @@ match /agent_config/{id}  { allow read, write: if isAdmin(); }</pre>
     <button class="btn-sm" onclick="veEditTasks()">Edit checklists</button>
   </div>
   <div id="veList"></div>
+</div>
+
+<div class="panel" id="panel-history">
+  <style>
+  #panel-history .hy-card{border:1px solid var(--border);background:var(--surface);padding:.7rem 1rem;margin-bottom:.5rem}
+  #panel-history .hy-head{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;cursor:pointer}
+  #panel-history .hy-main{flex:1;min-width:180px}
+  #panel-history .hy-sub{display:block;font-size:.72rem;color:var(--text3)}
+  #panel-history .hy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem;margin-top:.7rem}
+  #panel-history .hy-wide{grid-column:1/-1}
+  #panel-history .hy-bar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin:.8rem 0}
+  #panel-history .hy-bar>div{min-width:180px}
+  #panel-history .hy-title{margin:1.6rem 0 .6rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  </style>
+  <div class="section-header"><div class="section-title">History</div></div>
+  <div class="hy-bar">
+    <div><label class="form-label">Event Type</label><select class="form-input" id="hyType" onchange="hyRender(true)"><option value="">All Types</option><option>Private Event</option><option>Venue Event</option><option>Pizazz Gig</option></select></div>
+    <div><label class="form-label">Venue</label><select class="form-input" id="hyVen" onchange="hyRender(true)"></select></div>
+    <div style="flex:1"><label class="form-label">Search</label><input type="search" class="form-input" id="hyQ" oninput="hyRender(true)"></div>
+  </div>
+  <div class="hy-title"><div class="section-title" id="hyEvTitle">Past Events</div></div>
+  <div id="hyList"></div>
+  <div class="hy-title"><div class="section-title" id="hyMkTitle">Marketing</div><button class="btn-sm btn-gold" type="button" onclick="hyMkAdd('')">+ Add Marketing</button></div>
+  <div id="hyMk"></div>
 </div>
 
 <div class="panel" id="panel-prices">
@@ -17532,5 +17557,119 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribu
 </style>
 <script src="lineup.js?v=51"></script>
 <script src="crm.js?v=10"></script>
+<script>
+/* ── HISTORY: past private events, venue events and pizazz gigs, with attendance, notes and marketing. Stored in socialLibrary/eventHistory. ── */
+let _hy={items:{},marketing:{}},_hyOn=false,_hyReady=false,_hyOpen={};
+const hyRef=()=>db.collection('socialLibrary').doc('eventHistory');
+function hyListen(){
+  if(_hyOn||!db)return;_hyOn=true;
+  hyRef().onSnapshot({includeMetadataChanges:true},sn=>{const d=sn.data()||{};_hy={items:d.items||{},marketing:d.marketing||{}};if(!sn.metadata.fromCache)_hyReady=true;hyRender();},e=>{_hyOn=false;hqToast('History could not load: '+e.message,true);});
+}
+function hyOpen(){hyListen();veListen();evListen();hqLoadPicks();hyRender(true);}
+function hyWrite(patch){return hyRef().set(patch,{merge:true}).catch(e=>hqToast('Not saved: '+e.message,true));}
+/* every event from the live records; past ones are kept permanently, upcoming ones can take marketing */
+function hySources(){
+  const out={},gigs=typeof gigSchedule!=='undefined'?gigSchedule:[],hide=((_veLib.hide||{}).ids)||[];
+  const gigRow=(g,name)=>({type:isEvKind(g.kind)?'Venue Event':'Pizazz Gig',name:String(name||g.bigName||g.title||(isEvKind(g.kind)?'Venue Event':g.kind+' Night')).trim(),contact:'',venue:String(g.venue||'').trim(),venueId:g.venueId||'',date:g.date||'',time:g.time||'',host:g.host&&g.host!=='Unassigned'?g.host:'',needs:gigPicksTxt(g)||'',src:'gig',srcId:String(g.id)});
+  const used=new Set();
+  _veP.forEach(p=>{
+    if(!p.date)return;const m=/^g_(.+)_ev$/.exec(p.id),g=veGigOf(p);
+    if(g){used.add(String(g.id));if(g.status!=='cancelled')out['gig_'+g.id]=gigRow(g,veName(p));return;}
+    if(m)used.add(m[1]);
+    if(hide.includes(p.id))return;
+    out[m?'gig_'+m[1]:'post_'+p.id]={type:'Venue Event',name:veName(p),contact:'',venue:veVenueOf(p),venueId:'',date:p.date,time:p.evTime||'',host:'',needs:gigPicksTxt(p)||'',src:'post',srcId:p.id};
+  });
+  gigs.forEach(g=>{if(!g.date||g.status==='cancelled'||!isVenueEv(g)||used.has(String(g.id))||hide.includes('g_'+g.id+'_ev'))return;out['gig_'+g.id]=gigRow(g);});
+  evPipe.forEach(p=>{
+    if(!p.eventDate||!['booked','done'].includes(p.stage||'lead'))return;
+    out['priv_'+p.id]={type:'Private Event',name:p.name||p.contactName||'Private Event',contact:p.contactName&&p.contactName!==p.name?p.contactName:'',venue:p.venueName||'',venueId:'',date:p.eventDate,time:p.startTime||'',host:'',needs:'',expected:String(p.guests||''),src:'priv',srcId:p.id};
+  });
+  return out;
+}
+/* saved records survive even if the original event is later removed from the schedule */
+function hyEvents(){
+  const src=hySources(),t=veToday(),save={},all={};
+  Object.keys(_hy.items).forEach(k=>{all[k]=Object.assign({},_hy.items[k]);});
+  Object.keys(src).forEach(k=>{
+    const x=src[k],old=_hy.items[k];
+    if(x.date>=t){delete all[k];return;}
+    all[k]=Object.assign({},old||{},x);
+    if(!old||Object.keys(x).some(f=>old[f]!==x[f]))save[k]=x;
+  });
+  /* cancelled or moved out of Booked: drop it unless something was logged */
+  Object.keys(all).forEach(k=>{const r=all[k];if(src[k]||r.attendance||r.notes)return;
+    if(r.src==='gig'&&(gigSchedule||[]).some(g=>String(g.id)===r.srcId&&g.status==='cancelled'))delete all[k];
+    if(r.src==='priv'&&evPipe.some(p=>p.id===r.srcId))delete all[k];});
+  if(_hyReady&&Object.keys(save).length){Object.keys(save).forEach(k=>{_hy.items[k]=Object.assign({},_hy.items[k]||{},save[k]);});hyWrite({items:save});}
+  return Object.entries(all).filter(([k,r])=>!r.hidden&&r.date&&r.date<t).map(([k,r])=>Object.assign({key:k},r)).sort((a,b)=>b.date.localeCompare(a.date));
+}
+const hyMoney=n=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const hyShort=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+function hyDuration(m){if(!m.start||!m.end)return '';const n=Math.round((new Date(m.end+'T12:00:00')-new Date(m.start+'T12:00:00'))/864e5)+1;if(n<1)return 'End date is before start date';return n+' day'+(n===1?'':'s');}
+const hyMkList=()=>Object.entries(_hy.marketing).map(([id,m])=>Object.assign({id},m)).sort((a,b)=>String(b.start||'9999').localeCompare(String(a.start||'9999'))||(b.at||0)-(a.at||0));
+function hyEventOptions(cur){
+  const all=Object.assign({},_hy.items,hySources()),list=Object.entries(all).filter(([k,r])=>r.date&&(!r.hidden||k===cur)).sort((a,b)=>b[1].date.localeCompare(a[1].date));
+  return '<option value="">General (No Event)</option>'+list.map(([k,r])=>'<option value="'+escAttr(k)+'"'+(k===cur?' selected':'')+'>'+esc(hyShort(r.date)+' · '+r.name+(r.venue?' · '+r.venue:''))+'</option>').join('');
+}
+function hyMkCard(m,where){
+  const id=escAttr(m.id),key=where+m.id,open=!!_hyOpen[key],title=String(m.what||'').split('\n')[0]||'New Marketing';
+  const meta=[m.spent!==''&&m.spent!=null?hyMoney(m.spent):'',hyDuration(m),m.start?hyShort(m.start)+(m.end?' to '+hyShort(m.end):''):''].filter(Boolean).join(' · ');
+  const f=(label,type,field,val,extra)=>'<div><label class="form-label">'+label+'</label><input type="'+type+'" class="form-input" '+(extra||'')+' value="'+escAttr(val==null?'':val)+'" onchange="hyMkSet(\''+id+'\',\''+field+'\',this.value)"></div>';
+  return '<div class="hy-card"><div class="hy-head" onclick="hyTog(\''+escAttr(key)+'\')"><span style="color:var(--gold)">'+(open?'▾':'▸')+'</span><div class="hy-main">'+esc(title)+'<span class="hy-sub">'+esc(meta)+'</span></div></div>'+(open?
+    '<div class="hy-grid"><div class="hy-wide"><label class="form-label">What We Did</label><textarea class="form-textarea" onchange="hyMkSet(\''+id+'\',\'what\',this.value)">'+esc(m.what||'')+'</textarea></div>'+
+    f('Amount Spent ($)','number','spent',m.spent,'min="0" step="0.01" inputmode="decimal"')+f('Start Date','date','start',m.start)+f('End Date','date','end',m.end)+
+    '<div><label class="form-label">How Long</label><div class="hy-dur" data-mk="'+id+'" style="padding:.6rem 0">'+esc(hyDuration(m))+'</div></div>'+
+    '<div class="hy-wide"><label class="form-label">For Event</label><select class="form-input" onchange="hyMkSet(\''+id+'\',\'eventKey\',this.value)">'+hyEventOptions(m.eventKey||'')+'</select></div>'+
+    '<div class="hy-wide"><button type="button" class="btn-sm" onclick="hyMkDel(\''+id+'\')">Delete</button></div></div>':'')+'</div>';
+}
+function hyCard(r,mk){
+  const k=escAttr(r.key),open=!!_hyOpen[r.key],spent=mk.reduce((n,m)=>n+(Number(m.spent)||0),0);
+  const meta=[hyShort(r.date),r.venue,r.type].filter(Boolean).join(' · ');
+  const right=[r.attendance!==undefined&&r.attendance!==''?r.attendance+' attended':'',mk.length?hyMoney(spent)+' marketing':''].filter(Boolean).join(' · ');
+  let h='<div class="hy-card"><div class="hy-head" onclick="hyTog(\''+k+'\')"><span style="color:var(--gold)">'+(open?'▾':'▸')+'</span><div class="hy-main"><b>'+esc(r.name)+'</b>'+(r.contact?'<span class="hy-sub">'+esc(r.contact)+'</span>':'')+'<span class="hy-sub">'+esc(meta)+'</span></div><span style="color:var(--gold);font-size:.8rem">'+esc(right)+'</span></div>';
+  if(open){
+    const info=[r.time?'Time: '+fmtGigTime(r.time):'',r.host?'Host: '+r.host:'',r.expected?'Expected guests: '+r.expected:'',r.needs].filter(Boolean).join('\n');
+    const live=(r.src==='gig'&&(gigSchedule||[]).some(g=>String(g.id)===r.srcId))||(r.src==='priv'&&evPipe.some(p=>p.id===r.srcId));
+    h+=(info?'<div style="white-space:pre-wrap;font-size:.78rem;color:var(--text2);margin-top:.6rem">'+esc(info)+'</div>':'')+
+      '<div class="hy-grid"><div><label class="form-label">How Many Attended</label><input type="number" min="0" inputmode="numeric" class="form-input" value="'+escAttr(r.attendance==null?'':r.attendance)+'" onchange="hySet(\''+k+'\',\'attendance\',this.value)"></div>'+
+      '<div class="hy-wide"><label class="form-label">Notes</label><textarea class="form-textarea" onchange="hySet(\''+k+'\',\'notes\',this.value)">'+esc(r.notes||'')+'</textarea></div></div>'+
+      '<div class="section-title" style="margin:.9rem 0 .4rem">Marketing</div>'+mk.map(m=>hyMkCard(m,'ev_')).join('')+
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn-sm btn-gold" onclick="hyMkAdd(\''+k+'\')">+ Add Marketing</button>'+(live?'<button type="button" class="btn-sm" onclick="hyEdit(\''+k+'\')">Edit Event Details</button>':'')+'<button type="button" class="btn-sm" onclick="hyRemove(\''+k+'\')">Remove From History</button></div>';
+  }
+  return h+'</div>';
+}
+function hyRender(force){
+  const panel=document.getElementById('panel-history');if(!panel||!panel.classList.contains('active'))return;
+  const a=document.activeElement;if(!force&&a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&panel.contains(a))return;
+  const all=hyEvents(),mk=hyMkList(),ven=document.getElementById('hyVen'),cur=ven.value;
+  const venues=[...new Set(all.map(r=>r.venue).filter(Boolean))].sort((x,y)=>x.localeCompare(y));
+  ven.innerHTML='<option value="">All Venues</option>'+venues.map(v=>'<option value="'+escAttr(v)+'"'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('');
+  const ty=document.getElementById('hyType').value,v=ven.value,q=document.getElementById('hyQ').value.trim().toLowerCase();
+  const list=all.filter(r=>(!ty||r.type===ty)&&(!v||r.venue===v)&&(!q||[r.name,r.contact,r.venue,r.notes,hyShort(r.date)].join(' ').toLowerCase().includes(q)));
+  const people=list.reduce((n,r)=>n+(Number(r.attendance)||0),0);
+  document.getElementById('hyEvTitle').textContent='Past Events: '+list.length+(people?' · '+people+' Attended':'');
+  document.getElementById('hyList').innerHTML=list.length?list.map(r=>hyCard(r,mk.filter(m=>m.eventKey===r.key))).join(''):'<div class="empty-state">No past events.</div>';
+  const total=mk.reduce((n,m)=>n+(Number(m.spent)||0),0);
+  document.getElementById('hyMkTitle').textContent='Marketing'+(mk.length?': '+hyMoney(total)+' Spent':'');
+  const names=Object.assign({},_hy.items,hySources());
+  document.getElementById('hyMk').innerHTML=mk.length?mk.map(m=>{const e=names[m.eventKey];return (e?'<div style="font-size:.7rem;color:var(--gold);margin:.4rem 0 .15rem">'+esc(e.name+' · '+hyShort(e.date))+'</div>':'')+hyMkCard(m,'all_');}).join(''):'<div class="empty-state">No marketing logged yet.</div>';
+}
+function hyTog(k){_hyOpen[k]=!_hyOpen[k];if(document.activeElement)document.activeElement.blur();hyRender(true);}
+function hySet(k,field,v){_hy.items[k]=Object.assign({},_hy.items[k]||{},{[field]:v});hyWrite({items:{[k]:{[field]:v}}}).then(()=>hqToast('Saved.'));}
+function hyRemove(k){if(!confirm('Remove this event from History?'))return;hySet(k,'hidden',true);hyRender(true);}
+function hyEdit(k){const r=_hy.items[k]||hySources()[k];if(!r)return;if(r.src==='gig')openGigModal((gigSchedule.find(g=>String(g.id)===r.srcId)||{}).id);else openEvModal(r.srcId);}
+function hyMkAdd(eventKey){
+  const id='m'+Date.now().toString(36),m={what:'',spent:'',start:'',end:'',eventKey:eventKey||'',at:Date.now()};
+  _hy.marketing[id]=m;_hyOpen[(eventKey?'ev_':'all_')+id]=true;hyWrite({marketing:{[id]:m}});hyRender(true);
+}
+function hyMkSet(id,field,v){
+  const m=_hy.marketing[id];if(!m)return;m[field]=v;hyWrite({marketing:{[id]:{[field]:v}}}).then(()=>hqToast('Saved.'));
+  document.querySelectorAll('.hy-dur[data-mk="'+id+'"]').forEach(e=>{e.textContent=hyDuration(m);});
+  if(field==='eventKey')hyRender(true);
+}
+function hyMkDel(id){if(!confirm('Delete this marketing entry?'))return;delete _hy.marketing[id];hyWrite({marketing:{[id]:firebase.firestore.FieldValue.delete()}});hyRender(true);}
+/* stay current when the schedule, venue events or private events change */
+(function(){['veRender','evRenderAll','renderScheduleAll'].forEach(n=>{const f=window[n];if(typeof f==='function')window[n]=function(){const r=f.apply(this,arguments);try{hyRender();}catch(e){}return r;};});})();
+</script>
 </body>
 </html>
