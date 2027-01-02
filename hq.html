@@ -992,7 +992,7 @@ html::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{backgr
   <div class="dash-head">
     <div>
       <div class="dash-title">Dashboard</div>
-      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 15</span></div>
+      <div class="dash-sub">Everything scheduled, week by week. <span style="opacity:.45">· build 16</span></div>
     </div>
     <div class="live-badge dash-live">
       <div class="live-dot"></div>
@@ -17586,6 +17586,22 @@ function hySources(){
   });
   return out;
 }
+const hyMain=k=>(_hy.items[k]&&_hy.items[k].mergedInto)||k;
+/* one party entered twice (a Venue Event and a Pizazz Gig, same venue, night and name) shows once, under the Pizazz Gig */
+function hyCombine(all,today){
+  const usable=r=>r.date&&r.date<today&&!r.hidden&&!r.mergedInto;
+  Object.keys(all).forEach(k=>{
+    const d=all[k];if(d.type!=='Venue Event'||!usable(d))return;
+    const a=veTok(d.name),v=veTok(d.venue);if(!a||!v)return;
+    const main=Object.keys(all).find(j=>{const r=all[j];if(r.type!=='Pizazz Gig'||!usable(r)||r.date!==d.date||veTok(r.venue)!==v)return false;const b=veTok(r.name);return !!b&&(a.includes(b)||b.includes(a));});
+    if(!main)return;
+    const m=all[main],add={};
+    if(!Number(m.attendance)&&d.attendance)add.attendance=d.attendance;
+    if(d.notes&&!String(m.notes||'').includes(d.notes))add.notes=[m.notes,d.notes].filter(Boolean).join('\n');
+    Object.assign(m,add);d.mergedInto=main;
+    if(_hyReady){_hy.items[main]=Object.assign({},_hy.items[main]||{},add);_hy.items[k]=Object.assign({},_hy.items[k]||{},{mergedInto:main});hyWrite({items:Object.assign({[k]:{mergedInto:main}},Object.keys(add).length?{[main]:add}:{})});}
+  });
+}
 /* saved records survive even if the original event is later removed from the schedule */
 function hyEvents(){
   const src=hySources(),t=veToday(),save={},all={};
@@ -17600,8 +17616,9 @@ function hyEvents(){
   Object.keys(all).forEach(k=>{const r=all[k];if(src[k]||r.attendance||r.notes)return;
     if(r.src==='gig'&&(gigSchedule||[]).some(g=>String(g.id)===r.srcId&&g.status==='cancelled'))delete all[k];
     if(r.src==='priv'&&evPipe.some(p=>p.id===r.srcId))delete all[k];});
+  hyCombine(all,t);
   if(_hyReady&&Object.keys(save).length){Object.keys(save).forEach(k=>{_hy.items[k]=Object.assign({},_hy.items[k]||{},save[k]);});hyWrite({items:save});}
-  return Object.entries(all).filter(([k,r])=>!r.hidden&&r.date&&r.date<t).map(([k,r])=>Object.assign({key:k},r)).sort((a,b)=>b.date.localeCompare(a.date));
+  return Object.entries(all).filter(([k,r])=>!r.hidden&&!r.mergedInto&&r.date&&r.date<t).map(([k,r])=>Object.assign({key:k},r)).sort((a,b)=>b.date.localeCompare(a.date));
 }
 const hyMoney=n=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const HY_STATS=[['views','Views'],['reach','Reach'],['responses','Responses']];
@@ -17610,7 +17627,7 @@ const hyShort=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'sh
 function hyDuration(m){if(!m.start||!m.end)return '';const n=Math.round((new Date(m.end+'T12:00:00')-new Date(m.start+'T12:00:00'))/864e5)+1;if(n<1)return 'End date is before start date';return n+' day'+(n===1?'':'s');}
 const hyMkList=()=>Object.entries(_hy.marketing).map(([id,m])=>Object.assign({id},m)).sort((a,b)=>String(b.start||'9999').localeCompare(String(a.start||'9999'))||(b.at||0)-(a.at||0));
 function hyEventOptions(cur){
-  const all=Object.assign({},_hy.items,hySources()),list=Object.entries(all).filter(([k,r])=>r.date&&(!r.hidden||k===cur)).sort((a,b)=>b[1].date.localeCompare(a[1].date));
+  const all=Object.assign({},_hy.items,hySources()),list=Object.entries(all).filter(([k,r])=>r.date&&!r.mergedInto&&!(_hy.items[k]||{}).mergedInto&&(!r.hidden||k===cur)).sort((a,b)=>b[1].date.localeCompare(a[1].date));
   return '<option value="">General (No Event)</option>'+list.map(([k,r])=>'<option value="'+escAttr(k)+'"'+(k===cur?' selected':'')+'>'+esc(hyShort(r.date)+' · '+r.name+(r.venue?' · '+r.venue:''))+'</option>').join('');
 }
 function hyMkCard(m,where){
@@ -17622,7 +17639,7 @@ function hyMkCard(m,where){
     f('Amount Spent ($)','number','spent',m.spent,'min="0" step="0.01" inputmode="decimal"')+f('Start Date','date','start',m.start)+f('End Date','date','end',m.end)+
     '<div><label class="form-label">How Long</label><div class="hy-dur" data-mk="'+id+'" style="padding:.6rem 0">'+esc(hyDuration(m))+'</div></div>'+
     HY_STATS.map(([k,l])=>f(l,'number',k,m[k],'min="0" step="1" inputmode="numeric"')).join('')+
-    '<div class="hy-wide"><label class="form-label">For Event</label><select class="form-input" onchange="hyMkSet(\''+id+'\',\'eventKey\',this.value)">'+hyEventOptions(m.eventKey||'')+'</select></div>'+
+    '<div class="hy-wide"><label class="form-label">For Event</label><select class="form-input" onchange="hyMkSet(\''+id+'\',\'eventKey\',this.value)">'+hyEventOptions(hyMain(m.eventKey||''))+'</select></div>'+
     '<div class="hy-wide"><button type="button" class="btn-sm" onclick="hyMkDel(\''+id+'\')">Delete</button></div></div>':'')+'</div>';
 }
 function hyCard(r,mk){
@@ -17651,11 +17668,11 @@ function hyRender(force){
   const list=all.filter(r=>(!ty||r.type===ty)&&(!v||r.venue===v)&&(!q||[r.name,r.contact,r.venue,r.notes,hyShort(r.date)].join(' ').toLowerCase().includes(q)));
   const people=list.reduce((n,r)=>n+(Number(r.attendance)||0),0);
   document.getElementById('hyEvTitle').textContent='Past Events: '+list.length+(people?' · '+people+' Attended':'');
-  document.getElementById('hyList').innerHTML=list.length?list.map(r=>hyCard(r,mk.filter(m=>m.eventKey===r.key))).join(''):'<div class="empty-state">No past events.</div>';
+  document.getElementById('hyList').innerHTML=list.length?list.map(r=>hyCard(r,mk.filter(m=>hyMain(m.eventKey)===r.key))).join(''):'<div class="empty-state">No past events.</div>';
   const total=mk.reduce((n,m)=>n+(Number(m.spent)||0),0);
   document.getElementById('hyMkTitle').textContent='Marketing'+(mk.length?': '+[hyMoney(total)+' Spent',...HY_STATS.map(([k,l])=>{const n=mk.reduce((t,m)=>t+(Number(m[k])||0),0);return n?n.toLocaleString('en-US')+' '+l:'';})].filter(Boolean).join(' · '):'');
   const names=Object.assign({},_hy.items,hySources());
-  document.getElementById('hyMk').innerHTML=mk.length?mk.map(m=>{const e=names[m.eventKey];return (e?'<div style="font-size:.7rem;color:var(--gold);margin:.4rem 0 .15rem">'+esc(e.name+' · '+hyShort(e.date))+'</div>':'')+hyMkCard(m,'all_');}).join(''):'<div class="empty-state">No marketing logged yet.</div>';
+  document.getElementById('hyMk').innerHTML=mk.length?mk.map(m=>{const e=names[hyMain(m.eventKey)];return (e?'<div style="font-size:.7rem;color:var(--gold);margin:.4rem 0 .15rem">'+esc(e.name+' · '+hyShort(e.date))+'</div>':'')+hyMkCard(m,'all_');}).join(''):'<div class="empty-state">No marketing logged yet.</div>';
 }
 function hyTog(k){_hyOpen[k]=!_hyOpen[k];if(document.activeElement)document.activeElement.blur();hyRender(true);}
 function hySet(k,field,v){_hy.items[k]=Object.assign({},_hy.items[k]||{},{[field]:v});hyWrite({items:{[k]:{[field]:v}}}).then(()=>hqToast('Saved.'));}
